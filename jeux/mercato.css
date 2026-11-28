@@ -583,3 +583,7 @@ html:has(#mx){scrollbar-gutter:stable}
   .mx .mx-act:has(.mx-snipe) .mx-bid #mxPass{display:none}
   .mx .mx-act:has(.mx-snipe) .mx-bid #mxBidErr:empty{display:none}
 }
+/* Abandonner seulement le combat en cours (Nicolas 28/11) */
+.mx .mx-ffrw{margin-top:10px;gap:10px;align-items:center;flex-wrap:wrap}
+.mx .mx-ffr{min-height:36px;font-size:13px}
+.mx .mx-ffr.red{border-color:#ef4b60;color:#ff8a98}

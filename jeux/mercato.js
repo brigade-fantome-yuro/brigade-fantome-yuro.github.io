@@ -102,6 +102,8 @@ const usable = (G, i) => mkt(G).filter(m => canUse(G, i, m.k)).map(m => m.k);
 // Mise maximale : tout le budget moins une réserve de 10 000 KI par carte qu'il restera à acheter.
 const maxBid = (G, i) => floorK(G.players[i].budget - K * Math.max(0, slots(G, i) - 1));
 const minBid = (G, i) => Math.min(K, maxBid(G, i));
+// Mise « Max » utile : de quoi battre à coup sûr le maximum que l'adversaire peut encore mettre, sans dépasser le sien (Nicolas 28/11 : il n'a plus que 50 000 → Max = 60 000).
+const usefulMax = (G, i, k, tieWin) => { const o = other(i), my = maxBid(G, i); if (!k || !canUse(G, o, k)) return my; return Math.max(Math.min(K, my), Math.min(my, maxBid(G, o) + (tieWin ? 0 : K))); };
 
 function trioOk(G, ks) { return ks.length === 3 && new Set(ks).size === 3 && new Set(ks.map(k => G.cards[k].role)).size === 3; }
 function autoSplit(G, own) {
@@ -193,6 +195,11 @@ function apply(G, who, a) {
   if (!G || G.over) return false;
   const ph = G.ph, P = G.players, H = X.hid;
   if (a.t === 'ff') { finish(G, other(who), 'ff'); return true; }
+  if (a.t === 'ffr') {   // abandon du combat en cours seulement : l'adversaire gagne ce combat, la partie continue (Nicolas 28/11)
+    const f = G.fights[G.fights.length - 1]; if (ph.k !== 'fight' || !f || f.w != null) return false;
+    addLog(G, `${P[who].name} abandonne le combat ${f.n === 3 ? 'de mort subite' : G.single ? '' : f.n}.`.replace(' .', '.'));
+    fightEnd(G, other(who)); G.ph.ff = who; return true;
+  }
   if (a.t === 'claim') { if (X.awayFor(other(who)) < TIME.away * 1000) return false; finish(G, who, 'away'); return true; }
   if (a.pid !== G.pid && !(ph.k === 'open' && a.c === ph.c)) return false;   // enchère chrono : les mises arrivent librement pendant 30 s
   const inR = (v, lo, hi) => Number.isInteger(v) && v % K === 0 && v >= lo && v <= hi || (Number.isInteger(v) && v === hi && v >= lo);
@@ -657,7 +664,7 @@ function render() {
   const stageLbl = { main: 'Mercato', compose: 'Composition des trios', fight: 'Combats', sd: 'Mort subite', over: 'Fin de partie' }[G.stage];
   $('#mxTop').innerHTML = `<div class="mx-title"><b>Mercato</b><span class="mx-stage-lbl">${stageLbl}</span><span class="small mute">Partie ${esc(G.code)}</span></div>
     <div class="mx-score" aria-label="Score"><span>${esc(P[0].name)}</span><b>${G.score[0]}<i></i>${G.score[1]}</b><span>${esc(P[1].name)}</span></div>
-    <div class="row mx-topb">${nSpec ? `<span class="mx-specn" title="Spectateurs">👁 ${nSpec}</span>` : ''}${spec ? `<a class="btn ghost" href="${X.back}">Quitter</a>` : G.over ? `<a class="btn ghost" href="${X.back}">Retour</a>` : `<button class="btn ghost" id="mxClaim" hidden>Réclamer la victoire (adversaire absent)</button><button class="btn ghost" id="mxFF">Abandonner</button>`}<button class="btn ghost mx-snd" id="mxSnd" aria-pressed="${SFX.on}" title="${SFX.on ? 'Couper le son' : 'Remettre le son'}"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z${SFX.on ? 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11' : 'M16 9l5 6M21 9l-5 6'}"/></svg>${SFX.on ? 'Son' : 'Muet'}</button></div>`;
+    <div class="row mx-topb">${nSpec ? `<span class="mx-specn" title="Spectateurs">👁 ${nSpec}</span>` : ''}${spec ? `<a class="btn ghost" href="${X.back}">Quitter</a>` : G.over ? `<a class="btn ghost" href="${X.back}">Retour</a>` : `<button class="btn ghost" id="mxClaim" hidden>Réclamer la victoire (adversaire absent)</button><button class="btn ghost" id="mxFF">Abandonner la partie</button>`}<button class="btn ghost mx-snd" id="mxSnd" aria-pressed="${SFX.on}" title="${SFX.on ? 'Couper le son' : 'Remettre le son'}"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z${SFX.on ? 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11' : 'M16 9l5 6M21 9l-5 6'}"/></svg>${SFX.on ? 'Son' : 'Muet'}</button></div>`;
   $('#mx').classList.toggle('mx-spec', !!spec);
   $('#mxHud').innerHTML = (spec ? [0, 1] : [me, o]).map(i => hudHTML(G, i)).join('');
   // zone d'action (avec le bandeau de pause si l'arbitre s'est déconnecté)
@@ -814,7 +821,7 @@ function bidBox(G, min, max, label, opt = {}) {
   const key = G.pid + ':' + label, d = X?.draft && X.draft.k === key ? X.draft.v : (opt.def ?? min);
   return `<div class="mx-bid" data-min="${min}" data-max="${max}" data-key="${esc(key)}"><label class="small mute" for="mxBid">Ta mise, par tranches de 10 000 KI : de ${ki(min)} à ${ki(max)}</label>
     <div class="mx-bidin"><input id="mxBid" type="text" inputmode="numeric" value="${grp(d)}" autocomplete="off" aria-label="Ta mise en KI"><span>KI</span></div>
-    ${opt.noquick ? '' : `<div class="mx-quick"><button data-add="${K}">+10 000</button><button data-add="${5 * K}">+50 000</button><button data-add="${10 * K}">+100 000</button><button data-set="${min}">Min</button><button data-set="${max}">Max</button></div>`}
+    ${opt.noquick ? '' : `<div class="mx-quick"><button data-add="${K}">+10 000</button><button data-add="${5 * K}">+50 000</button><button data-add="${10 * K}">+100 000</button><button data-set="${min}">Min</button><button data-set="${opt.maxSet ?? max}">Max</button></div>`}
     <div class="row"><button class="btn primary" id="mxBidGo">${label}</button>${opt.pass ? `<button class="btn ghost" id="mxPass">${opt.pass}</button>` : ''}</div><div class="red small" id="mxBidErr"></div></div>`;
 }
 function actHTML(G) {
@@ -825,7 +832,7 @@ function actHTML(G) {
       if (ph.who !== me) return head(`${esc(P[o].name)} choisit une carte`, 'Il choisit quelle carte du marché passe aux enchères.') + wait('En attente…');
       if (!X.sel || !canUse(G, me, X.sel)) return head('À toi de vendre une carte', 'Touche une carte du marché que tu peux recruter, puis ouvre l\'enchère.');
       return head('Mettre en vente', '') + bigCard(G, X.sel) + (item(G, X.sel).env ? `<p class="small">📩 Carte sous enveloppe : vous misez chacun en secret, la plus haute mise l'emporte.</p><div class="row"><button class="btn primary" id="mxNomEnv">Mettre en vente sous enveloppe</button><button class="btn ghost" id="mxUnsel">Choisir une autre carte</button></div>`
-        : bidBox(G, minBid(G, me), maxBid(G, me), 'Mettre en vente et ouvrir', { pass: 'Choisir une autre carte' }));
+        : bidBox(G, minBid(G, me), maxBid(G, me), 'Mettre en vente et ouvrir', { pass: 'Choisir une autre carte', maxSet: usefulMax(G, me, X.sel) }));
     case 'open': {
       const leadMe = ph.lead === me, feed = (ph.hist || []).map(([w, v], n) => `<li class="${w === me ? 'me' : ''} ${n ? '' : 'top'}"><b>${w === me ? 'Toi' : esc(P[w].name)}</b><span>${ki(v)}</span></li>`).join('');
       const top = head('Enchère chrono', leadMe ? 'Tu es en tête : si personne ne surenchérit avant la fin du chrono, la carte est à toi.' : `${esc(P[ph.lead].name)} est en tête. Surenchéris avant la fin du chrono, jusqu'à la dernière seconde, ou passe.`)
@@ -833,20 +840,20 @@ function actHTML(G) {
         + bigCard(G, ph.c) + `<ol class="mx-feed" aria-label="Dernières mises">${feed}</ol>`;
       if (leadMe) return top + wait(`${esc(P[o].name)} peut encore surenchérir…`);
       if (!canUse(G, me, ph.c)) return top + '<p class="mute">Tu ne peux pas recruter cette carte.</p>';
-      const mn = ph.high + K, mx = maxBid(G, me);
+      const mn = ph.high + K, mx = maxBid(G, me), umx = Math.max(mn, usefulMax(G, me, ph.c));
       if (mx < mn) return top + `<p>Tu ne peux pas monter plus haut.</p><button class="btn primary" id="mxPass">Passer</button>`;
       const quick = [[K, '+10 000'], [5 * K, '+50 000'], [10 * K, '+100 000']].filter(([d]) => ph.high + d <= mx);
-      const maxBtn = mx > ph.high + K && !quick.some(([d]) => ph.high + d === mx) ? `<button class="mx-sbtn max" data-bid="${mx}"><b>Max</b><small>${ki(mx)}</small></button>` : '';
+      const maxBtn = umx > ph.high + K && !quick.some(([d]) => ph.high + d === umx) ? `<button class="mx-sbtn max" data-bid="${umx}" title="${umx < mx ? 'Juste au-dessus du maximum de ' + esc(P[o].name) : 'Tout ton budget disponible'}"><b>Max</b><small>${ki(umx)}</small></button>` : '';
       return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(P[ph.lead].name)} mène<em class="mx-snipec">${esc(G.cards[ph.c].n)}</em>${timer(G)}</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-bid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxBtn}<button class="mx-sbtn pass" data-pass><b>Je passe</b><small>${esc(P[ph.lead].name)} l'emporte</small></button></div>`
-        + bidBox(G, mn, mx, 'Miser ce montant', { pass: 'Je passe', noquick: true });
+        + bidBox(G, mn, mx, 'Miser ce montant', { pass: 'Je passe', noquick: true, maxSet: umx });
     }
     case 'sealed': {
       const top = head('Enchère sous enveloppe', `Chacun mise en secret et valide son enveloppe. Sans validation à la fin du chrono, c'est la mise minimale (10 000 KI). La plus haute mise l'emporte ; à égalité, ${ph.nom === me ? 'toi (tu l\'as mise en vente)' : esc(P[ph.nom].name) + ' (il l\'a mise en vente)'}.`) + bigCard(G, ph.c);
       if (ph.has[me]) { const sec = mySecret('seal', G.pid); return top + (sec ? `<p>Ta mise secrète : <b>${ki(sec.v)}</b></p>` : '<p>Ton enveloppe est validée.</p>') + (ph.reveal ? wait('Ouverture des enveloppes…') : ph.has[o] ? '' : wait(`${esc(P[o].name)} prépare sa mise…`)); }
       if (!canUse(G, me, ph.c)) return top + '<p class="mute">Tu ne peux pas recruter cette carte.</p>';
       const isNom = ph.nom === me, mx = maxBid(G, me);
-      return top + (ph.has[o] ? `<p class="small mx-ready">${esc(P[o].name)} a validé son enveloppe.</p>` : '') + (isNom ? bidBox(G, minBid(G, me), mx, 'Valider mon enveloppe', { secret: true })
-        : mx >= K ? bidBox(G, K, mx, 'Valider mon enveloppe', { secret: true, pass: 'Ne pas miser' }) : '<button class="btn" id="mxPass">Ne pas miser</button>');
+      return top + (ph.has[o] ? `<p class="small mx-ready">${esc(P[o].name)} a validé son enveloppe.</p>` : '') + (isNom ? bidBox(G, minBid(G, me), mx, 'Valider mon enveloppe', { secret: true, maxSet: usefulMax(G, me, ph.c, true) })
+        : mx >= K ? bidBox(G, K, mx, 'Valider mon enveloppe', { secret: true, pass: 'Ne pas miser', maxSet: usefulMax(G, me, ph.c) }) : '<button class="btn" id="mxPass">Ne pas miser</button>');
     }
     case 'draft': {
       const last = G.lastDraft && G.cards[G.lastDraft.k], lastTxt = last ? `<p class="small">${G.lastDraft.w === me ? 'Tu as pris' : esc(P[G.lastDraft.w].name) + ' a pris'} <b>${esc(last.n)}</b>.</p>` : '';
@@ -868,7 +875,7 @@ function actHTML(G) {
     }
     case 'compose':
       return head('Prépare tes deux trios', 'En secret : ton adversaire ne voit rien avant que les deux soient prêts. Dès que vous l\'êtes tous les deux, le combat commence.') + (ph.ready[o] && !ph.ready[me] ? `<p class="small mx-ready">${esc(P[o].name)} a ses trios prêts.</p>` : '') + (ph.ready[me] ? wait(ph.reveal ? 'Révélation des trios…' : `Tes trios sont prêts. ${esc(P[o].name)} prépare les siens…`) : '');
-    case 'fight': { const f = G.fights[G.fights.length - 1]; return head(G.single ? (G.label || 'Combat') : f.n === 3 ? 'Combat de mort subite' : `Combat ${f.n} sur 2`, 'Joue tes coups dans l\'écran de combat. 45 s par coup : sinon une attaque simple est jouée pour toi (3 fois de suite = forfait).') + '<div id="mxMoveT" class="mx-movet"></div>'; }
+    case 'fight': { const f = G.fights[G.fights.length - 1]; return head(G.single ? (G.label || 'Combat') : f.n === 3 ? 'Combat de mort subite' : `Combat ${f.n} sur 2`, 'Joue tes coups dans l\'écran de combat. 45 s par coup : sinon une attaque simple est jouée pour toi (3 fois de suite = forfait).') + '<div id="mxMoveT" class="mx-movet"></div>' + (G.single ? '' : '<div class="row mx-ffrw"><button class="btn ghost mx-ffr" id="mxFFR">Abandonner ce combat</button><span class="small mute">Ton adversaire gagne ce combat seulement, la partie continue.</span></div>'); }
     case 'fres': return fresHTML(G) || head(ph.w === 'draw' ? 'Égalité : le combat est rejoué' : ph.w === me ? `Tu gagnes le combat ${ph.n === 3 ? 'de mort subite' : ph.n} !` : `${esc(P[ph.w].name)} gagne le combat ${ph.n === 3 ? 'de mort subite' : ph.n}`, `Score : ${G.score[0]} - ${G.score[1]}.`);
     case 'over': { const w = G.over.w; return `<div class="mx-acth"><h2>${w === me ? '🏆 Victoire !' : me == null ? esc(P[w].name) + ' gagne' : 'Défaite'}</h2></div><p>${w === me ? 'Tu remportes' : esc(P[w].name) + ' remporte'} le Mercato ${G.score[w]} - ${G.score[other(w)]}${G.over.why === 'ff' ? ' par forfait' : G.over.why === 'away' ? ' (adversaire absent)' : ''}.</p>${G.back && !X.arena ? `<div class="row"><a class="btn primary" href="${G.back}">Retour au salon</a></div>` : ''}${me != null && !X.rematch && !X.arena && !G.back ? '<div class="row"><button class="btn primary" id="mxRem">Revanche</button><a class="btn ghost" href="#jeux/mercato">Retour</a></div><p class="small mute">Une nouvelle partie contre le même adversaire, avec un nouveau marché.</p>' : ''}`; }
   }
@@ -936,7 +943,8 @@ function cardModal(G, k) {
 function wire(G) {
   const R = X.root, $ = s => R.querySelector(s), me = X.me, ph = G.ph;
   let ffT = null;
-  $('#mxFF') && ($('#mxFF').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) return act('ff'); b.dataset.sure = 1; b.textContent = 'Confirmer l\'abandon ?'; b.classList.add('red'); ffT = setTimeout(() => { delete b.dataset.sure; b.textContent = 'Abandonner'; b.classList.remove('red'); }, 3000); void ffT; });
+  $('#mxFFR') && ($('#mxFFR').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { b.disabled = true; return act('ffr'); } b.dataset.sure = 1; b.textContent = 'Confirmer : abandonner ce combat ?'; b.classList.add('red'); setTimeout(() => { if (!b.isConnected) return; delete b.dataset.sure; b.textContent = 'Abandonner ce combat'; b.classList.remove('red'); }, 3000); });
+  $('#mxFF') && ($('#mxFF').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) return act('ff'); b.dataset.sure = 1; b.textContent = 'Confirmer l\'abandon de la partie ?'; b.classList.add('red'); ffT = setTimeout(() => { delete b.dataset.sure; b.textContent = 'Abandonner la partie'; b.classList.remove('red'); }, 3000); void ffT; });
   $('#mxClaim') && ($('#mxClaim').onclick = () => act('claim'));
   $('#mxSnd') && ($('#mxSnd').onclick = () => { SFX.on = !SFX.on; try { localStorage.setItem('mx_sfx', SFX.on ? '1' : '0'); } catch (e) { /* rien */ } if (SFX.on) sfx('select'); render(); });
   R.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { X.filter = b.dataset.filter; render(); });
@@ -1073,11 +1081,11 @@ function sumHTML(G, f, sum) {
     <div class="mx-sumg">${col(0, f.A)}${col(1, f.B)}</div><p class="small mute">${sum.turns} tours.</p></div>`;
 }
 function fresHTML(G) {
-  const ph = G.ph, f = G.fights[G.fights.length - 1], sum = f?.sum || X.sum?.[G.fights.length]; if (!sum) return '';
+  const ph = G.ph, f = G.fights[G.fights.length - 1], sum = ph.ff != null ? null : f?.sum || X.sum?.[G.fights.length]; if (!sum && ph.ff == null) return '';
   const me = X.me, P = G.players, ok = ph.ok || [false, false];
   const title = ph.w === 'draw' ? 'Égalité : le combat est rejoué' : ph.w === me ? `Tu gagnes le combat ${ph.n === 3 ? 'de mort subite' : ph.n} !` : `${esc(P[ph.w].name)} gagne le combat ${ph.n === 3 ? 'de mort subite' : ph.n}`;
   const btn = me == null ? '' : ok[me] ? wait(`En attente de ${esc(P[other(me)].name)}…`) : `<button class="btn primary" id="mxNext">${G.single || G.score[0] === 2 || G.score[1] === 2 || ph.n === 3 ? 'Voir le résultat' : 'Combat suivant'}</button>`;
-  return `<div class="mx-acth"><h2>${title}</h2>${G.dl ? `<span class="mx-timer" data-dl="${G.dl}" data-tot="${TIME.fres}"><b>${timerState(G.dl, TIME.fres).s} s</b><i><u></u></i></span>` : ''}</div><p class="mute small">Score : ${G.score[0]} - ${G.score[1]}.</p>${sumHTML(G, f, sum)}${btn}`;
+  return `<div class="mx-acth"><h2>${title}</h2>${G.dl ? `<span class="mx-timer" data-dl="${G.dl}" data-tot="${TIME.fres}"><b>${timerState(G.dl, TIME.fres).s} s</b><i><u></u></i></span>` : ''}</div><p class="mute small">${ph.ff != null ? (ph.ff === me ? 'Tu as abandonné ce combat. ' : esc(P[ph.ff].name) + ' a abandonné ce combat. ') : ''}Score : ${G.score[0]} - ${G.score[1]}.</p>${sum ? sumHTML(G, f, sum) : ''}${btn}`;
 }
 function storeMove(fid, k, mv) { if (!X.host) return; const f = X.G.fights[fid - 1]; if (!f) return; f.moves[k] = mv; clearTimeout(X.saveT); X.saveT = setTimeout(save, 800); }
 function onRemoteMove(p) {
@@ -1489,7 +1497,9 @@ function mActHTML(MG) {
       if (mate) return top + `<p class="small mx-ready">Ton coéquipier ${esc(MG.members[ph.lead].name)} mène : tu ne peux pas enchérir contre lui.</p>`;
       if (ph.out.includes(me)) return top + '<p class="small mute">Tu as passé sur cette carte.</p>';
       if (!can) return top + '<p class="small mute">Tu ne peux pas enchérir sur cette carte (rôle déjà pris ou KI insuffisants).</p>';
-      const mx = mMax(MG, me), quick = [[K, '+10 000'], [5 * K, '+50 000'], [10 * K, '+100 000']].filter(([d]) => ph.high + d <= mx); const maxB = mx > ph.high + K && !quick.some(([d]) => ph.high + d === mx) ? `<button class="mx-sbtn max" data-mbid="${mx}"><b>Max</b><small>${ki(mx)}</small></button>` : '';
+      const mx = mMax(MG, me), quick = [[K, '+10 000'], [5 * K, '+50 000'], [10 * K, '+100 000']].filter(([d]) => ph.high + d <= mx);
+      const rivals = MG.members.map((_, i) => i).filter(i => i !== me && !mates(MG, i, me) && !ph.out.includes(i) && mCanUse(MG, i, ph.c)), umx = rivals.length ? Math.max(ph.high + K, Math.min(mx, Math.max(...rivals.map(i => mMax(MG, i))) + K)) : mx;   // Max = juste au-dessus du plus gros budget adverse (Nicolas 28/11)
+      const maxB = umx > ph.high + K && !quick.some(([d]) => ph.high + d === umx) ? `<button class="mx-sbtn max" data-mbid="${umx}"><b>Max</b><small>${ki(umx)}</small></button>` : '';
       return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(MG.members[ph.lead].name)} mène<em class="mx-snipec">${esc(MG.cards[ph.c].n)}</em>${mTimer(MG)}</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-mbid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxB}<button class="mx-sbtn pass" data-mpass><b>Je passe</b><small>sur cette carte</small></button></div>`;
     }
     case 'sealed': {

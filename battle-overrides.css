@@ -1,2 +1,13 @@
 /* Réglages propres au site (cinématiques WebGL dans le cadre), chargés après la feuille de style du jeu. */
 }.tf-stage{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;border-radius:inherit}.tf-stage[data-fx="vampiric"],.tf-stage[data-fx="armor"]{z-index:7}.story-battle .story-arena.tf-gl:has(.uses-vampiric) .story-team-row,.story-battle .story-arena.tf-gl:has(.uses-armor) .story-team-row{z-index:auto!important}.tf-canvas{position:absolute;inset:0;width:100%;height:100%}.story-arena.tf-gl .vamp-drink,.story-arena.tf-gl .titan-fx{display:none}
+
+/* Boutons d'action lisibles (Nicolas 28/11) : Full Power sombre aux couleurs de Madara avec texte clair, descriptions et boutons indisponibles plus contrastés. */
+html body .story-actions button.fullpower-skill{background:linear-gradient(125deg,#2a1d3f,#5b3a8c 55%,#1c1428)!important;border:1px solid #d6c2ff!important;color:#fff!important;box-shadow:0 0 18px rgba(186,146,255,.38),inset 0 0 14px rgba(214,194,255,.18)!important;opacity:1!important}
+html body .story-actions button.fullpower-skill b{color:#fff!important;text-shadow:0 0 10px rgba(214,194,255,.8),0 1px 2px #000!important}
+html body .story-actions button.fullpower-skill small{color:#ece3ff!important;opacity:1!important;text-shadow:0 1px 2px #000}
+html body .story-actions button.fullpower-skill:disabled{background:#1f1a2b!important;border-color:#6d6385!important;box-shadow:none!important}
+html body .story-actions button.fullpower-skill:disabled b,html body .story-actions button.fullpower-skill:disabled small{color:#cfc6e2!important;text-shadow:none!important}
+html body .story-actions small{opacity:.92}
+html body .story-actions button:disabled{opacity:.62}
+html body .story-actions button:disabled:not(.special-spent){background:#1b1726!important;border-color:#4d4560!important;color:#d3cbe3!important}
+html body .story-actions button:disabled:not(.special-spent) small{color:#b7aecb!important}
