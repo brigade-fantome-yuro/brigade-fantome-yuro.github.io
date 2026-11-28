@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=295';
+import * as CFG from './config.js?v=296';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=295';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=295';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=296';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=296';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=295';
-import * as SCAN from './scan.js?v=295';
+import { duelRate } from './ranked.js?v=296';
+import * as SCAN from './scan.js?v=296';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -691,6 +691,21 @@ function bigChart(el, card, win) {
   draw(); const ro = new ResizeObserver(draw); ro.observe(el);
 }
 
+// Fiche d'une carte (Prix marché) : ses dernières transactions, comme la page « Dernières transactions » (Nicolas 28/11).
+const TXC = new Map();
+async function cardTx(el, card, p) {
+  const hh = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), dd = d => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  const ref = p?.median || 0, cls = v => { if (!ref || !v) return ''; const e = (v - ref) / ref; return e <= -.25 ? 'pv' : e <= -.10 ? 'pg' : e <= .15 ? 'po' : 'pr'; };
+  const who = x => x ? '@' + esc(x) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>';
+  const paint = L => { if (!el.isConnected) return; el.innerHTML = `<div class="row" style="margin-bottom:8px"><b>Dernières transactions</b><span class="sp"></span><a class="small" href="#transactions" data-txc="${esc(card)}">Tout voir</a></div>` + (!L.length ? '<div class="empty">Aucune transaction relevée pour cette carte.</div>' :
+    `<div class="txlist">${L.map(r => { const d = new Date(r.sold_at); return `<div class="txrow"><div class="txt"><b>${hh(d)}</b><span>${dd(d)}</span></div>${r.img ? `<img src="${esc(r.img)}" alt="" loading="lazy">` : '<i class="txi"></i>'}<div class="txc"><b>${esc(r.card)}</b><span>${r.prestige ? '<i class="txpr">✦ PRESTIGE</i>' : 'classique'}</span></div><div class="txp ${r.prestige ? '' : cls(+r.price)}">${fmt(r.price)} <small>ki</small></div><div class="txw"><span><small>Vendeur</small>${who(r.seller)}</span><span><small>Acheteur</small>${who(r.buyer)}</span></div></div>`; }).join('')}</div>`);
+    el.querySelector('[data-txc]')?.addEventListener('click', () => { try { sessionStorage.setItem('bf_txcard', card); } catch (e) { /* rien */ } }); };
+  const c = TXC.get(card); if (c) paint(c.L); else el.innerHTML = '<div class="empty">Chargement des transactions…</div>';
+  if (c && Date.now() - c.t < 60000) return;
+  const { data, error } = await sb.from('tx').select('card,img,price,sold_at,buyer,seller,prestige').eq('card', card).order('sold_at', { ascending: false }).limit(15);
+  if (error) { if (!c && el.isConnected) el.innerHTML = '<div class="empty">Transactions indisponibles pour le moment.</div>'; return; }
+  TXC.set(card, { L: data || [], t: Date.now() }); paint(data || []);
+}
 P.prix = m => {
   let key = 'sales', dir = -1, win = '7j', open = null;
   const days = { '24h': 1, '7j': 7, '30j': 30 };
@@ -704,9 +719,10 @@ P.prix = m => {
     const BY = new Map(); for (const x of S.sales) { let a = BY.get(x.card); if (!a) BY.set(x.card, a = []); a.push(x); }
     const rows = S.prices.filter(p => !q || p.card.toLowerCase().includes(q)).map(p => { const w = priceStats(BY.get(p.card) || [], p.card, d); return { ...p, median: w.med, good: w.good, max: w.max, sales: w.n, trend: p.prev_median ? ((p.trend_cur ?? p.median) - p.prev_median) / p.prev_median : 0, base: p }; }).filter(p => p.sales > 0 || win !== '24h');
     rows.sort((a, b) => ((a[key] ?? -1) > (b[key] ?? -1) ? 1 : (a[key] ?? -1) < (b[key] ?? -1) ? -1 : 0) * dir);
-    $('#tb').innerHTML = rows.map(p => `<tr data-c="${esc(p.card)}" style="cursor:pointer"><td><b>${esc(p.card)}</b></td><td class="n">${fmt(p.median)}</td><td class="n hide-sm">${fmt(p.good)}</td><td class="n hide-sm">${fmt(p.max)}</td><td class="n">${trend(p.base)}</td><td class="hide-sm">${spark(p.card)}</td><td class="n hide-sm">${p.sales}${p.sales && p.sales < 3 ? ' <span class="chip warn">peu</span>' : ''}</td></tr>${open === p.card ? `<tr><td colspan="7" style="background:#0f0c10"><div class="row" style="margin-bottom:8px"><b>${esc(p.card)}</b><span class="sp"></span><span class="small mute">Médiane ${fmt(p.median)} · bon prix ${fmt(p.good)} · max conseillé ${fmt(p.max)} · ${p.sales} ventes (${win})</span></div><div id="bc"></div></td></tr>` : ''}`).join('') || '<tr><td colspan="7" class="mute">Aucune vente sur cette période.</td></tr>';
+    $('#tb').innerHTML = rows.map(p => `<tr data-c="${esc(p.card)}" style="cursor:pointer"><td><b>${esc(p.card)}</b></td><td class="n">${fmt(p.median)}</td><td class="n hide-sm">${fmt(p.good)}</td><td class="n hide-sm">${fmt(p.max)}</td><td class="n">${trend(p.base)}</td><td class="hide-sm">${spark(p.card)}</td><td class="n hide-sm">${p.sales}${p.sales && p.sales < 3 ? ' <span class="chip warn">peu</span>' : ''}</td></tr>${open === p.card ? `<tr><td colspan="7" style="background:#0f0c10"><div class="row" style="margin-bottom:8px"><b>${esc(p.card)}</b><span class="sp"></span><span class="small mute">Médiane ${fmt(p.median)} · bon prix ${fmt(p.good)} · max conseillé ${fmt(p.max)} · ${p.sales} ventes (${win})</span></div><div id="bc"></div><div id="ptx" class="section" style="margin-top:12px"></div></td></tr>` : ''}`).join('') || '<tr><td colspan="7" class="mute">Aucune vente sur cette période.</td></tr>';
     $('#tb').querySelectorAll('tr[data-c]').forEach(tr => tr.onclick = () => { open = open === tr.dataset.c ? null : tr.dataset.c; draw(); });
     if (open && $('#bc')) bigChart($('#bc'), open, win);
+    if (open && $('#ptx')) cardTx($('#ptx'), open, rows.find(r => r.card === open));
     const last = S.prices.reduce((a, p) => p.updated_at > a ? p.updated_at : a, ''); $('#upd').textContent = last ? '' : 'Pas encore de ventes enregistrées.';
   };
   m.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; dir = key === k ? -dir : (k === 'card' ? 1 : -1); key = k; draw(); });
@@ -795,6 +811,7 @@ P.transactions = async m => {
   $('#txm').querySelectorAll('button').forEach(b => b.onclick = () => { mode = b.dataset.m; $('#txm').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   $('#txq').oninput = e => { card = e.target.value; draw(); };
   let wt; $('#txw').oninput = e => { who = e.target.value.replace(/^@/, ''); clearTimeout(wt); if (!who.trim()) { wrows = null; wq = ''; if (win !== winUser) setWin(winUser, false); else draw(); return; } wt = setTimeout(loadWho, 350); };
+  try { const pc = sessionStorage.getItem('bf_txcard'); if (pc) { sessionStorage.removeItem('bf_txcard'); card = pc; $('#txq').value = pc; setWin('7j', true); } } catch (e) { /* rien */ }
   // Affichage immédiat depuis la dernière copie, puis mise à jour en arrière-plan (27/11).
   try { const c = JSON.parse(localStorage.getItem('bf_tx') || 'null'); if (c && c.length) { const t0 = Date.now() - 864e5; rows = c.filter(r => Date.parse(r.sold_at) >= t0); draw(); } } catch (e) { /* rien */ }
   load(); S.timers.push(setInterval(load, 30000));
@@ -908,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=295'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=296'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=295'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=296'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1074,7 +1091,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=295'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=296'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2035,7 +2052,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=295'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=296'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
