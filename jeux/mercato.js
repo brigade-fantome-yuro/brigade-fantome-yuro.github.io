@@ -50,8 +50,13 @@ const TIER_PTS = { S: 50, A: 40, B: 30, C: 20, D: 10 };
 async function loadTiers(sb) {
   try { const { data } = await sb.from('content').select('data').eq('key', 'ranked_meta').maybeSingle(); TIERS = new Map((data?.data?.tiers || []).map(([id, v, t]) => ['c' + id, { t, v: +v || 0 }])); } catch (e) { TIERS = new Map(); }
 }
-// Force d'une carte pour les enveloppes : d'abord la tier list (S > A > B…), puis la liste méta, puis rareté et stats.
-const power = c => { const t = TIERS.get(c.k); return (t ? (TIER_PTS[t.t] || 0) + Math.min(9, t.v / 100) : 0) + (META.includes(nkey(c.n)) ? 45 : 0) + (c.rar === 'Transcendant' ? 2 : c.rar === 'Exclusive' ? 1 : 0) + c.hp / 1000 + c.atk / 100; };
+// Force réelle de chaque carte en ranked (Nicolas 28/11 : les enveloppes vont aux persos les plus méta) : simulations du moteur du jeu,
+// 6 517 trios légaux à 5★ contre les 6 équipes adverses de référence puis contre les 14 meilleurs trios trouvés ; note = moyenne des 10 % meilleurs trios de la carte (en %).
+const SIM_RANK = new Map('Seiichi Samura 53.4|Garp 51.1|Boros Second Form 50.8|Axel Blaze 40.5|Pucci ( Made In Heaven ) 35.2|Broly 34.2|Black Freezer 29.5|Satoru Gojou ( VOID ) 28.8|Frieren ( Black Hole ) 28.4|Janemba 27.5|Dio Brando 26.3|Julius Novachrono 25.6|Itachi Uchiha 25.5|Kiyotaka Ayanokouji 25.5|Escanor ( SUN ) 25|Sukuna ( 15 - Fingers ) 23.8|Lelouch Lamperouge 23.6|Xebec 22.4|Toji 21.5|Madara Uchiha 20.8|Makima 20.6|Roger Gold 20.4|Chrollo Lucilfer 19.9|Boros 19|All For One 18.6|Goku ( MUI ) 18.3|Aizen ( Hōgyoku ) 17.3|Alucard 16.8|Ichigo ( Mugetsu ) 16.6|Eren Yeager 16.4|Yhwach 15.5|Ainz 15.5|Yami Sukehiro 15.4|Shinra Kusakabe 15|Dracule Mihawk 13.7|Shanks 13.1|Muzan Kibutsuji 12.9|Yoriichi 12.6|Cid Kagenou 12.6|Gilgamesh 12.5|Zeno 12.5|Genryuusai Yamamoto 12.4|Hashirama Senju 11.2|Guts 11.1|Rimuru Tempest 9.5|Majin Vegeta 6.3|Sung Jin Woo 0.3'.split('|').map(x => { const i = x.lastIndexOf(' '); return [x.slice(0, i), +x.slice(i + 1)]; }));
+let SIM_N = null; const simScore = c => { if (!SIM_N) SIM_N = new Map([...SIM_RANK].map(([n, v]) => [nkey(n), v])); return SIM_N.get(nkey(c.n)); };
+// Force d'une carte pour les enveloppes : d'abord la note des simulations ranked, sinon la tier list, la liste méta, puis rareté et stats.
+const power = c => { const sim = simScore(c); if (sim != null) return 1000 + sim * 10 + c.atk / 1000; return powerOld(c); };
+const powerOld = c => { const t = TIERS.get(c.k); return (t ? (TIER_PTS[t.t] || 0) + Math.min(9, t.v / 100) : 0) + (META.includes(nkey(c.n)) ? 45 : 0) + (c.rar === 'Transcendant' ? 2 : c.rar === 'Exclusive' ? 1 : 0) + c.hp / 1000 + c.atk / 100; };
 // Tire un marché de n cartes : répartition des rôles sûre, noms tous différents, cartes rares un peu moins fréquentes.
 function drawMarket(pool, roles, dists, envN, exclude, capSmall) {
   const used = new Set(exclude), byRole = {};
