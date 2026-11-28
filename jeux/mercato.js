@@ -56,10 +56,13 @@ const SIM_RANK = new Map('Seiichi Samura 53.4|Garp 51.1|Boros Second Form 50.8|A
 // Tier list officielle de l'équipe d'équilibrage YURO (21/11, Z > SS > S > A > B > C > D) en points sur 100 : mélangée à moitié avec les simulations,
 // car un écart de quelques points en simulation reste dans le bruit (Nicolas 28/11 : Xebec doit passer devant Escanor).
 const BAL_TIER = new Map('Seiichi Samura 102.5|Kiyotaka Ayanokouji 102|Satoru Gojou ( VOID ) 101.5|Pucci ( Made In Heaven ) 101|Boros Second Form 100.5|Frieren ( Black Hole ) 87.5|Itachi Uchiha 87|Janemba 86.5|Shanks 86|Chrollo Lucilfer 72.5|Dio Brando 72|Roger Gold 71.5|Lelouch Lamperouge 71|Julius Novachrono 70.5|Goku ( MUI ) 70|Sukuna ( 15 - Fingers ) 69.5|Xebec 69|Broly 68.5|Alucard 57.5|Makima 57|Madara Uchiha 56.5|All For One 56|Sung Jin Woo 55.5|Cid Kagenou 42.5|Genryuusai Yamamoto 42|Guts 41.5|Dracule Mihawk 41|Toji 40.5|Gilgamesh 40|Majin Vegeta 39.5|Hashirama Senju 27.5|Escanor ( SUN ) 27|Rimuru Tempest 26.5|Muzan Kibutsuji 26|Shinra Kusakabe 25.5|Yami Sukehiro 25|Zeno 24.5|Aizen ( Hōgyoku ) 24|Yoriichi 23.5|Ichigo ( Mugetsu ) 23|Ainz 12.5|Boros 12|Eren Yeager 11.5|Yhwach 11'.split('|').map(x => { const i = x.lastIndexOf(' '); return [x.slice(0, i), +x.slice(i + 1)]; }));
+// Avis de Nicolas, prioritaire sur le calcul : Xebec est le meilleur tank du jeu en PvP (voile de Haki), devant Frieren (70) et Escanor (28/11).
+const MANUAL = new Map([['xebec', 74]]);
 let SIM_N = null, BAL_N = null, SIM_MAX = 1;
 const simScore = c => {
   if (!SIM_N) { SIM_N = new Map([...SIM_RANK].map(([n, v]) => [nkey(n), v])); BAL_N = new Map([...BAL_TIER].map(([n, v]) => [nkey(n), v])); SIM_MAX = Math.max(...SIM_RANK.values()); }
-  const k = nkey(c.n), s = SIM_N.get(k), b = BAL_N.get(k); if (s == null && b == null) return null;
+  const k = nkey(c.n); if (MANUAL.has(k)) return MANUAL.get(k);
+  const s = SIM_N.get(k), b = BAL_N.get(k); if (s == null && b == null) return null;
   const sn = s == null ? null : s / SIM_MAX * 100; return sn == null ? b : b == null ? sn : (sn + b) / 2;
 };
 // Force d'une carte pour les enveloppes : d'abord la note des simulations ranked, sinon la tier list, la liste méta, puis rareté et stats.
