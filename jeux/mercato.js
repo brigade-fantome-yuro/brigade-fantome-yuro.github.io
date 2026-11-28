@@ -837,7 +837,7 @@ function actHTML(G) {
       if (mx < mn) return top + `<p>Tu ne peux pas monter plus haut.</p><button class="btn primary" id="mxPass">Passer</button>`;
       const quick = [[K, '+10 000'], [5 * K, '+50 000'], [10 * K, '+100 000']].filter(([d]) => ph.high + d <= mx);
       const maxBtn = mx > ph.high + K && !quick.some(([d]) => ph.high + d === mx) ? `<button class="mx-sbtn max" data-bid="${mx}"><b>Max</b><small>${ki(mx)}</small></button>` : '';
-      return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(P[ph.lead].name)} mène</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-bid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxBtn}<button class="mx-sbtn pass" data-pass><b>Je passe</b><small>${esc(P[ph.lead].name)} l'emporte</small></button></div>`
+      return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(P[ph.lead].name)} mène<em class="mx-snipec">${esc(G.cards[ph.c].n)}</em>${timer(G)}</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-bid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxBtn}<button class="mx-sbtn pass" data-pass><b>Je passe</b><small>${esc(P[ph.lead].name)} l'emporte</small></button></div>`
         + bidBox(G, mn, mx, 'Miser ce montant', { pass: 'Je passe', noquick: true });
     }
     case 'sealed': {
@@ -988,7 +988,8 @@ function loadFrame() {
   return (X.framePromise = new Promise((ok, ko) => {
     const host = X.root.querySelector('#mxFight'); host.innerHTML = '';
     const f = document.createElement('iframe'); f.className = 'mx-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.src = 'battle-frame.html?v=' + (X.ctx.APP_V || ''); host.appendChild(f);
-    const fit = () => { f.style.height = Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))) + 'px'; }; fit(); window.addEventListener('resize', fit);
+    // Hauteur fixée une fois, puis seulement si la fenêtre change vraiment de taille (plus de 80 px) : sinon l'écran de combat grandissait et rétrécissait tout seul (Nicolas 28/11).
+    let lastH = 0; const fit = () => { const h = Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))); if (Math.abs(h - lastH) < 80) return; lastH = h; f.style.height = h + 'px'; }; fit(); window.addEventListener('resize', fit);
     const t0 = Date.now();
     const chk = () => { if (!X) return; const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { X.W = W; prepFrame(W); ok(W); } else if (Date.now() - t0 > 30000) ko(new Error('timeout')); else setTimeout(chk, 150); };
     chk();
@@ -998,7 +999,7 @@ function loadFrame() {
 function prepFrame(W) {
   W.__bfNotify = t => X?.ctx.toast?.(t);
   const st = W.document.createElement('style');
-  st.textContent = '[data-infinity-action="guard"],[data-infinity-autoplay],[data-infinity-replay],[data-infinity-lobby],[data-infinity-start],.story-end-screen{display:none!important}';
+  st.textContent = 'html{overflow-y:scroll;scrollbar-gutter:stable}[data-infinity-action="guard"],[data-infinity-autoplay],[data-infinity-replay],[data-infinity-lobby],[data-infinity-start],.story-end-screen{display:none!important}';
   W.document.head.appendChild(st);
   if (W.__mxSeeded) return; W.__mxSeeded = 1; X.rmOrig = W.reducedMotion;
   const run = (seed, fn) => { let x = (seed >>> 0) || 1; const o = W.Math.random; W.Math.random = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; try { return [fn(), x || 1]; } finally { W.Math.random = o; } };
@@ -1489,7 +1490,7 @@ function mActHTML(MG) {
       if (ph.out.includes(me)) return top + '<p class="small mute">Tu as passé sur cette carte.</p>';
       if (!can) return top + '<p class="small mute">Tu ne peux pas enchérir sur cette carte (rôle déjà pris ou KI insuffisants).</p>';
       const mx = mMax(MG, me), quick = [[K, '+10 000'], [5 * K, '+50 000'], [10 * K, '+100 000']].filter(([d]) => ph.high + d <= mx); const maxB = mx > ph.high + K && !quick.some(([d]) => ph.high + d === mx) ? `<button class="mx-sbtn max" data-mbid="${mx}"><b>Max</b><small>${ki(mx)}</small></button>` : '';
-      return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(MG.members[ph.lead].name)} mène</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-mbid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxB}<button class="mx-sbtn pass" data-mpass><b>Je passe</b><small>sur cette carte</small></button></div>`;
+      return top + `<div class="mx-snipe"><span class="mx-snipeh"><b>${grp(ph.high)} KI</b> · ${esc(MG.members[ph.lead].name)} mène<em class="mx-snipec">${esc(MG.cards[ph.c].n)}</em>${mTimer(MG)}</span>${quick.map(([d, l]) => `<button class="mx-sbtn" data-mbid="${ph.high + d}"><b>${l}</b><small>${ki(ph.high + d)}</small></button>`).join('')}${maxB}<button class="mx-sbtn pass" data-mpass><b>Je passe</b><small>sur cette carte</small></button></div>`;
     }
     case 'sealed': {
       const elig = me != null && mCanUse(MG, me, ph.c), done = me != null && ph.com[me] != null, n = Object.keys(ph.com).length;

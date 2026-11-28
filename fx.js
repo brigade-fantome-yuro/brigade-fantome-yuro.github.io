@@ -293,7 +293,7 @@ if(!globalThis.__yuroSkip)try{(function(){let queued=false;
   let art=btn.querySelector(':scope>.skill-art');if(!src){art?.remove();btn.classList.remove('has-skill-art');return;}
   if(!art){art=document.createElement('span');art.className='skill-art';art.setAttribute('aria-hidden','true');art.innerHTML='<img alt="" decoding="async">';btn.append(art);}
   const im=art.firstChild;if(im.getAttribute('src')!==src)im.setAttribute('src',src);btn.classList.add('has-skill-art');}
- const root=document.getElementById('viewRoot');if(root)new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});})();
+ const root=(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root)new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});})();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"technique-art.js");}
 
 
@@ -350,7 +350,7 @@ if(!globalThis.__yuroSkip)try{(function(){
  if(typeof towerFinish==='function')globalThis.infinityFinishAnimation=function(){const r=towerFinish.apply(this,arguments);const q=towerQueued;towerQueued=null;if(q)setTimeout(()=>{if(!infinityPlayback.animating)document.querySelector('[data-infinity-action="'+CSS.escape(q)+'"]')?.click();},60);return r;};
  
  function stopIfLeft(){if(document.querySelector('.story-battle'))return;queued=null;if(typeof fadeTechniqueAudio==='function')fadeTechniqueAudio();}
- const root=document.getElementById('viewRoot');if(root){let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;stopIfLeft();});}).observe(root,{childList:true});}
+ const root=(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root){let t=0;new MutationObserver(()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;stopIfLeft();});}).observe(root,{childList:true});}
  if(typeof switchView==='function'){const base=switchView;switchView=async function(...a){const r=await base.apply(this,a);stopIfLeft();return r;};}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&typeof fadeTechniqueAudio==='function')fadeTechniqueAudio();});
 })();
@@ -422,7 +422,7 @@ function legendFighterFX(){
 if(!globalThis.__yuroSkip)try{(function(){let q=false;const paint=()=>{q=false;if(!document.querySelector('.story-battle .has-legend-aura,.story-battle .uses-legend'))return;document.querySelectorAll('.story-battle .story-fighter.has-legend-aura:not(.uses-legend)>button>img').forEach(img=>{if(img.getAttribute('src')!==LEGEND_ART){img.dataset.baseSrc=img.getAttribute('src')||'';img.setAttribute('src',LEGEND_ART);}});
  document.querySelectorAll('.story-battle .story-fighter.has-legend-aura,.story-battle .story-fighter.uses-legend').forEach(f=>{if(!f.querySelector(':scope>.lg-ssj'))f.insertAdjacentHTML('afterbegin',legendAuraHTML());});
  document.querySelectorAll('.story-battle .story-fighter.uses-legend').forEach(f=>{const r=f.querySelector(':scope>.legend-reveal'),btn=f.querySelector(':scope>button');if(r&&btn)btn.append(r);});};
- const root=document.getElementById('viewRoot');if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
+ const root=(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"broly.js");}
 const positionStoryEffectsBeforeLegend=positionStoryEffects;
 if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=positionStoryEffectsBeforeLegend.apply(this,arguments);try{if(storyAnimating&&storyImpact?.action==='legendary'&&!legendPlayed.has(storyImpact)){legendPlayed.add(storyImpact);if(state.sound)playLegendVoice();}}catch{}return result;};
@@ -620,7 +620,7 @@ if(!globalThis.__yuroSkip)try{(function(){
   parts=next.length>700?next.slice(-700):next;
   if(parts.length||live.length||bursts.length||pending)raf=requestAnimationFrame(frame);else{last=0;ctx.clearRect(0,0,innerWidth,innerHeight);}}
  function kick(){ return;if(reduce()||raf||document.hidden)return;if(!document.querySelector('.story-battle .is-burning, .story-battle .burn-flames'))return;ensure();last=0;scanAt=0;raf=requestAnimationFrame(frame);}
- const root=document.getElementById('viewRoot');if(root){let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;kick();},30);}).observe(root,{childList:true,subtree:true});}
+ const root=(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root){let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;kick();},30);}).observe(root,{childList:true,subtree:true});}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick();});
 })();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"burn-fx.js");}
@@ -716,7 +716,7 @@ function geassStageHTML(){geassDefs();const noise=geassNoise();
  +`<b class="gs-flash"></b><span class="gs-net"><span class="gs-net-a">${geassNetSVG(7)}</span><span class="gs-net-b">${geassNetSVG(19)}</span></span><b class="gs-flash2"></b></div>`;}
 function geassFighterFX(){geassDefs();return `<span class="arise-manga-bubble geass-bubble" role="status"><small>ギアス</small><b>GEASS</b></span><span class="gs-fx" aria-hidden="true"><i class="gs-glow"></i><span class="gs-sigil">${GEASS_SIGIL}</span><i class="gs-ring"></i><i class="gs-ring r2"></i></span>`;}
 if(!globalThis.__yuroSkip)try{(function(){let q=false;const paint=()=>{q=false;const nodes=document.querySelectorAll('.story-battle .geass-sigil-idle:empty,.story-battle .geass-reflect-fx>i:empty,.story-battle .geass-control>i:empty');if(!nodes.length)return;geassDefs();nodes.forEach(n=>{n.innerHTML=GEASS_SIGIL;});};
- const root=typeof document!=='undefined'&&document.getElementById('viewRoot');if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
+ const root=typeof document!=='undefined'&&(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"geass.js");}
 const positionStoryEffectsBeforeGeass=positionStoryEffects;
 if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=positionStoryEffectsBeforeGeass.apply(this,arguments);try{
@@ -950,7 +950,7 @@ if(!globalThis.__yuroSkip)try{ALMIGHTY_EYES=(()=>{const rnd=almightyRng(7),out=[
 const ALMIGHTY_EYE='<svg viewBox="0 0 40 56"><path d="M20 3 C35 15 37 36 20 53 C3 36 5 15 20 3Z" fill="#ead2d8" stroke="#0a0204" stroke-width="3.4"/><path d="M20 3 C35 15 37 36 20 53" fill="none" stroke="#b6909a" stroke-width="4" opacity=".55"/><ellipse cx="20" cy="29" rx="5.6" ry="9.6" fill="#5a0612" stroke="#1a0206" stroke-width="1.4"/><ellipse cx="20" cy="29" rx="2.2" ry="5" fill="#2a0207"/></svg>';
 function almightyAuraHTML(live){const eyes=(live?ALMIGHTY_EYES:ALMIGHTY_EYES.slice(0,14)).map(([x,y,w,r,i])=>`<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w.toFixed(1)}%;--r:${r.toFixed(0)}deg;--k:${i}">${ALMIGHTY_EYE}</i>`).join('');return `<span class="aa-glow"></span><span class="aa-smoke">${'<i></i>'.repeat(11)}</span><span class="aa-eyes">${eyes}</span>`;}
 if(!globalThis.__yuroSkip)try{(function(){let q=false;const paint=()=>{q=false;document.querySelectorAll('.story-battle .almighty-aura:empty').forEach(n=>{n.innerHTML=almightyAuraHTML(!!n.closest('.uses-almighty'));});};
- const root=typeof document!=='undefined'&&document.getElementById('viewRoot');if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
+ const root=typeof document!=='undefined'&&(document.getElementById('viewRoot')||document.getElementById('bfStage'));if(root)new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(paint);}}).observe(root,{childList:true,subtree:true});})();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"almighty.js");}
 const positionStoryEffectsBeforeAlmighty=positionStoryEffects;
 if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=positionStoryEffectsBeforeAlmighty.apply(this,arguments);try{
