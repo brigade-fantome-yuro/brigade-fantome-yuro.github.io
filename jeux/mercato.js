@@ -935,21 +935,42 @@ function wireCompose(R) {
   R.querySelectorAll('[data-mv]').forEach(b => {
     const k = b.dataset.mv;
     b.onclick = () => { if (b.dataset.dragged) { delete b.dataset.dragged; return; } if (!S2.pick || S2.pick === k) { S2.pick = S2.pick === k ? null : k; if (S2.pick) sfx('select'); } else if (S2.t[S2.pick] === S2.t[k]) S2.pick = k; else return swapCards(S2.pick, k); render(); };
-    // glisser-déposer à la souris (sur téléphone, on touche les deux cartes)
+    // Glisser-déposer à la souris ET au doigt (Nicolas 28/11) : la vraie carte, en taille réelle, suit le doigt en direct
+    // (elle garde le point où on l'a saisie et penche selon la vitesse), puis rejoint sa place si on la lâche ailleurs. Un simple toucher garde le choix en deux touches.
     b.onpointerdown = e => {
-      if (e.pointerType !== 'mouse' || e.button) return;
-      const x0 = e.clientX, y0 = e.clientY; let ghost = null;
-      const mv = ev => { if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
-        if (!ghost) { ghost = b.cloneNode(true); ghost.className += ' mx-ghost'; ghost.style.width = b.offsetWidth + 'px'; document.body.appendChild(ghost); b.classList.add('lifting'); S2.pick = k; R.querySelectorAll('[data-mv]').forEach(o => o.classList.toggle('target', S2.t[o.dataset.mv] !== S2.t[k])); }
-        ghost.style.transform = `translate(${ev.clientX - b.offsetWidth / 2}px,${ev.clientY - 40}px) rotate(-6deg)`;
-        R.querySelectorAll('.mx-mini.over').forEach(o => o.classList.remove('over'));
-        const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-mv]'); if (under && S2.t[under.dataset.mv] !== S2.t[k]) under.classList.add('over'); };
-      const up = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
-        if (!ghost) return; ghost.remove(); b.classList.remove('lifting'); b.dataset.dragged = 1;
-        const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-mv]');
-        if (!(under && swapCards(k, under.dataset.mv))) { S2.pick = null; render(); } };
-      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button)) return;
+      const r0 = b.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, gx = x0 - r0.left, gy = y0 - r0.top;
+      let ghost = null, raf = 0, px = x0, py = y0, lx = x0, tilt = 0, overEl = null;
+      try { b.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      const paint = () => { raf = 0; if (!ghost) return; tilt += (Math.max(-14, Math.min(14, (px - lx) * .9)) - tilt) * .35; lx = px;
+        ghost.style.transform = `translate3d(${px - gx}px,${py - gy}px,0) rotate(${tilt.toFixed(2)}deg) scale(1.08)`; if (Math.abs(tilt) > .05) raf = requestAnimationFrame(paint); };
+      const lift = () => {
+        ghost = b.cloneNode(true); ghost.removeAttribute('data-mv'); ghost.classList.add('mx-ghost'); ghost.classList.remove('target', 'over', 'lifting');
+        Object.assign(ghost.style, { width: r0.width + 'px', height: r0.height + 'px' }); X.root.querySelector('#mx')?.appendChild(ghost) || document.body.appendChild(ghost);
+        b.classList.add('lifting'); S2.pick = k; sfx('select'); try { navigator.vibrate?.(12); } catch (er) { /* rien */ }
+        R.querySelectorAll('[data-mv]').forEach(o => o.classList.toggle('target', S2.t[o.dataset.mv] !== S2.t[k]));
+      };
+      const mv = ev => {
+        if (ev.pointerId !== e.pointerId) return; px = ev.clientX; py = ev.clientY;
+        if (!ghost) { if (Math.hypot(px - x0, py - y0) < 6) return; lift(); }
+        ev.preventDefault(); if (!raf) raf = requestAnimationFrame(paint);
+        const under = document.elementFromPoint(px, py)?.closest('[data-mv]'), ok = under && under !== b && S2.t[under.dataset.mv] !== S2.t[k] ? under : null;
+        if (ok !== overEl) { overEl?.classList.remove('over'); ok?.classList.add('over'); overEl = ok; }
+        // près du bord de l'écran, la page défile toute seule pour atteindre l'autre trio
+        const edge = 70; if (py < edge) window.scrollBy(0, -12); else if (py > innerHeight - edge) window.scrollBy(0, 12);
+      };
+      const end = ev => {
+        b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', end); b.removeEventListener('pointercancel', end);
+        if (!ghost) return; cancelAnimationFrame(raf); b.dataset.dragged = 1; overEl?.classList.remove('over');
+        const under = ev.type === 'pointerup' ? document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-mv]') : null;
+        if (under && under !== b && swapCards(k, under.dataset.mv)) { ghost.remove(); return; }
+        // lâchée ailleurs : la carte repart à sa place
+        const r1 = b.getBoundingClientRect(); ghost.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s'; ghost.style.transform = `translate3d(${r1.left}px,${r1.top}px,0) rotate(0) scale(1)`;
+        setTimeout(() => { ghost.remove(); b.classList.remove('lifting'); S2.pick = null; render(); }, 280);
+      };
+      b.addEventListener('pointermove', mv); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
     };
+    b.ondragstart = e => e.preventDefault();
   });
 }
 function cardModal(G, k) {
