@@ -563,17 +563,23 @@ button.mx-mini:hover .mx-move{color:#fff}
   .mx-rcard .mx-n{font-size:10px}
 }
 
-/* ---------- ordinateur : la barre d'enchère reste toujours visible en bas de l'écran (Nicolas 28/11) ----------
-   On voit la carte, le chrono et le montant en haut, et on surenchérit sans faire défiler la page. */
+/* ---------- ordinateur : l'enchère garde le grand format, les boutons prennent la place de l'historique en bas du cadre (Nicolas 28/11) ---------- */
 html:has(#mx){scrollbar-gutter:stable}
 .mx-snipec{display:none}
 @media (min-width:601px){
-  .mx-snipe{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));z-index:66;margin:0;padding:6px 8px;gap:6px;grid-template-columns:repeat(5,1fr);background:rgba(3,3,3,.95);border:1px solid #3a3a3a;box-shadow:0 -10px 34px rgba(0,0,0,.85);backdrop-filter:blur(8px)}
-  .mx-snipe .mx-snipeh{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:12px;color:var(--ash);min-width:0}
-  .mx-snipeh b{color:#fff;font-size:14px}
-  .mx-snipec{display:inline;font-style:normal;color:#fff;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-  .mx-snipeh .mx-timer{margin-left:auto;min-width:100px;font-size:13px}
-  .mx-sbtn{min-height:40px;padding:4px 6px;gap:0;min-width:0}.mx-sbtn b{font-size:14px;line-height:1.2}.mx-sbtn small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  .mx-act:has(.mx-snipe){padding-bottom:110px}
-  body:has(.mx-snipe) .mx-emo{bottom:120px}
+  .mx .mx-act:has(.mx-snipe){padding-bottom:16px}
+  .mx .mx-act:has(.mx-snipe) .mx-feed{display:none}
+  .mx .mx-act .mx-snipe{margin:12px 0 0;gap:6px;grid-template-columns:repeat(5,1fr)}
+  .mx .mx-act .mx-snipe .mx-snipeh{display:none}
+  .mx .mx-act .mx-snipe .mx-sbtn{min-height:40px;padding:4px 6px;gap:0;min-width:0}
+  .mx .mx-act .mx-snipe .mx-sbtn b{font-size:14px;line-height:1.2}
+  .mx .mx-act .mx-snipe .mx-sbtn small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .mx .mx-act:has(.mx-snipe) .mx-bid{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:0;border:0;background:none}
+  .mx .mx-act:has(.mx-snipe) .mx-bid>label{display:none}
+  .mx .mx-act:has(.mx-snipe) .mx-bid .mx-bidin{flex:1;margin:0}
+  .mx .mx-act:has(.mx-snipe) .mx-bid .mx-bidin input{font-size:16px}
+  .mx .mx-act:has(.mx-snipe) .mx-bid .row{margin:0;flex:0 0 auto}
+  .mx .mx-act:has(.mx-snipe) .mx-bid .row .btn{min-height:38px;padding:0 14px;font-size:14px}
+  .mx .mx-act:has(.mx-snipe) .mx-bid #mxPass{display:none}
+  .mx .mx-act:has(.mx-snipe) .mx-bid #mxBidErr:empty{display:none}
 }
