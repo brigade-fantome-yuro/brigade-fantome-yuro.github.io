@@ -990,6 +990,7 @@ function wire(G) {
   $('#mxComp') && ($('#mxComp').onclick = () => { const own = G.players[me].own, t = [0, 1].map(i => own.filter(k => X.compSel.t[k] === i)); commitSecret('comp', t); });
   $('#mxNext') && ($('#mxNext').onclick = () => act('next'));
   $('#mxRem') && ($('#mxRem').onclick = e => { e.currentTarget.disabled = true; rematch(); });
+  $('#mxRemF') && ($('#mxRemF').onclick = e => { e.currentTarget.disabled = true; if (!G.ph.ok?.[X.me]) act('next'); setTimeout(rematch, 300); });
   $('#mxRemOk') && ($('#mxRemOk').onclick = () => { location.hash = '#jeux/mercato/' + X.rematch.code; });
 }
 
@@ -1089,7 +1090,10 @@ function fresHTML(G) {
   const ph = G.ph, f = G.fights[G.fights.length - 1], sum = ph.ff != null ? null : f?.sum || X.sum?.[G.fights.length]; if (!sum && ph.ff == null) return '';
   const me = X.me, P = G.players, ok = ph.ok || [false, false];
   const title = ph.w === 'draw' ? 'Égalité : le combat est rejoué' : ph.w === me ? `Tu gagnes le combat ${ph.n === 3 ? 'de mort subite' : ph.n} !` : `${esc(P[ph.w].name)} gagne le combat ${ph.n === 3 ? 'de mort subite' : ph.n}`;
-  const btn = me == null ? '' : ok[me] ? wait(`En attente de ${esc(P[other(me)].name)}…`) : `<button class="btn primary" id="mxNext">${G.single || G.score[0] === 2 || G.score[1] === 2 || ph.n === 3 ? 'Voir le résultat' : 'Combat suivant'}</button>`;
+  const last = G.single || G.score[0] === 2 || G.score[1] === 2 || ph.n === 3;
+  // Fin de partie : bouton Revanche à côté de « Voir le résultat » (Nicolas 28/11), comme sur l'écran de fin.
+  const rem = last && me != null && !X.arena && !G.back && ph.w !== 'draw' ? (X.rematch ? '<button class="btn primary" id="mxRemOk">Accepter la revanche</button>' : '<button class="btn" id="mxRemF">Revanche</button>') : '';
+  const btn = me == null ? '' : ok[me] ? `<div class="row">${wait(`En attente de ${esc(P[other(me)].name)}…`)}${rem}</div>` : `<div class="row"><button class="btn primary" id="mxNext">${last ? 'Voir le résultat' : 'Combat suivant'}</button>${rem}</div>`;
   return `<div class="mx-acth"><h2>${title}</h2>${G.dl ? `<span class="mx-timer" data-dl="${G.dl}" data-tot="${TIME.fres}"><b>${timerState(G.dl, TIME.fres).s} s</b><i><u></u></i></span>` : ''}</div><p class="mute small">${ph.ff != null ? (ph.ff === me ? 'Tu as abandonné ce combat. ' : esc(P[ph.ff].name) + ' a abandonné ce combat. ') : ''}Score : ${G.score[0]} - ${G.score[1]}.</p>${sum ? sumHTML(G, f, sum) : ''}${btn}`;
 }
 function storeMove(fid, k, mv) { if (!X.host) return; const f = X.G.fights[fid - 1]; if (!f) return; f.moves[k] = mv; clearTimeout(X.saveT); X.saveT = setTimeout(save, 800); }
