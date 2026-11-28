@@ -837,3 +837,6 @@ html,body{overflow-x:clip}
 
 /* Transactions sur téléphone (28/11) : carte et pseudo chacun sur toute la largeur */
 @media (max-width:720px){.txin{flex:1 1 100%!important;min-width:0!important}}
+
+/* Grand écran : le site prend presque toute la largeur au lieu de laisser des bandes noires sur les côtés (Nicolas 28/11) */
+@media (min-width:1200px){#mainw{max-width:min(1640px,96vw)}.n2bar,.n2subs,.n2wrap{max-width:min(1700px,98vw)}}
