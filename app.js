@@ -1,11 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=283';
+import * as CFG from './config.js?v=284';
+const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=283';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=283';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=284';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=284';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=283';
-import * as SCAN from './scan.js?v=283';
+import { duelRate } from './ranked.js?v=284';
+import * as SCAN from './scan.js?v=284';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -907,10 +908,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=283'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=284'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=283'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=284'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1073,7 +1074,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=283'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=284'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2034,7 +2035,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=283'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=284'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -2595,7 +2596,7 @@ P.admin = async m => {
     const act = (data || []).filter(p => !off(p)), gone = (data || []).filter(off);
     const pn = act.filter(p => p.status === 'pending').length; const pe = $('#admPn'); if (pe) pe.textContent = pn ? ` (${pn})` : '';
     const chip = p => { if (p.status === 'pending') return '<span class="chip warn">en attente</span>'; if (off(p)) return `<span class="chip red">${p.revoked ? 'révoqué' : 'refusé'}</span>`; const w = why(p); return w ? `<span class="chip inc">incomplet</span><div class="small inc-t">${w}</div>` : '<span class="chip ok">validé</span>'; };
-    const btn = p => p.role === 'admin' || p.id === S.user.id ? '' : p.status === 'approved' && !p.revoked ? `<button class="btn ghost" data-a="${p.id}" data-s="revoke" title="Révoquer l'accès" style="min-height:36px">🚫<span class="hide-sm"> Révoquer l'accès</span></button>` : `<button class="btn" data-a="${p.id}" data-s="approved" style="min-height:36px">Rétablir<span class="hide-sm"> l'accès</span></button>`;
+    const btn = p => p.role === 'admin' || p.id === S.user.id ? '' : S.user.id !== CHEF_ID ? (p.status === 'pending' && !p.revoked ? `<button class="btn" data-a="${p.id}" data-s="approved" style="min-height:36px">Accepter</button>` : '') : p.status === 'approved' && !p.revoked ? `<button class="btn ghost" data-a="${p.id}" data-s="revoke" title="Révoquer l'accès" style="min-height:36px">🚫<span class="hide-sm"> Révoquer l'accès</span></button>` : `<button class="btn" data-a="${p.id}" data-s="approved" style="min-height:36px">Rétablir<span class="hide-sm"> l'accès</span></button>`;
     const tbl = arr => `<div class="tablewrap"><table><thead><tr><th>@ Discord</th><th>Statut</th><th class="hide-sm">Inscrit le</th><th></th></tr></thead><tbody>${arr.map(p => { const u = String(p.discord || '').replace(/^@+/, '').toLowerCase(); return `<tr data-u="${esc(u + ' ' + (ALIASES[u] || ''))}"><td><b>${esc(p.discord)}</b>${ALIASES[u] ? ` <span class="small mute">= @${esc(ALIASES[u])}</span>` : ''}${p.role === 'admin' ? ' <span class="chip red">admin</span>' : ''}</td><td>${chip(p)}</td><td class="small mute hide-sm">${new Date(p.created_at).toLocaleString('fr-FR')}</td><td class="n">${btn(p)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="mute">Personne.</td></tr>'}</tbody></table></div>`;
     $('#pd').innerHTML = tbl(act) + (gone.length ? `<details class="adsec"><summary>Révoqués et refusés (${gone.length})</summary>${tbl(gone)}</details>` : '');
     admFilter();
