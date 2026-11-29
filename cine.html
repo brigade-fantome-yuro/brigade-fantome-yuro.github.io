@@ -94,7 +94,7 @@ const backTex = canvasTex(512, 700, (g, w, h) => {
   g.font = '900 230px "Noto Serif JP", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff3355'; g.shadowBlur = 40; g.fillStyle = '#ff3355'; g.fillText('月', w / 2, h / 2 + 10);
   g.shadowBlur = 0; g.strokeStyle = '#d4a24c'; g.lineWidth = 10; g.strokeRect(16, 16, w - 32, h - 32);
 });
-const glowTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,90,120,.8)'); gr.addColorStop(1, 'rgba(255,0,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+const glowTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.15, 'rgba(255,120,145,.75)'); gr.addColorStop(.4, 'rgba(255,40,80,.22)'); gr.addColorStop(.7, 'rgba(255,0,50,.05)'); gr.addColorStop(1, 'rgba(255,0,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
 
 /* ---------- carte : corps 3D (épaisseur, tranche métal), dos texturé, face = image en DOM alignée ---------- */
 const CW = 2.2, CH = 3.0, CT = .07;
@@ -275,7 +275,7 @@ function loop(now) {
   requestAnimationFrame(loop); if (!cur) return;
   const t = Math.min(6.5, (now - t0) / 1000), dt = Math.min(.05, (now - last) / 1000); last = now;
   cur.tick(t, dt);
-  halo.material.opacity = Math.min(halo.material.opacity, t > 4.8 ? .22 : .9); bloom.strength = Math.min(bloom.strength, t > 4.8 ? .75 : 2.2);
+  halo.material.opacity = Math.min(halo.material.opacity, t > 4.8 ? .14 : .45); bloom.strength = Math.min(bloom.strength, t > 4.8 ? .75 : 2.2);
   cam.position.multiplyScalar(ZK);
   faceObj.position.copy(cardG.position); faceObj.quaternion.copy(cardG.quaternion); faceObj.scale.setScalar(CW / 440 * cardG.scale.x); faceObj.translateZ(CT / 2 + .004);
   composer.render(); fgR.render(fgScene, cam); css.render(cssScene, cam);
