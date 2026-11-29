@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=324';
+import * as CFG from './config.js?v=325';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=324';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=324';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=325';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=325';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=324';
-import * as SCAN from './scan.js?v=324';
+import { duelRate } from './ranked.js?v=325';
+import * as SCAN from './scan.js?v=325';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -208,7 +208,7 @@ function onlinePaint() { const n = S.online.length; document.querySelectorAll('[
 function onlineWhat(p) {
   const [a, b] = String(p || 'accueil').split('/');
   const M = { accueil: 'Sur l’accueil', kakashi: 'Parle à Kakashi', meslr: 'Regarde ses LR', chateausim: 'En simulation château', simulateur: 'En simulation ranked', calculs: 'Calcule (château)', prix: 'Dans le marché · prix', transactions: 'Dans le marché · transactions', alertes: 'Dans le marché · alertes', tournoi: 'Au tournoi de guildes', arene: 'Dans l’arène de tournoi', guilde: 'Regarde les profils', discord: 'Espace Discord', calendrier: 'Au calendrier', nouveautes: 'Lit les nouveautés', lexique: 'Au lexique', reglages: 'Dans les réglages', notifs: 'Règle ses notifications', admin: 'Administration', clic: 'Met à jour sa collection', checklist: 'Collection Prestige', persos: 'Fiches perso', bienvenue: 'Découvre le site', basses: 'Met à jour sa collection' };
-  if (a === 'jeux') return b === 'mercato' ? 'Joue au Mercato' : b === 'colisee' || b === 'duel' ? 'Joue au Colisée' : 'Dans les mini-jeux';
+  if (a === 'jeux') return b === 'mercato' ? 'Joue au Mercato' : b === 'colisee' || b === 'duel' ? 'Joue au Colisée' : b === 'pack' ? 'Joue au Pack Battle' : 'Dans les mini-jeux';
   if (a === 'guide') return { chateau: 'Guide du château', ranked: 'Guide ranked', temps: 'Guide salle du temps', prestige: 'Guide prestige', eveil: 'Guide éveil', raids: 'Guide raids' }[b] || 'Lit un guide';
   if (a === 'equipe') return b === 'ranked' ? 'Cherche sa meilleure équipe ranked' : 'Cherche sa meilleure équipe château';
   if (a === 'collection') return 'Dans sa collection';
@@ -931,10 +931,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=324'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=325'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=324'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=325'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -951,7 +951,8 @@ P.simulateur = m => {
 };
 
 /* ---------- Mini-jeux (dossier jeux/) ---------- */
-P.jeux = async (m, arg) => { if (/^(duel|colisee)(\/|$)/.test(arg || '')) { const d = await import('./jeux/duel.js?v=' + APP_V); return d.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V, loadBattleFrame }); }   // mini-jeu Duel : version de test, lien direct seulement (29/11)
+P.jeux = async (m, arg) => { if (/^pack(\/|$)/.test(arg || '')) { const d = await import('./jeux/pack.js?v=' + APP_V); return d.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V, loadBattleFrame }); }   // Pack Battle : version de test, lien direct seulement (29/11)
+  if (/^(duel|colisee)(\/|$)/.test(arg || '')) { const d = await import('./jeux/duel.js?v=' + APP_V); return d.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V, loadBattleFrame }); }   // mini-jeu Duel : version de test, lien direct seulement (29/11)
   const g = await import('./jeux/mercato.js?v=' + APP_V); await g.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V }); mxInvitePanel(m, arg).catch(() => { }); };
 // Invitation d'un membre (par-dessus le module Mercato, sans le modifier) : visible pour l'hôte tant que le salon attend son invité.
 async function mxInvitePanel(m, arg) {
@@ -1100,7 +1101,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=324'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=325'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2122,7 +2123,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=324'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=325'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -3072,9 +3073,9 @@ async function mxCall() {
 // Invitation au Colisée reçue (message direct de l'invitant, sans table) : même bandeau que le Mercato, 30 min (29/11).
 function colCall(x) {
   if (!npOn('mercato') || !/^[A-Z]{5}$/.test(x.code || '')) return;
-  const href = '#jeux/colisee/' + x.code; if (location.hash.startsWith(href)) return;
+  const pk = x.game === 'pack', href = (pk ? '#jeux/pack/' : '#jeux/colisee/') + x.code; if (location.hash.startsWith(href)) return;
   let el = document.getElementById('colCall'); if (!el) { el = document.createElement('div'); el.id = 'colCall'; document.body.appendChild(el); }
-  el.innerHTML = `<span class="bfv-ic" aria-hidden="true">⚔️</span><span class="bfv-t"><b>Invitation au Colisée</b><small>${esc(x.from || 'Un membre')} t’invite${x.fmt ? ' · ' + esc(x.fmt) : ''}</small></span><a class="bfv-btn" href="${href}"><span>Rejoindre</span></a><button class="bfv-x" aria-label="Refuser">×</button>`;
+  el.innerHTML = `<span class="bfv-ic" aria-hidden="true">⚔️</span><span class="bfv-t"><b>Invitation ${pk ? 'au Pack Battle' : 'au Colisée'}</b><small>${esc(x.from || 'Un membre')} t’invite${x.fmt ? ' · ' + esc(x.fmt) : ''}</small></span><a class="bfv-btn" href="${href}"><span>Rejoindre</span></a><button class="bfv-x" aria-label="Refuser">×</button>`;
   requestAnimationFrame(() => el.classList.add('in'));
   const kill = () => el.remove(); el.querySelector('a').onclick = kill; el.querySelector('.bfv-x').onclick = kill;
   clearTimeout(colCall.t); colCall.t = setTimeout(kill, 30 * 60000);

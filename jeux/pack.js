@@ -1,0 +1,633 @@
+// Mini-jeu « Pack Battle » (Brigade Fantôme) — VERSION DE TEST, non reliée au menu (lien direct #jeux/pack).
+// Chacun ouvre 500 boosters Éclipse (5 cartes, taux du jeu) en 5 minutes, par 10, toutes les cartes à 5★.
+// Puis équipe de 3 parmi ses tirages (1 carte par rôle, les cartes sans rôle sont neutres) et combat dans le moteur du simulateur.
+// À 2 : écran partagé (l'ouverture de l'adversaire en direct). À 3 et plus : multiplex (la partie haute bascule sur le dernier
+// gros tirage, bandeau de classement). Les tirages ne débloquent rien dans la collection du site.
+// Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
+// Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
+
+const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
+const PACKS = 500, PER = 5, BATCH = 10;
+const RN = { E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret', T: 'Transcendant' };
+const RLAB = { E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'LR', T: 'Transcendant' };
+const RANK = { E: 0, L: 1, M: 2, S: 3, T: 4 };
+const FORMATS = { duel: [2], equipes: [4, 6], royale: [3, 4, 6, 8] };
+const TEAM_NAMES = ['Équipe rouge', 'Équipe bleue'];
+const POOL_PAIRS = [[0, 1], [0, 2], [1, 2]];
+
+let Z = null, DB = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mkCode = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+const $ = s => Z?.root.querySelector(s);
+const fmtTxt = f => f.mode === 'duel' ? 'Duel 1 contre 1' : f.mode === 'equipes' ? `Équipes ${f.size / 2} contre ${f.size / 2}` : `Royale à ${f.size}`;
+const ROLE = r => r ? (Z.ctx.ROLE?.[r] || r) : 'Neutre';
+
+/* ===================== Cartes et tirages ===================== */
+async function loadDB() {
+  if (DB) return;
+  const j = await fetch('jeux/pack-stats.json?v=' + (Z.ctx.APP_V || '')).then(r => r.json());
+  const cat = new Map((Z.ctx.S.kb?.card_catalog?.cards || []).map(c => [c[0], c]));
+  const cards = new Map(), by = { E: [], L: [], M: [], S: [], T: [] };
+  for (const [id, r, hp, atk, c] of j.cards) {
+    if (!by[r]) continue; const k = cat.get(id); if (!k) continue;
+    cards.set(id, { id, n: k[1], a: k[2] || '', r, hp, atk, c: c || '', img: k[4] || '', p: hp * atk });
+    if (!k[5]) by[r].push(id);   // versions éveillées (prestige) : pas dans les boosters, seulement par évolution
+  }
+  // UR d'évolution (Nicolas 29/11) : une carte de base tirée évolue tout de suite dans le booster (Boros → Boros Second Form…).
+  const byName = new Map([...cards.values()].map(c => [c.n, c.id])), evo = new Map();
+  for (const e of Z.ctx.S.kb?.evolutions?.list || []) { const a = byName.get(e.from?.n), b = byName.get(e.to?.n); if (a && b && a !== b) evo.set(a, b); }
+  const W = j.pack.eclipse, RW = [['E', W['Épique']], ['L', W['Légendaire']], ['M', W['Mythique']], ['S', W['Secret']], ['T', W['Transcendant']]];
+  DB = { cards, by, RW, evo, tot: RW.reduce((s, x) => s + x[1], 0) };
+}
+const card = id => DB?.cards.get(+id);
+function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return (h ^ h >>> 16) >>> 0; }
+function rng(seed) { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+// Les 2 500 cartes d'un joueur pour cette partie (dans l'ordre d'ouverture), et les compteurs cumulés par rareté.
+const PULLS = new Map();
+function pulls(G, uid) {
+  const key = G.code + ':' + G.game + ':' + uid; let P = PULLS.get(key); if (P) return P;
+  const R = rng(hashStr(key)), ids = new Array(PACKS * PER), cum = [], ev = {};
+  const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 };
+  for (let i = 0; i < ids.length; i++) {
+    let x = R() * DB.tot, r = 'E'; for (const [k, w] of DB.RW) { if (x < w) { r = k; break; } x -= w; }
+    const L = DB.by[r].length ? DB.by[r] : DB.by.E; let id = L[Math.floor(R() * L.length)];
+    if (DB.evo.has(id)) { const from = id; for (let g = 0; g < 3 && DB.evo.has(id); g++) id = DB.evo.get(id); ev[i] = from; }
+    ids[i] = id;
+    cnt[card(ids[i]).r]++; if ((i + 1) % PER === 0) cum.push({ ...cnt });
+  }
+  P = { ids, cum, ev }; PULLS.set(key, P); return P;
+}
+const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, PACKS) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
+const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k]) } : card(id)); };   // ouverture qui finit au booster n
+const isBig = c => c && (RANK[c.r] >= 3 || c.from);   // LR, Transcendant ou évolution : multiplex + sonnerie
+const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
+const owned = (G, uid) => { const n = G.opened?.[uid] || 0; return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
+const score = c => (c.T || 0) * 1e6 + (c.S || 0) * 1e4 + (c.M || 0) * 100 + (c.L || 0) / 100;
+const unit = c => ({ name: c.n, rarity: RN[c.r], image: c.img, hp: c.hp, atk: c.atk });
+function teamErr(G, uid, ids) {
+  if (!Array.isArray(ids) || ids.length !== 3 || new Set(ids).size !== 3) return 'Il faut 3 cartes différentes.';
+  const own = new Set(pulls(G, uid).ids.slice(0, (G.opened?.[uid] || 0) * PER)), cs = ids.map(card);
+  if (cs.some(c => !c || !own.has(c.id))) return 'Carte non tirée.';
+  const roles = cs.map(c => c.c).filter(Boolean); if (new Set(roles).size !== roles.length) return 'Une seule carte par rôle.';
+  return '';
+}
+function autoTeam(G, uid, start = []) {
+  const mine = start.filter(id => card(id)).slice(0, 3), roles = new Set(mine.map(id => card(id).c).filter(Boolean));
+  for (const c of best(owned(G, uid))) { if (mine.length >= 3) break; if (mine.includes(c.id) || (c.c && roles.has(c.c))) continue; mine.push(c.id); if (c.c) roles.add(c.c); }
+  return teamErr(G, uid, mine) ? [] : mine;
+}
+
+/* ===================== Page ===================== */
+export async function page(m, arg, ctx) {
+  cleanup();
+  const parts = String(arg || '').split('/').filter(Boolean), code = (parts[1] || '').toUpperCase();
+  Z = { ctx, root: m, timers: [], me: ctx.S.user.id, name: ctx.S.profile?.discord || 'Membre', moves: {}, mx: [], seen: {} };
+  ensureCss();
+  try { await loadDB(); } catch (e) { m.innerHTML = '<p class="red">Impossible de charger les cartes du Pack Battle.</p>'; return; }
+  if (!/^[A-Z]{5}$/.test(code)) return hub(m);
+  return room(m, code);
+}
+function cleanup() {
+  if (!Z) return;
+  try { Z.net?.close(); } catch (e) { /* rien */ }
+  Z.timers.forEach(t => clearInterval(t)); clearTimeout(Z.autoT); try { Z.duel?.stop(); } catch (e) { /* rien */ }
+  window.removeEventListener('hashchange', Z.onHash); if (Z.onOnl) window.removeEventListener('bf-online', Z.onOnl); document.getElementById('pkTake')?.remove(); Z = null;
+}
+function ensureCss() {
+  if (document.getElementById('pkCss')) return; const s = document.createElement('style'); s.id = 'pkCss';
+  s.textContent = `.pk-test{background:var(--warn);color:#000;font-weight:700;border-radius:8px;padding:6px 10px;display:inline-block;margin-bottom:10px;font-size:13px}
+  .pk-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+  .pk-mem{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pk-mem span{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+  .pk-mem .t0{border-color:#c0392b}.pk-mem .t1{border-color:#2f6fd6}.pk-mem .off{opacity:.45}.pk-mem button{all:unset;cursor:pointer}
+  .pk-tm{font-variant-numeric:tabular-nums;font-weight:800}.pk-tm.hot{color:var(--blood2)}
+  .pk-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+  .pk-arena{display:grid;gap:10px}
+  @media(min-width:900px){.pk-arena.duo{grid-template-columns:1fr 1fr}.pk-arena.duo .pk-clock{grid-column:1/-1}}
+  .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
+  .pk-side.me{border-color:#5a1222}
+  .pk-hd{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}.pk-hd b{font-size:15px}
+  .pk-bar{height:5px;border-radius:9px;background:#221a24;margin:6px 0 10px;overflow:hidden}.pk-bar i{display:block;height:100%;background:var(--blood2);transition:width .4s}
+  .pk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .pk-c{aspect-ratio:3/4;border-radius:9px;position:relative;perspective:600px}
+  .pk-c .in{position:absolute;inset:0;border-radius:9px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .pk-c .bk,.pk-c .fr{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;overflow:hidden}
+  .pk-c .bk{background:radial-gradient(circle at 50% 40%,#5b2a8a,#1a0e2a 70%);border:1px solid #6b3ca0;display:grid;place-items:center;color:#c291ff;font-size:22px;font-weight:800}
+  .pk-c .fr{transform:rotateY(180deg);background:#000;border:2px solid var(--rc,#6b3ca0)}
+  .pk-c .fr img{width:100%;height:100%;object-fit:cover;display:block}
+  .pk-c .fr b{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 3px;font-size:10px;line-height:1.1;background:linear-gradient(transparent,rgba(0,0,0,.92));text-align:center;font-weight:700}
+  .pk-c.up .in{transform:rotateY(180deg)}
+  .pk-c.empty{border:1px dashed #3a2c3e}
+  .pk-c[data-r=E]{--rc:#8d5cf6}.pk-c[data-r=L]{--rc:#3b82f6}.pk-c[data-r=M]{--rc:#f5b301}.pk-c[data-r=S]{--rc:#ff2d55}.pk-c[data-r=T]{--rc:#fff}
+  .pk-c.up[data-r=M] .fr,.pk-c.up[data-r=S] .fr,.pk-c.up[data-r=T] .fr{box-shadow:0 0 16px var(--rc)}
+  .pk-cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}.pk-cnt span{padding:3px 8px;border-radius:7px;font-weight:700}
+  .pk-cnt .S{background:#3b0d18;color:#ff6b86}.pk-cnt .M{background:#3a2a05;color:#f5c542}.pk-cnt .L{background:#0d2140;color:#79a8ff}.pk-cnt .T{background:#333;color:#fff}
+  .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
+  .pk-btns .btn.on{background:var(--blood2);color:#fff}
+  .pk-side.opp .pk-grid{grid-template-columns:repeat(5,1fr)}
+  .pk-flash{animation:pkFlash 1.2s ease-out}@keyframes pkFlash{0%{box-shadow:0 0 0 0 rgba(255,45,85,.9) inset}100%{box-shadow:0 0 0 30px rgba(255,45,85,0) inset}}
+  .pk-hit{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,2,8,.82);animation:pkIn .25s ease-out}
+  .pk-hit figure{margin:0;width:min(46%,220px);text-align:center;animation:pkPop .6s cubic-bezier(.2,1.4,.3,1)}
+  .pk-hit img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:3px solid var(--rc);box-shadow:0 0 40px var(--rc)}
+  .pk-hit figcaption{margin-top:8px;font-weight:800}.pk-hit small{display:block;color:var(--rc);font-size:13px;letter-spacing:2px}
+  .pk-hit[data-r=M]{--rc:#f5b301}.pk-hit[data-r=S]{--rc:#ff2d55}.pk-hit[data-r=T]{--rc:#fff}
+  .pk-hit[data-r=S]::before,.pk-hit[data-r=T]::before{content:'';position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent,rgba(255,45,85,.35),transparent 30%);animation:pkSpin 2.4s linear infinite}
+  @keyframes pkIn{from{opacity:0}}@keyframes pkPop{from{transform:scale(.4) rotate(-8deg);opacity:0}}@keyframes pkSpin{to{transform:rotate(1turn)}}
+  .pk-take{position:fixed;inset:0;z-index:9000;background:rgba(4,2,7,.88);display:grid;place-items:center;padding:14px;animation:pkIn .2s ease-out}
+  .pk-take .pk-side{width:min(560px,100%);min-height:min(80vh,560px);display:flex;flex-direction:column;gap:12px;justify-content:center}
+  .pk-hit.charge img{animation:pkCharge 1.1s ease-in infinite;filter:brightness(1.4)}
+  @keyframes pkCharge{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}75%{transform:translate(3px,-2px)}}
+  .pk-hit.burst figure{animation:pkBurst .8s cubic-bezier(.2,1.4,.3,1)}.pk-hit.burst::after{content:'';position:absolute;inset:0;background:#fff;animation:pkWhite .7s ease-out forwards;pointer-events:none}
+  @keyframes pkBurst{from{transform:scale(1.35)}}@keyframes pkWhite{from{opacity:.95}to{opacity:0}}
+  .pk-hit.evo[data-r=S] figcaption small{color:#ff6b86}
+  .pk-mx{min-height:150px}.pk-mx .pk-hit{position:relative;inset:auto;background:none;min-height:150px}
+  .pk-tick{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  .pk-tick div{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:13px;padding:5px 8px;border-radius:8px;background:#151017;cursor:pointer}
+  .pk-tick div.lit{animation:pkFlash 1.2s ease-out}.pk-tick div.sel{outline:1px solid var(--blood2)}
+  .pk-tick .pk-cnt{margin:0}
+  .pk-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+  .pk-pick button{all:unset;cursor:pointer;border:2px solid var(--rc,#333);border-radius:10px;overflow:hidden;background:#000;position:relative}
+  .pk-pick button[data-r=E]{--rc:#8d5cf6}.pk-pick button[data-r=L]{--rc:#3b82f6}.pk-pick button[data-r=M]{--rc:#f5b301}.pk-pick button[data-r=S]{--rc:#ff2d55}.pk-pick button[data-r=T]{--rc:#fff}
+  .pk-pick img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+  .pk-pick span{display:block;padding:4px 5px;font-size:11px;line-height:1.25}.pk-pick button.on{outline:3px solid #fff}.pk-pick button.off{opacity:.3;cursor:not-allowed}
+  .pk-pick em{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:5px}
+`;
+  document.head.appendChild(s);
+}
+
+function hub(m) {
+  const admin = Z.ctx.S.profile?.role === 'admin';
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p><span class="pk-test">Version de test : page non publiée</span>
+  <section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Pack Battle</h1><p class="mute">500 boosters Éclipse chacun en 5 minutes, toutes les cartes à 5★. Ton équipe de 3 sort de tes tirages, puis combat en 3 contre 3.</p></section>
+  <div class="card section"><h2>Créer un salon</h2><div class="pk-opts">
+    <div><label>Format</label><select id="pF"><option value="duel:2">Duel 1 contre 1 (écran partagé)</option><option value="equipes:4">Équipes 2 contre 2</option><option value="equipes:6">Équipes 3 contre 3</option><option value="royale:3">Royale à 3 (poule)</option><option value="royale:4">Royale à 4</option><option value="royale:6">Royale à 6</option><option value="royale:8">Royale à 8</option></select></div></div>
+    <button class="btn primary section" id="pNew">Créer le salon</button></div>
+  <div class="card section"><h2>Rejoindre</h2><div class="row"><input id="pCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="pJoin">Rejoindre</button></div><p class="red small" id="pErr"></p></div>
+  <div class="card section"><h2>Règles du jeu</h2><ul class="small">
+    <li>Chaque joueur ouvre <b>500 boosters Éclipse</b> (5 cartes chacun, taux du jeu : Épique 91 %, Légendaire 8 %, Mythique 0,8 %, LR 0,07 %), par 10, en <b>${TIME.open / 60} minutes</b>. Bouton « Auto » pour enchaîner. À la fin du chrono, ce qui reste s'ouvre d'un coup.</li>
+    <li>Toutes les cartes sont à <b>5★</b>. Rien n'est ajouté à ta collection : les cartes ne servent que pour la partie.</li>
+    <li>Équipe de <b>3 cartes</b> parmi tes tirages, en ${TIME.pick} s : 1 carte par rôle, les cartes sans rôle sont neutres (autant que tu veux).</li>
+    <li>Combat en 3 contre 3 dans le moteur du simulateur, ${TIME.move} s par coup. À 2 : écran partagé, tu vois l'ouverture de l'adversaire en direct. À 3 et plus : multiplex sur les plus gros tirages.</li>
+    <li>Équipes : duels 1 contre 1, l'équipe qui a le plus de victoires gagne. Royale : poule ou tableau, comme le Mercato royale.</li></ul></div>`;
+  m.querySelector('#pNew').onclick = () => {
+    const [mode, size] = m.querySelector('#pF').value.split(':'), code = mkCode(5);
+    try { sessionStorage.setItem('mjp-new-' + code, JSON.stringify({ mode, size: +size })); } catch (e) { /* rien */ }
+    location.hash = '#jeux/pack/' + code;
+  };
+  const join = () => { const c = m.querySelector('#pCode').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) { m.querySelector('#pErr').textContent = 'Le code fait 5 lettres.'; return; } location.hash = '#jeux/pack/' + c; };
+  m.querySelector('#pJoin').onclick = join; m.querySelector('#pCode').onkeydown = e => { if (e.key === 'Enter') join(); };
+  void admin;
+}
+
+/* ===================== Salon ===================== */
+async function room(m, code) {
+  Z.code = code;
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux/pack" style="min-height:36px">← Pack Battle</a></p><span class="pk-test">Version de test : page non publiée</span><div id="pBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
+  { const S = Z.ctx.S; if (!S.members?.length) { const { data } = await Z.ctx.sb.from('profiles').select('id,discord,share,status').eq('status', 'approved'); S.members = data || []; } }
+  Z.onOnl = () => { if (Z?.G?.stage === 'lobby' && !Z.invFocus) render(); }; window.addEventListener('bf-online', Z.onOnl);
+  let fresh = null, saved = null;
+  try { fresh = JSON.parse(sessionStorage.getItem('mjp-new-' + code) || 'null'); saved = JSON.parse(localStorage.getItem('mjp-' + code) || 'null'); } catch (e) { /* rien */ }
+  if (saved && saved.host === Z.me) { Z.host = true; Z.G = saved; }
+  else if (fresh) { Z.host = true; Z.G = newGame(code, fresh); }
+  try { Z.my = JSON.parse(sessionStorage.getItem('mjp-my-' + code) || 'null') || {}; } catch (e) { Z.my = {}; }
+  Z.my.pick = Z.my.pick || [];
+  const net = Z.net = channel(code);
+  net.on('state', G => { if (Z.host || !G) return; if (Z.G && G.seq < Z.G.seq) return; Z.G = G; Z.lastState = Date.now();
+    if (G.stage === 'lobby' && meIdx(G) < 0 && G.members.length < G.fmt.size && Date.now() - (Z.helloAt || 0) > 3000) { Z.helloAt = Date.now(); net.send('hello', { uid: Z.me, name: Z.name }); }
+    onState(); });
+  net.on('hello', p => { if (Z.host) hAct(p.uid, 'hello', p); });
+  net.on('act', p => { if (Z.host) hAct(p.uid, p.t, p); });
+  net.on('mv', p => onMove(p));
+  net.onPresence(ids => { Z.online = new Set(ids); if (Z.host && Z.G.stage === 'lobby') { const before = Z.G.members.length; Z.G.members = Z.G.members.filter(x => x.bot || x.uid === Z.me || Z.online.has(x.uid)); if (Z.G.members.length !== before) { teamsFix(Z.G); commit(); } } if (Z.G?.stage === 'lobby') render(); });
+  await net.start();
+  if (Z.host) { if (!Z.G.members.some(x => x.uid === Z.me)) hAct(Z.me, 'hello', { uid: Z.me, name: Z.name }); else commit(); }
+  else { net.send('hello', { uid: Z.me, name: Z.name }); Z.timers.push(setInterval(() => { if (!Z.G || Date.now() - (Z.lastState || 0) > 8000) net.send('hello', { uid: Z.me, name: Z.name }); }, 4000)); }
+  Z.timers.push(setInterval(tick, 500));
+  Z.onHash = () => { if (!location.hash.startsWith('#jeux/pack/' + code)) cleanup(); }; window.addEventListener('hashchange', Z.onHash);
+  setTimeout(() => { if (Z && !Z.G) { const b = $('#pBody'); if (b) b.innerHTML = '<div class="empty">Salon introuvable : l’hôte n’est pas connecté, ou le code est faux.</div>'; } }, 9000);
+}
+function channel(code) {
+  const sb = Z.ctx.sb, ch = sb.channel('mjpack-' + code, { config: { broadcast: { self: false }, presence: { key: Z.me } } });
+  return {
+    on: (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => fn(payload)),
+    onPresence: fn => ch.on('presence', { event: 'sync' }, () => fn(Object.keys(ch.presenceState()))),
+    start: () => new Promise(ok => { let done = false; ch.subscribe(s => { if (s === 'SUBSCRIBED' && !done) { done = true; ch.track({ uid: Z.me, t: Date.now() }); ok(); } }); setTimeout(() => { if (!done) { done = true; ok(); } }, 8000); }),
+    send: (ev, payload) => ch.send({ type: 'broadcast', event: ev, payload }),
+    close: () => { try { sb.removeChannel(ch); } catch (e) { /* rien */ } }
+  };
+}
+function newGame(code, f) {
+  return { v: 1, code, host: Z.me, seq: 0, fmt: { mode: f.mode, size: FORMATS[f.mode]?.includes(f.size) ? f.size : FORMATS[f.mode][0] },
+    members: [], stage: 'lobby', game: 0, opened: {}, picks: {}, ready: {}, teams: {}, matches: [], round: 0, dl: 0, log: [], result: null };
+}
+function pub(G) { const P = { ...G }; delete P.picks; if (G.stage !== 'fights' && G.stage !== 'over') P.teams = {}; return P; }
+function commit() { const G = Z.G; G.seq++; try { localStorage.setItem('mjp-' + G.code, JSON.stringify(G)); } catch (e) { /* rien */ } Z.net.send('state', pub(G)); onState(); }
+function act(t, p = {}) { if (Z.host) hAct(Z.me, t, p); else Z.net.send('act', { ...p, uid: Z.me, t }); }
+const meIdx = G => G.members.findIndex(x => x.uid === Z.me);
+function log(G, t) { G.log.unshift(t); G.log.length = Math.min(G.log.length, 40); }
+function teamsFix(G) { if (G.fmt.mode !== 'equipes') return; const n = [0, 0]; G.members.forEach(x => { if (x.team == null || n[x.team] >= G.fmt.size / 2) x.team = n[0] <= n[1] ? 0 : 1; n[x.team]++; }); }
+
+/* ---------- arbitre (chez l'hôte) ---------- */
+function hAct(uid, t, p) {
+  const G = Z.G; if (!G) return;
+  const mi = G.members.findIndex(x => x.uid === uid);
+  switch (t) {
+    case 'hello': {
+      if (mi < 0 && G.stage === 'lobby' && G.members.length < G.fmt.size) { G.members.push({ uid, name: String(p.name || 'Membre').slice(0, 40), team: null }); teamsFix(G); log(G, `${p.name} rejoint le salon.`); return commit(); }
+      Z.net.send('state', pub(G)); if (G.stage === 'fights') resendMoves(); return;
+    }
+    case 'team': { if (uid !== G.host || G.stage !== 'lobby' || G.fmt.mode !== 'equipes') return; const x = G.members[p.i]; if (!x) return; const to = 1 - x.team, n = G.members.filter(y => y.team === to).length; if (n >= G.fmt.size / 2) { const y = G.members.find(z => z.team === to); y.team = x.team; } x.team = to; return commit(); }
+    case 'bot': { if (uid !== G.host || G.stage !== 'lobby' || G.members.length >= G.fmt.size) return; const n = G.members.filter(x => x.bot).length + 1; G.members.push({ uid: 'bot-' + mkCode(6), name: 'IA ' + n, team: null, bot: true }); teamsFix(G); log(G, `IA ${n} rejoint le salon (joueur de test).`); return commit(); }
+    case 'kick': { if (uid !== G.host || G.stage !== 'lobby' || !G.members[p.i] || G.members[p.i].uid === G.host) return; G.members.splice(p.i, 1); teamsFix(G); return commit(); }
+    case 'start': {
+      if (uid !== G.host || G.stage !== 'lobby' || G.members.length !== G.fmt.size) return;
+      G.game = Date.now(); G.opened = {}; G.picks = {}; G.ready = {}; G.teams = {}; G.matches = []; G.round = 0; G.result = null;
+      G.stage = 'open'; G.dl = Date.now() + (TIME.open + 3) * 1000; log(G, 'Ouverture des boosters : 5 minutes !'); return commit();
+    }
+    case 'open': {
+      if (G.stage !== 'open' || mi < 0) return; const n = Math.min(PACKS, Math.max(G.opened[uid] || 0, Math.floor(+p.n || 0)));
+      if (n === (G.opened[uid] || 0)) return; G.opened[uid] = n;
+      if (G.members.every(x => (G.opened[x.uid] || 0) >= PACKS)) return toPick(G);
+      clearTimeout(Z.cT); Z.cT = setTimeout(commit, 120); return;   // regroupe les ouvertures très rapprochées
+    }
+    case 'pick': {
+      if (G.stage !== 'pick' || mi < 0) return; const ids = (p.team || []).map(Number).slice(0, 3);
+      if (p.ready && teamErr(G, uid, ids)) return; G.picks[uid] = ids; G.ready[uid] = !!p.ready;
+      if (G.members.every(x => G.ready[x.uid])) return toFights(G); return commit();
+    }
+    case 'res': {
+      if (G.stage !== 'fights') return; const m = G.matches[p.mid]; if (!m || m.w != null) return;
+      if (uid !== G.members[m.a]?.uid && uid !== G.members[m.b]?.uid) return;
+      if (p.w === -1) { m.seed = 1 + Math.floor(Math.random() * 2147483000); m.starter = Math.random() < .5 ? 0 : 1; m.moves = []; m.again = (m.again || 0) + 1; log(G, `${m.label} : égalité, le combat est rejoué.`); return commit(); }
+      m.w = p.w === 0 ? m.a : m.b; m.hp = Array.isArray(p.hp) ? p.hp.map(v => Math.max(0, Math.round(+v || 0))) : [0, 0];
+      log(G, `${m.label} : ${G.members[m.w].name} bat ${G.members[m.w === m.a ? m.b : m.a].name}.`);
+      roundDone(G); return commit();
+    }
+    case 'again': { if (uid !== G.host || G.stage !== 'over') return; G.stage = 'lobby'; G.matches = []; G.result = null; G.dl = 0; G.opened = {}; log(G, 'Nouvelle partie : même salon.'); return commit(); }
+  }
+}
+function toPick(G) {
+  G.members.forEach(x => { G.opened[x.uid] = PACKS; });
+  G.stage = 'pick'; G.dl = Date.now() + (TIME.pick + 3) * 1000;
+  log(G, 'Fin de l’ouverture : ' + G.members.map(x => { const c = counts(G, x.uid, PACKS); return `${x.name} ${c.S + c.T} LR, ${c.M} Myth.`; }).join(' · ')); commit();
+}
+function toFights(G) {
+  G.members.forEach(x => { const t = G.picks[x.uid]; G.teams[x.uid] = t && G.ready[x.uid] && !teamErr(G, x.uid, t) ? t : autoTeam(G, x.uid, t || []); if (!G.ready[x.uid]) log(G, `${x.name} n’était pas prêt : équipe complétée avec ses meilleures cartes.`); });
+  G.stage = 'fights'; G.dl = 0; G.matches = []; G.round = 0;
+  const N = G.members.length, ids = shuffle(G.members.map((_, i) => i));
+  if (G.fmt.mode === 'duel') match(G, 0, 1, 1, 'Duel');
+  else if (G.fmt.mode === 'equipes') { const T = [0, 1].map(t => G.members.map((x, i) => x.team === t ? i : -1).filter(i => i >= 0)); T[0].forEach((a, p) => match(G, a, T[1][p], 1, `Duel ${p + 1}`)); }
+  else if (N === 3) { G.groups = [ids]; poolRound(G); }
+  else if (N === 6) { G.groups = [ids.slice(0, 3), ids.slice(3)]; poolRound(G); }
+  else { G.groups = null; for (let j = 0; j < ids.length; j += 2) match(G, ids[j], ids[j + 1], 1, N === 8 ? 'Quart de finale' : 'Demi-finale'); }
+  log(G, 'Les équipes sont prêtes : place aux combats !'); commit();
+}
+function match(G, a, b, round, label) { G.matches.push({ id: G.matches.length, a, b, w: null, hp: null, round, label, starter: Math.random() < .5 ? 0 : 1, seed: 1 + Math.floor(Math.random() * 2147483000), moves: [] }); G.round = round; }
+function poolRound(G) { const r = G.round + 1; for (const [g, grp] of G.groups.entries()) { const [x, y] = POOL_PAIRS[r - 1]; match(G, grp[x], grp[y], r, G.groups.length === 1 ? `Poule, tour ${r}` : `Poule ${g ? 'B' : 'A'}, tour ${r}`); } }
+function poolStand(G, grp) { return grp.map(i => { const M = G.matches.filter(m => m.label.startsWith('Poule') && (m.a === i || m.b === i) && m.w != null); return { i, w: M.filter(m => m.w === i).length, hp: M.reduce((s, m) => s + (m.hp ? (m.a === i ? m.hp[0] : m.hp[1]) : 0), 0) }; }).sort((p, q) => q.w - p.w || q.hp - p.hp); }
+function roundDone(G) {
+  const cur = G.matches.filter(m => m.round === G.round); if (cur.some(m => m.w == null)) return;
+  if (G.fmt.mode === 'duel') return over(G, { champ: cur[0].w });
+  if (G.fmt.mode === 'equipes') {
+    const wins = [0, 0], hp = [0, 0]; for (const m of cur) { wins[G.members[m.w].team]++; if (m.hp) { hp[G.members[m.a].team] += m.hp[0]; hp[G.members[m.b].team] += m.hp[1]; } }
+    return over(G, { team: wins[0] !== wins[1] ? (wins[0] > wins[1] ? 0 : 1) : hp[0] >= hp[1] ? 0 : 1, score: wins, why: wins[0] === wins[1] ? 'hp' : 'wins' });
+  }
+  if (G.groups) {
+    if (G.round < 3) return poolRound(G);
+    if (G.round === 3 && G.groups.length === 1) { const st = poolStand(G, G.groups[0]); return over(G, { champ: st[0].i, why: st[1] && st[1].w === st[0].w ? 'hp' : 'wins' }); }
+    if (G.round === 3) { const a = poolStand(G, G.groups[0])[0].i, b = poolStand(G, G.groups[1])[0].i; return match(G, a, b, 4, 'Finale'); }
+    return over(G, { champ: cur[0].w });
+  }
+  const win = cur.map(m => m.w); if (win.length === 1) return over(G, { champ: win[0] });
+  for (let j = 0; j < win.length; j += 2) match(G, win[j], win[j + 1], G.round + 1, win.length === 4 ? 'Demi-finale' : 'Finale');
+}
+function over(G, r) { G.stage = 'over'; G.result = r; log(G, r.team != null ? `${TEAM_NAMES[r.team]} gagne ${r.score[r.team]}-${r.score[1 - r.team]}${r.why === 'hp' ? ' (aux PV restants)' : ''} !` : `${G.members[r.champ].name} gagne le Pack Battle !`); }
+function tick() {
+  if (!Z?.G) return; const G = Z.G;
+  if (Z.host && G.dl && Date.now() > G.dl) { G.dl = 0; if (G.stage === 'open') toPick(G); else if (G.stage === 'pick') toFights(G); }
+  if (Z.host) botsTick(G);
+  Z.root.querySelectorAll('[data-dl]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.dl - Date.now()) / 1000)); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hot', s <= 30); });
+  if (!Z.host && Z.G && Z.online && !Z.online.has(G.host)) { const b = $('#pHost'); if (b) b.hidden = false; } else { const b = $('#pHost'); if (b) b.hidden = true; }
+  fightTick();
+}
+
+/* ===================== Affichage ===================== */
+function onState() {
+  const G = Z.G; if (!G) return;
+  if (G.game && Z.my.game !== G.game) { Z.my = { pick: [], game: G.game, n: 0 }; saveMy(); Z.mx = []; Z.seen = {}; }
+  (G.matches || []).forEach(m => { const L = Z.moves[m.id + ':' + m.seed] = Z.moves[m.id + ':' + m.seed] || []; (m.moves || []).forEach((mv, k) => { if (mv && !L[k]) L[k] = { ...mv, _at: 0 }; }); });
+  if (G.stage === 'open' && Z.built === G.game) { updateOthers(G); return; }   // pendant l'ouverture : pas de rechargement de la page (animations)
+  render();
+}
+function saveMy() { try { sessionStorage.setItem('mjp-my-' + Z.code, JSON.stringify(Z.my)); } catch (e) { /* rien */ } }
+function render() {
+  const G = Z?.G, B = $('#pBody'); if (!G || !B) return;
+  if (G.stage === 'fights' && Z.view?.startsWith('fight')) {
+    const m = G.matches[+Z.view.split(':')[1]];
+    if (m && Z.duel && m.w == null && Z.duel.key !== m.id + ':' + m.seed) { openFight(m.id); return; }
+    if (m && (m.w == null || Z.keepEnd)) return;
+  }
+  if (Z.view?.startsWith('fight') && !Z.keepEnd) stopDuel();
+  if (G.stage === 'fights') { const me = meIdx(G), mm = G.matches.find(m => m.round === G.round && m.w == null && (m.a === me || m.b === me)); if (mm && Z.autoOpen !== mm.id + ':' + mm.seed) { Z.autoOpen = mm.id + ':' + mm.seed; openFight(mm.id); return; } }
+  if (G.stage !== 'open') { Z.built = 0; Z.auto = false; Z.hold = false; Z.takeQ = []; Z.taking = false; document.getElementById('pkTake')?.remove(); }
+  const head = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><span class="small mute">Salon</span> <b style="font-size:22px;letter-spacing:2px">${esc(G.code)}</b> <span class="chip">${esc(fmtTxt(G.fmt))}</span> <span class="chip">Éclipse · 5★</span></div>${G.stage === 'lobby' ? '<button class="btn ghost" id="pCopy" style="min-height:34px">Copier le lien</button>' : ''}</div><p class="small red" id="pHost" hidden>L’hôte n’est plus connecté : la partie reprendra à son retour.</p></div>`;
+  let body = '';
+  if (G.stage === 'lobby') body = lobbyHTML(G);
+  else if (G.stage === 'open') body = openHTML(G);
+  else if (G.stage === 'pick') body = pickHTML(G);
+  else if (G.stage === 'fights') body = fightsHTML(G);
+  else if (G.stage === 'over') body = overHTML(G);
+  B.innerHTML = head + body + `<details class="card section"><summary class="small">Journal</summary><p class="small">${G.log.map(esc).join('<br>')}</p></details>`;
+  wire(G);
+  if (G.stage === 'open') { Z.built = G.game; paintMe(G, false); updateOthers(G); }
+  if (Z.lastStage !== G.stage) { Z.lastStage = G.stage; if (G.stage === 'open' || G.stage === 'pick') requestAnimationFrame(() => { const el = $('#pPhase'); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70), behavior: 'smooth' }); }); }
+}
+const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${!x.bot && Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : x.bot ? '🤖 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
+function lobbyHTML(G) {
+  const full = G.members.length === G.fmt.size, inRoom = meIdx(G) >= 0, admin = Z.ctx.S.profile?.role === 'admin';
+  const list = G.fmt.mode === 'equipes' ? [0, 1].map(t => `<div style="margin-top:10px"><b>${TEAM_NAMES[t]}</b><div class="pk-mem">${G.members.map((x, i) => x.team === t ? memChip(G, x, i) : '').join('') || '<span class="small mute">vide</span>'}</div></div>`).join('') : `<div class="pk-mem">${G.members.map((x, i) => memChip(G, x, i)).join('')}</div>`;
+  return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2>${list}
+    ${!inRoom ? '<p class="small red">Le salon est complet.</p>' : ''}
+    ${inRoom && !full ? invHTML(G) : ''}
+    ${Z.host ? `<div class="row section"><button class="btn primary" id="pStart" ${full ? '' : 'disabled'}>Lancer la partie</button>${!full && admin ? '<button class="btn" id="pBot">🤖 Joueur IA (test)</button>' : ''}<span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
+}
+function invHTML(G) {
+  const S = Z.ctx.S, inRoom = new Set(G.members.map(x => x.uid)), onl = new Set((S.online || []).map(o => o.id));
+  const q = String(Z.invQ || '').trim().replace(/^@+/, '').toLowerCase(), sent = Z.invSent || (Z.invSent = new Set());
+  const mem = (S.members || []).filter(x => x.id !== S.user.id && !inRoom.has(x.id) && (!q || (x.discord || '').toLowerCase().includes(q)))
+    .sort((a, b) => (onl.has(b.id) - onl.has(a.id)) || (a.discord || '').localeCompare(b.discord || '')).slice(0, 40);
+  return `<div class="section"><b>📨 Inviter un membre</b> <span class="small mute">Il reçoit un bandeau « Rejoindre » sur le site (membres en ligne).</span>
+    <input id="pInvQ" placeholder="Pseudo Discord…" value="${esc(Z.invQ || '')}" autocomplete="off" style="margin-top:8px"><div class="mx-inv-list">${mem.map(x => { const o = onl.has(x.id), d = sent.has(x.id); return `<button class="mx-inv ${d ? 'on' : ''}" data-inv="${x.id}" ${o && !d ? '' : 'disabled'} ${o ? '' : 'style="opacity:.45"'}>${o ? '🟢 ' : ''}${esc(x.discord || '?')}${d ? ' ✓' : o ? '' : ' · hors ligne'}</button>`; }).join('') || '<span class="small mute">Aucun membre trouvé.</span>'}</div></div>`;
+}
+
+/* ---------- ouverture ---------- */
+const cntHTML = c => `<div class="pk-cnt">${c.T ? `<span class="T">Trans ${c.T}</span>` : ''}<span class="S">LR ${c.S}</span><span class="M">Myth ${c.M}</span><span class="L">Lég ${c.L}</span></div>`;
+const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">月</div><div class="fr"><img src="${esc(c.img)}" alt="" loading="lazy"><b>${esc(c.n)}</b></div></div></div>`;
+function openHTML(G) {
+  const me = meIdx(G), duo = G.members.length === 2, opp = duo ? G.members.find(x => x.uid !== Z.me) || G.members[1] : null;
+  const mine = me < 0 ? '' : `<div class="pk-side me" id="pMe"><div class="pk-hd"><b>Toi</b><span id="pMeN"></span></div><div class="pk-bar"><i id="pMeBar"></i></div><div class="pk-grid" id="pMeGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pMeCnt"></div>
+    <div class="pk-btns"><button class="btn primary" id="pOpen">Ouvrir ×10</button><button class="btn" id="pAuto">Auto</button></div></div>`;
+  const top = duo ? `<div class="pk-side opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 5 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
+    : `<div class="pk-side pk-mx" id="pMx"><div class="pk-hd"><b>📺 Multiplex</b><span class="small mute">les plus gros tirages en direct</span></div><div id="pMxStage"><p class="small mute" style="margin:30px 0;text-align:center">En attente d’un coup d’éclat…</p></div><div class="pk-tick" id="pTick"></div></div>`;
+  return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span></div>${duo ? top : ''}${mine}</div>`;
+}
+// Mon panneau : dernière ouverture (les 10 meilleures des 50 cartes), compteurs, boutons.
+function paintMe(G, animate) {
+  const n = Z.my.n || 0, el = $('#pMeGrid'); if (!el) return;
+  $('#pMeN').textContent = `${n / BATCH} / ${PACKS / BATCH} ouvertures`; $('#pMeBar').style.width = (n / PACKS * 100) + '%';
+  $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
+  const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10).reverse() : [];   // la plus rare se retourne en dernier
+  el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
+  if (animate) el.querySelectorAll('.pk-c').forEach((c, k) => setTimeout(() => c.classList.add('up'), 250 + k * 160));
+  const b = $('#pOpen'); if (b) { b.disabled = !!Z.busy || n >= PACKS; b.textContent = n >= PACKS ? 'Tout est ouvert' : 'Ouvrir ×10'; }
+  const a = $('#pAuto'); if (a) a.classList.toggle('on', !!Z.auto);
+}
+function openOnce() {
+  const G = Z.G; if (!G || G.stage !== 'open' || Z.busy || Z.hold || meIdx(G) < 0) return;
+  const n0 = Math.max(Z.my.n || 0, G.opened?.[Z.me] || 0); if (n0 >= PACKS) { Z.auto = false; paintMe(G, false); return; }
+  const n = Math.min(PACKS, n0 + BATCH); Z.my.n = n; saveMy(); Z.busy = true;
+  act('open', { n });
+  paintMe(G, true);
+  const top = best(batchCards(G, Z.me, n))[0], big = RANK[top.r] >= 2 || top.from;
+  setTimeout(() => {
+    if (!Z) return;
+    if (big) showHit($('#pMe'), top, 'Toi');
+    setTimeout(() => { if (!Z) return; Z.busy = false; paintMe(Z.G, false); if (Z.auto && !Z.hold) Z.autoT = setTimeout(openOnce, 250); }, big ? hitMs(top) + 200 : 300);
+  }, REVEAL);
+}
+const REVEAL = 250 + 10 * 160 + 300;   // retournement des 10 cartes, puis la grosse carte
+const hitMs = c => c.from ? 4800 : RANK[c.r] >= 3 ? 3400 : 1700;
+// Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
+function showHit(host, c, who) {
+  if (!host) return; host.querySelector('.pk-hit')?.remove();
+  const f = c.from, lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
+  host.insertAdjacentHTML('beforeend', `<div class="pk-hit ${f ? 'evo' : ''}" data-r="${f ? f.r : c.r}"><figure><img src="${esc(f ? f.img : c.img)}" alt=""><figcaption>${f ? lab(f, RLAB[f.r].toUpperCase()) : lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
+  const el = host.querySelector('.pk-hit');
+  if (f) {
+    setTimeout(() => el?.classList.add('charge'), 1200);
+    setTimeout(() => { if (!el) return; el.classList.add('burst'); el.dataset.r = c.r; el.querySelector('img').src = c.img; el.querySelector('figcaption').innerHTML = lab(c, '✦ ÉVOLUTION · UR'); }, 2300);
+  }
+  setTimeout(() => el?.remove(), hitMs(c));
+}
+// Sonnerie « but au multiplex » quand un autre joueur sort une LR ou une évolution.
+function chime() {
+  try { const A = Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)(); if (A.state === 'suspended') A.resume();
+    [[880, 0], [1175, .16], [1568, .32]].forEach(([f, t]) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, A.currentTime + t); g.gain.linearRampToValueAtTime(.28, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, A.currentTime + t + .5); o.connect(g); g.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .55); });
+  } catch (e) { /* rien */ }
+}
+// Bascule sur l'écran du joueur qui vient de sortir une LR (multiplex) : on voit son ouverture et sa cinématique en même temps que lui.
+// Mon ouverture se met en pause pendant ce temps et reprend toute seule (Auto) après.
+function takeover(x, n) {
+  Z.takeQ = Z.takeQ || []; Z.takeQ.push({ x, n }); if (!Z.taking) nextTake();
+}
+function nextTake() {
+  const e = Z.takeQ.shift(); if (!e || !Z?.G || Z.G.stage !== 'open') { Z.taking = false; Z.hold = false; if (Z && Z.auto && !Z.busy) openOnce(); return; }
+  Z.taking = true; Z.hold = true; chime();
+  const G = Z.G, cs = best(batchCards(G, e.x.uid, e.n)), top = cs[0], ten = cs.slice(0, 10).reverse();
+  document.getElementById('pkTake')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(e.x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, false, k)).join('')}</div></div></div>`);
+  const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side');
+  T.querySelectorAll('.pk-c').forEach((c, k) => setTimeout(() => c.classList.add('up'), 250 + k * 160));
+  setTimeout(() => showHit(host, top, e.x.name), REVEAL);
+  setTimeout(() => { T.remove(); nextTake(); }, REVEAL + hitMs(top) + 300);
+}
+// Les autres : écran partagé (duel) ou multiplex (3 joueurs et plus). Tout se recalcule depuis le nombre de boosters ouverts.
+function updateOthers(G) {
+  const others = G.members.filter(x => x.uid !== Z.me);
+  const fresh = [];
+  for (const x of others) {
+    const n = G.opened?.[x.uid] || 0, was = Z.seen[x.uid] ?? n; Z.seen[x.uid] = n;
+    if (n > was) { const b = best(batchCards(G, x.uid, n))[0]; if (isBig(b)) takeover(x, n); else if (b && RANK[b.r] >= 2) fresh.push({ x, c: b, at: Date.now() }); }
+  }
+  if (G.members.length === 2) {
+    const x = others[0]; if (!x || !$('#pOpp')) return; const n = G.opened?.[x.uid] || 0;
+    $('#pOppN').textContent = `${n / BATCH} / ${PACKS / BATCH}`; $('#pOppBar').style.width = (n / PACKS * 100) + '%';
+    $('#pOppCnt').innerHTML = cntHTML(counts(G, x.uid, n));
+    const top = n ? best(batchCards(G, x.uid, n)).slice(0, 5).reverse() : [];
+    $('#pOppGrid').innerHTML = Array.from({ length: 5 }, (_, k) => tile(top[k], true, k)).join('');
+    if (fresh.length) { const o = $('#pOpp'); o.classList.remove('pk-flash'); void o.offsetWidth; o.classList.add('pk-flash'); showHit(o, fresh[0].c, x.name); }
+    return;
+  }
+  // Multiplex : file des gros tirages (la plus rare d'abord), affichée l'une après l'autre.
+  Z.mx.push(...fresh); Z.mx.sort((a, b) => RANK[b.c.r] - RANK[a.c.r] || a.at - b.at); Z.mx = Z.mx.slice(0, 6);
+  if (!Z.mxBusy) nextMx();
+  const T = $('#pTick'); if (!T) return;
+  const rows = G.members.map(x => ({ x, n: G.opened?.[x.uid] || 0, c: counts(G, x.uid, x.uid === Z.me ? Math.max(Z.my.n || 0, G.opened?.[x.uid] || 0) : G.opened?.[x.uid] || 0) })).sort((a, b) => score(b.c) - score(a.c));
+  const lit = new Set(fresh.map(f => f.x.uid));
+  T.innerHTML = rows.map((r, i) => `<div class="${lit.has(r.x.uid) ? 'lit' : ''}"><b>${i + 1}</b><span>${esc(r.x.name)}${r.x.uid === Z.me ? ' (toi)' : ''} <span class="small mute">${r.n / BATCH}/${PACKS / BATCH}</span></span>${cntHTML(r.c)}</div>`).join('');
+}
+function nextMx() {
+  const S = $('#pMxStage'); if (!S) { Z.mxBusy = false; return; }
+  const e = Z.mx.shift(); if (!e) { Z.mxBusy = false; return; }
+  Z.mxBusy = true;
+  S.innerHTML = `<div class="pk-hit" data-r="${e.c.r}"><figure><img src="${esc(e.c.img)}" alt=""><figcaption><small>⚡ ${RLAB[e.c.r].toUpperCase()} CHEZ ${esc(e.x.name).toUpperCase()}</small>${esc(e.c.n)}</figcaption></figure></div>`;
+  setTimeout(() => { if (Z) nextMx(); }, RANK[e.c.r] >= 3 ? 3800 : 2200);
+}
+
+/* ---------- choix de l'équipe ---------- */
+function pickHTML(G) {
+  const me = meIdx(G), rd = !!G.ready[Z.me];
+  const who = G.members.map(x => { const c = counts(G, x.uid, PACKS); return `${esc(x.name)} (${c.S + c.T} LR, ${c.M} Myth) ${G.ready[x.uid] ? '✅' : '…'}`; }).join(' · ');
+  const head = `<div class="card section" id="pPhase"><p><b>Choix de l’équipe</b> · <span class="pk-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
+  if (me < 0) return head + '</div>';
+  const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
+  const L = best(owned(G, Z.me)), lim = Z.more ? L.length : 60;
+  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${mine.includes(c.id) ? 'on' : (!mine.includes(c.id) && (mine.length >= 3 || (c.c && roles.has(c.c)))) || rd ? 'off' : ''}"><em>${RLAB[c.r]}</em><img src="${esc(c.img)}" alt="" loading="lazy"><span><b>${esc(c.n)}</b><br>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span></button>`;
+  return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="aspect-ratio:auto;min-height:120px"></div>'; }).join('')}</div>
+    ${err ? `<p class="small red">${esc(err)}</p>` : ''}
+    <div class="row section"><button class="btn primary" id="pReady" ${mine.length === 3 && !err ? '' : 'disabled'}>${rd ? '✅ Prêt (annuler)' : 'Prêt'}</button><button class="btn ghost" id="pBest" ${rd ? 'disabled' : ''}>Meilleure équipe</button><span class="small mute">1 carte par rôle, les cartes sans rôle sont neutres. Équipe secrète jusqu’au combat.</span></div></div>
+    ${rd ? '' : `<div class="card section"><p class="small mute">${L.length} cartes différentes tirées, les plus fortes d’abord.</p><div class="pk-pick" id="pGrid">${L.slice(0, lim).map(tileP).join('')}</div>${L.length > lim ? '<button class="btn ghost section" id="pMore" style="width:100%">Afficher toutes mes cartes</button>' : ''}</div>`}`;
+}
+const nm = (G, i) => esc(G.members[i]?.name || '?');
+function fightsHTML(G) {
+  const me = meIdx(G), cur = G.matches.filter(m => m.round === G.round), mineM = cur.find(m => (m.a === me || m.b === me) && m.w == null);
+  const row = m => `<div class="pk-row"><span><span class="small mute">${esc(m.label)}</span><br><b>${nm(G, m.a)}</b> contre <b>${nm(G, m.b)}</b></span>${m.w != null ? `<span class="chip">${nm(G, m.w)} gagne</span>` : (m.a === me || m.b === me) ? `<button class="btn primary" data-play="${m.id}">Jouer mon combat</button>` : `<button class="btn" data-watch="${m.id}">Regarder</button>`}</div>`;
+  let extra = '';
+  if (G.fmt.mode === 'equipes') { const w = [0, 0]; cur.forEach(m => { if (m.w != null) w[G.members[m.w].team]++; }); extra = `<p><b>${TEAM_NAMES[0]} ${w[0]} - ${w[1]} ${TEAM_NAMES[1]}</b></p>`; }
+  if (G.groups) extra = G.groups.map((g, gi) => `<p class="small"><b>${G.groups.length > 1 ? 'Poule ' + (gi ? 'B' : 'A') : 'Poule'}</b> : ${poolStand(G, g).map(s => `${nm(G, s.i)} ${s.w} V`).join(' · ')}</p>`).join('');
+  const past = G.matches.filter(m => m.round !== G.round);
+  return `<div class="card section"><h2>Combats</h2>${extra}${cur.map(row).join('')}${mineM ? '<p class="small">Ton combat est prêt : clique sur « Jouer mon combat ».</p>' : ''}${past.length ? `<details><summary class="small">Tours précédents</summary>${past.map(row).join('')}</details>` : ''}</div>`;
+}
+function overHTML(G) {
+  const r = G.result || {}, me = meIdx(G);
+  const title = r.team != null ? `${TEAM_NAMES[r.team]} gagne ${r.score[r.team]}-${r.score[1 - r.team]}${r.why === 'hp' ? ' aux PV restants' : ''}` : `${nm(G, r.champ)} gagne${r.champ === me ? ' : bravo !' : ''}`;
+  const pulls_ = G.members.map(x => { const c = counts(G, x.uid, PACKS); return `<div class="pk-row"><span><b>${esc(x.name)}</b></span>${cntHTML(c)}</div>`; }).join('');
+  return `<div class="card section"><h2>🏆 ${title}</h2>${G.matches.map(m => `<div class="pk-row"><span class="small">${esc(m.label)} : <b>${nm(G, m.a)}</b> contre <b>${nm(G, m.b)}</b></span><span class="chip">${m.w != null ? nm(G, m.w) + ' gagne' : '—'}</span></div>`).join('')}
+    <h3 class="section">Tirages</h3>${pulls_}
+    ${Z.host ? '<div class="row section"><button class="btn primary" id="pAgain">Rejouer dans le même salon</button><a class="btn ghost" href="#jeux/pack">Quitter le salon</a></div>' : '<p class="small mute">L’hôte peut relancer une partie dans le même salon.</p><div class="row section"><a class="btn ghost" href="#jeux/pack">Quitter le salon</a></div>'}</div>`;
+}
+function wire(G) {
+  const R = Z.root, on = (s, f) => { const el = R.querySelector(s); if (el) el.onclick = f; };
+  on('#pCopy', () => { navigator.clipboard?.writeText(location.origin + location.pathname + '#jeux/pack/' + G.code).then(() => Z.ctx.toast?.('Lien copié')); });
+  const iq = R.querySelector('#pInvQ'); if (iq) { if (Z.invFocus) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } iq.onfocus = () => { Z.invFocus = true; }; iq.onblur = () => { Z.invFocus = false; }; iq.oninput = () => { Z.invQ = iq.value; clearTimeout(Z.iqT); Z.iqT = setTimeout(render, 160); }; }
+  R.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const S = Z.ctx.S, to = b.dataset.inv;
+    if (!S.presCh) { Z.ctx.toast?.('Invitation impossible : connexion au site en cours.'); return; }
+    S.presCh.send({ type: 'broadcast', event: 'colinv', payload: { to, code: G.code, game: 'pack', from: S.profile?.discord || 'Un membre', fmt: 'Pack Battle · ' + fmtTxt(G.fmt), at: Date.now() } });
+    (Z.invSent || (Z.invSent = new Set())).add(to); Z.ctx.toast?.('Invitation envoyée à ' + ((S.members || []).find(x => x.id === to)?.discord || 'ce membre')); render(); });
+  on('#pStart', () => act('start')); on('#pBot', () => act('bot')); on('#pAgain', () => act('again'));
+  R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
+  R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
+  if (G.stage === 'open') {
+    on('#pOpen', () => openOnce());
+    on('#pAuto', () => { Z.auto = !Z.auto; paintMe(G, false); if (Z.auto && !Z.busy) openOnce(); });
+  }
+  if (G.stage === 'pick') {
+    const send = rdy => act('pick', { team: Z.my.pick, ready: rdy });
+    R.querySelectorAll('#pGrid [data-c], #pTeam [data-c]').forEach(b => b.onclick = () => { if (G.ready[Z.me] || b.classList.contains('off') && !Z.my.pick.includes(+b.dataset.c)) return; const id = +b.dataset.c, P = Z.my.pick; Z.my.pick = P.includes(id) ? P.filter(x => x !== id) : [...P, id].slice(0, 3); saveMy(); render(); clearTimeout(Z.pT); Z.pT = setTimeout(() => send(false), 300); });
+    on('#pReady', () => { clearTimeout(Z.pT); send(!G.ready[Z.me]); });
+    on('#pBest', () => { Z.my.pick = autoTeam(G, Z.me); saveMy(); render(); send(false); });
+    on('#pMore', () => { Z.more = true; render(); });
+  }
+  R.querySelectorAll('[data-play],[data-watch]').forEach(b => b.onclick = () => openFight(+(b.dataset.play ?? b.dataset.watch)));
+}
+
+/* ===================== Combats (même moteur que le Colisée) ===================== */
+function onMove(p) {
+  const G = Z.G; if (!G) return; const m = G.matches[p.mid]; if (!m || m.seed !== p.seed) return;
+  const L = Z.moves[p.mid + ':' + p.seed] = Z.moves[p.mid + ':' + p.seed] || [];
+  if (!L[p.k]) L[p.k] = { i: p.mv.i, a: p.mv.a, t: p.mv.t, s: p.s, _at: Date.now() };
+  if (Z.host && !m.moves[p.k]) { m.moves[p.k] = { i: p.mv.i, a: p.mv.a, t: p.mv.t, s: p.s }; clearTimeout(Z.svT); Z.svT = setTimeout(() => { try { localStorage.setItem('mjp-' + G.code, JSON.stringify(G)); } catch (e) { /* rien */ } }, 600); }
+  Z.duel?.feed();
+}
+function resendMoves() { const G = Z.G; (G.matches || []).forEach(m => { if (m.w == null) (m.moves || []).forEach((mv, k) => { if (mv) Z.net.send('mv', { mid: m.id, seed: m.seed, k, mv, s: mv.s }); }); }); }
+function stopDuel() { try { Z.duel?.stop(); } catch (e) { /* rien */ } Z.duel = null; Z.view = ''; Z.keepEnd = false; }
+async function openFight(mid) {
+  const G = Z.G, m = G.matches[mid]; if (!m) return; stopDuel();
+  const me = meIdx(G), side = me === m.a ? 0 : me === m.b ? 1 : null;
+  Z.view = 'fight:' + mid; Z.keepEnd = false;
+  $('#pBody').innerHTML = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b>${esc(m.label)} : ${nm(G, m.a)} contre ${nm(G, m.b)}</b><span class="small" id="pMoveT"></span><button class="btn ghost" id="pBack" style="min-height:34px">${side == null ? '← Retour aux combats' : '← Salon'}</button></div></div><div class="cs-wrap" style="grid-template-columns:1fr"><div class="cs-stage" id="pHostF"></div></div><p class="small mute section">${side == null ? `Mode spectateur : ${TIME.spec} s de différé.` : `${TIME.move} s par coup, sinon un coup est joué automatiquement.`}</p>`;
+  $('#pBack').onclick = () => { stopDuel(); render(); };
+  let W; try { W = await Z.ctx.loadBattleFrame($('#pHostF')); } catch (e) { $('#pHostF').innerHTML = '<p class="red">Impossible de charger le moteur de combat.</p>'; return; }
+  if (!Z || Z.view !== 'fight:' + mid) return;
+  Z.duel = duelDriver(W, m, side);
+}
+function duelDriver(W, m0, side) {
+  const G = Z.G, spec = side == null, me = spec ? 0 : side, key = m0.id + ':' + m0.seed;
+  const team = s => (G.teams[G.members[s === 0 ? m0.a : m0.b].uid] || []).map(id => unit(card(id)));
+  const A = team(me), B = team(1 - me), names = [G.members[m0.a].name, G.members[m0.b].name], E = W.BFDuel.engine;
+  W.__arSeed = m0.seed | 0; W.__arIdx = 0;
+  if (!W.__arWrapped) {
+    const rngW = salt => { let s = (W.__arSeed ^ Math.imul(W.__arIdx + 1, 2654435761) ^ salt) | 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+    const wrap = (fn, salt) => function () { const R = W.Math.random; W.Math.random = rngW(salt); try { return fn.apply(this, arguments); } finally { W.Math.random = R; } };
+    W.duelAdvanceCore = wrap(W.duelAdvanceCore, 0x1F2E3D); W.duelAfter = wrap(W.duelAfter, 0x4C5B6A); W.__arWrapped = 1;
+  }
+  const moves = () => Z.moves[key] = Z.moves[key] || [];
+  let applied = 0, waiter = null, lastLen = 1, stopped = false, done = false;
+  const D0 = { dl: 0, tk: -1 };
+  const flush = () => {
+    if (!waiter || stopped) return; const mv = moves()[applied]; if (!mv) return;
+    if (!spec && (mv.s ^ me) !== 1) return;
+    const w = waiter; waiter = null; const go = () => { if (!stopped) w({ i: mv.i, a: mv.a, t: mv.t }); };
+    if (spec) { const d = (mv._at || 0) + TIME.spec * 1000 - Date.now(); if (d > 0) setTimeout(go, d); else go(); } else go();
+  };
+  const bot = !spec && !!G.members[me === 0 ? m0.b : m0.a]?.bot;
+  const onChange = info => {
+    const H = info.hist;
+    if (H.length > lastLen) {
+      for (let k = lastLen; k < H.length; k++) {
+        const h = H[k], idx = applied; applied++; W.__arIdx = applied;
+        if (!spec && (h.side === 0 || bot)) { const s0 = h.side === 0 ? me : 1 - me; const mv = { i: h.mv.i, a: h.mv.a, t: h.mv.t }; const L = moves(); if (!L[idx]) L[idx] = { ...mv, s: s0, _at: Date.now() }; Z.net.send('mv', { mid: m0.id, seed: m0.seed, k: idx, mv, s: s0 }); if (Z.host) onMove({ mid: m0.id, seed: m0.seed, k: idx, mv, s: s0 }); if (h.side === 0) D0.dl = 0; }
+      }
+      lastLen = H.length;
+    }
+    const D = info.D;
+    if (D.winner != null && !done) {
+      done = true; Z.keepEnd = true;
+      if (!spec) {
+        const wl = D.winner === 'draw' ? -1 : (D.winner ^ me), b = D.b, hpMe = b.players.reduce((a, u) => a + Math.max(0, u.hp), 0), hpOp = b.enemies.reduce((a, u) => a + Math.max(0, u.hp), 0);
+        setTimeout(() => act('res', { mid: m0.id, w: wl, hp: me === 0 ? [hpMe, hpOp] : [hpOp, hpMe] }), 1500);
+      }
+      setTimeout(() => { if (Z && Z.view === 'fight:' + m0.id) { Z.keepEnd = false; const b = $('#pBack'); if (b) b.textContent = '← Retour au salon'; } }, 6000);
+    } else if (!spec && D.winner == null && D.s === 0 && H.length - 1 === info.idx && D0.tk !== H.length) { D0.tk = H.length; D0.dl = Date.now() + TIME.move * 1000; }
+  };
+  const ai = spec ? [true, true] : [false, true];
+  const nmL = spec ? names : [names[me], names[1 - me]];
+  const pick = D => { if (bot) { const L = moves(); if (L[applied]) return Promise.resolve({ i: L[applied].i, a: L[applied].a, t: L[applied].t }); return new Promise(ok => setTimeout(() => { if (stopped) return; let x = null; try { x = E.policyStep(D); } catch (e) { /* rien */ } ok(x ? x.mv : null); }, 700)); } return new Promise(ok => { waiter = ok; flush(); }); };
+  W.BFDuel.mount(null, { frame: true, A, B, names: spec ? nmL : ['Toi', nmL[1]], ai, aiPick: pick, remote: true, onBad: () => Z.ctx.toast?.('Coup impossible selon le moteur.'), onChange });
+  const starterL = m0.starter ^ me;
+  const past = moves().filter(Boolean), keep = spec ? Math.max(0, past.length - 1) : past.length;
+  if (keep) {
+    let D = E.start(A, B, starterL);
+    for (let k = 0; k < keep; k++) { W.__arIdx = k; try { D = E.step(D, past[k]); } catch (e) { break; } }
+    applied = keep; W.__arIdx = applied; lastLen = 1; W.BFDuel.jump(D);
+  } else {
+    const intro = W.yuroMatchIntro ? W.yuroMatchIntro({ names: nmL, teams: [A, B], kanji: '月', eyebrow: 'Pack Battle · ' + m0.label, meLabel: spec ? 'JOUEUR 1' : 'TOI' }) : Promise.resolve();
+    intro.then(() => { if (!stopped) { lastLen = 1; W.BFDuel.start(starterL); } });
+  }
+  return { key, feed: flush, D0, W, me, spec, stop: () => { stopped = true; try { W.BFDuel.stop(); } catch (e) { /* rien */ } } };
+}
+function fightTick() {
+  const d = Z?.duel; if (!d || d.spec) return; const W = d.W, el = $('#pMoveT');
+  let D; try { D = W.BFDuel.info().D; } catch (e) { return; } if (!D) return;
+  const mine = D.winner == null && D.s === 0;
+  if (el) el.innerHTML = D.winner != null ? '' : mine && d.D0.dl ? `À toi : <b class="pk-tm ${d.D0.dl - Date.now() < 10000 ? 'hot' : ''}">${Math.max(0, Math.ceil((d.D0.dl - Date.now()) / 1000))} s</b>` : 'Au tour de ton adversaire…';
+  if (mine && d.D0.dl && Date.now() > d.D0.dl && !W.infinityPlayback.animating) {
+    d.D0.dl = 0; const pb = W.BFDuel.engine.persp(D.b, 0), n0 = W.BFDuel.info().hist.length;
+    for (let i = 0; i < pb.players.length && W.BFDuel.info().hist.length === n0; i++) {
+      if (!W.BFDuel.engine.ready(pb.players[i])) continue; W.infinityPlayback.active = i;
+      for (const a of ['attack', 'skill']) { try { W.performInfinityAction(a); } catch (e) { /* rien */ } if (W.BFDuel.info().hist.length !== n0) break; }
+    }
+  }
+}
+
+/* ===================== Joueurs IA (tests, admins) ===================== */
+function botsTick(G) {
+  const bots = G.members.filter(x => x.bot); if (!bots.length) return;
+  if (G.stage === 'open') for (const b of bots) { const t = Z.botT = Z.botT || {}; if (Date.now() < (t[b.uid] || 0)) continue; t[b.uid] = Date.now() + 3500 + Math.random() * 3000; const n = (G.opened[b.uid] || 0) + BATCH; if (n <= PACKS) return hAct(b.uid, 'open', { n }); }
+  if (G.stage === 'pick') for (const b of bots) { if (G.ready[b.uid] || Date.now() < G.dl - (TIME.pick - 4) * 1000) continue; const t = autoTeam(G, b.uid); if (t.length === 3) return hAct(b.uid, 'pick', { team: t, ready: true }); }
+  if (G.stage === 'fights') for (const m of G.matches) { if (m.round !== G.round || m.w != null || m.sim || !G.members[m.a].bot || !G.members[m.b].bot) continue; m.sim = 1; simBots(G, m); }
+}
+let SIMW = null;
+function simBots(G, m) {
+  const team = i => (G.teams[G.members[i].uid] || []).map(id => unit(card(id)));
+  try {
+    if (!SIMW) { const url = new URL('castle-engine.js?v=' + (Z.ctx.APP_V || ''), location.href).href; SIMW = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(url)});const E=self.BFDuel.engine;onmessage=({data})=>{let D=E.start(data.A,data.B,data.s);for(let g=0;g<400&&D.winner==null;g++){const x=E.policyStep(D);if(!x)break;D=x.D;}const hp=t=>t.reduce((a,u)=>a+Math.max(0,u.hp),0);postMessage({id:data.id,w:D.winner==null?-1:D.winner==='draw'?-1:D.winner,hp:[hp(D.b.players),hp(D.b.enemies)]});};`], { type: 'text/javascript' }))); }
+  } catch (e) { SIMW = null; }
+  const done = r => { if (!Z?.G || Z.G !== G || m.w != null) return; m.sim = 0; if (r.w === -1) { m.seed = 1 + Math.floor(Math.random() * 2147483000); m.moves = []; log(G, `${m.label} : égalité entre les IA, combat rejoué.`); commit(); return; } m.w = r.w === 0 ? m.a : m.b; m.hp = r.hp; log(G, `${m.label} : ${G.members[m.w].name} bat ${G.members[m.w === m.a ? m.b : m.a].name} (combat simulé entre IA).`); roundDone(G); commit(); };
+  if (!SIMW) { setTimeout(() => done({ w: Math.random() < .5 ? 0 : 1, hp: [0, 0] }), 3000); return; }
+  const id = m.id + ':' + m.seed;
+  const on = ({ data }) => { if (data.id !== id) return; SIMW.removeEventListener('message', on); setTimeout(() => done(data), 4000); };
+  SIMW.addEventListener('message', on); SIMW.postMessage({ id, A: team(m.a), B: team(m.b), s: m.starter });
+}
