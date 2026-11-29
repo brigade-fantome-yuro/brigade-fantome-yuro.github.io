@@ -126,7 +126,7 @@ function ensureCss() {
   .pk-cnt .S{background:#3b0d18;color:#ff6b86}.pk-cnt .M{background:#3a2a05;color:#f5c542}.pk-cnt .L{background:#0d2140;color:#79a8ff}.pk-cnt .T{background:#333;color:#fff}
   .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
   .pk-btns .btn.on{background:var(--blood2);color:#fff}
-  .pk-side.opp .pk-grid{grid-template-columns:repeat(5,1fr)}
+  .pk-side.pk-opp{display:block}
   .pk-flash{animation:pkFlash 1.2s ease-out}@keyframes pkFlash{0%{box-shadow:0 0 0 0 rgba(255,45,85,.9) inset}100%{box-shadow:0 0 0 30px rgba(255,45,85,0) inset}}
   .pk-hit{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,2,8,.82);animation:pkIn .25s ease-out}
   .pk-hit figure{margin:0;width:min(46%,220px);text-align:center;animation:pkPop .6s cubic-bezier(.2,1.4,.3,1)}
@@ -369,7 +369,7 @@ function openHTML(G) {
   const me = meIdx(G), duo = G.members.length === 2, opp = duo ? G.members.find(x => x.uid !== Z.me) || G.members[1] : null;
   const mine = me < 0 ? '' : `<div class="pk-side me" id="pMe"><div class="pk-hd"><b>Toi</b><span id="pMeN"></span></div><div class="pk-bar"><i id="pMeBar"></i></div><div class="pk-grid" id="pMeGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pMeCnt"></div>
     <p class="small mute" style="margin:10px 0 0;text-align:center">⚙️ Ouverture automatique, au même rythme pour tout le monde.</p></div>`;
-  const top = duo ? `<div class="pk-side opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 5 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
+  const top = duo ? `<div class="pk-side pk-opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 5 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
     : `<div class="pk-side pk-mx" id="pMx"><div class="pk-hd"><b>📺 Multiplex</b><span class="small mute">les plus gros tirages en direct</span></div><div id="pMxStage"><p class="small mute" style="margin:30px 0;text-align:center">En attente d’un coup d’éclat…</p></div><div class="pk-tick" id="pTick"></div></div>`;
   return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span><div class="small mute" id="pStartIn"></div></div>${duo ? top : ''}${mine}</div>`;
 }
