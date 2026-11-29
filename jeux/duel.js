@@ -380,7 +380,7 @@ function overHTML(G) {
   const r = G.result || {}, me = meIdx(G);
   const title = r.team != null ? `${TEAM_NAMES[r.team]} gagne ${r.score[r.team]}-${r.score[1 - r.team]}${r.why === 'hp' ? ' aux PV restants' : ''}` : `${nm(G, r.champ)} gagne${r.champ === me ? ' : bravo !' : ''}`;
   return `<div class="card section"><h2>🏆 ${title}</h2>${G.matches.map(m => `<div class="mjd-row"><span class="small">${esc(m.label)} : <b>${nm(G, m.a)}</b> contre <b>${nm(G, m.b)}</b></span><span class="chip">${m.w != null ? nm(G, m.w) + ' gagne' : '—'}</span></div>`).join('')}
-    ${Z.host ? '<div class="row section"><button class="btn primary" id="dAgain">Rejouer dans le même salon</button></div>' : '<p class="small mute">L’hôte peut relancer une partie dans le même salon.</p>'}</div>`;
+    ${Z.host ? '<div class="row section"><button class="btn primary" id="dAgain">Rejouer dans le même salon</button><a class="btn ghost" href="#jeux/colisee">Quitter le salon</a></div>' : '<p class="small mute">L’hôte peut relancer une partie dans le même salon.</p><div class="row section"><a class="btn ghost" href="#jeux/colisee">Quitter le salon</a></div>'}</div>`;
 }
 function wire(G) {
   const R = Z.root, on = (s, f) => { const el = R.querySelector(s); if (el) el.onclick = f; };
