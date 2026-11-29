@@ -113,7 +113,7 @@ function cleanup() {
   if (!Z) return;
   try { Z.net?.close(); } catch (e) { /* rien */ }
   Z.timers.forEach(t => clearInterval(t)); try { Z.duel?.stop(); } catch (e) { /* rien */ }
-  window.removeEventListener('hashchange', Z.onHash); Z = null;
+  window.removeEventListener('hashchange', Z.onHash); if (Z.onOnl) window.removeEventListener('bf-online', Z.onOnl); Z = null;
 }
 function ensureCss() {
   if (document.getElementById('mjdCss')) return; const s = document.createElement('style'); s.id = 'mjdCss';
@@ -157,6 +157,8 @@ async function room(m, code) {
   Z.code = code;
   m.innerHTML = `<p><a class="btn ghost" href="#jeux/colisee" style="min-height:36px">← Colisée</a></p><div id="dBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
   await loadMeta();
+  { const S = Z.ctx.S; if (!S.members?.length) { const { data } = await Z.ctx.sb.from('profiles').select('id,discord,share,status').eq('status', 'approved'); S.members = data || []; } }
+  Z.onOnl = () => { if (Z?.G?.stage === 'lobby' && !Z.invFocus) render(); }; window.addEventListener('bf-online', Z.onOnl);
   let fresh = null, saved = null;
   try { fresh = JSON.parse(sessionStorage.getItem('mjd-new-' + code) || 'null'); saved = JSON.parse(localStorage.getItem('mjd-' + code) || 'null'); } catch (e) { /* rien */ }
   if (saved && saved.host === Z.me) { Z.host = true; Z.G = saved; }
@@ -324,7 +326,17 @@ function lobbyHTML(G) {
   const list = G.fmt.mode === 'equipes' ? [0, 1].map(t => `<div style="margin-top:10px"><b>${TEAM_NAMES[t]}</b><div class="mjd-mem">${G.members.map((x, i) => x.team === t ? memChip(G, x, i) : '').join('') || '<span class="small mute">vide</span>'}</div></div>`).join('') : `<div class="mjd-mem">${G.members.map((x, i) => memChip(G, x, i)).join('')}</div>`;
   return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2>${list}
     ${!inRoom ? '<p class="small red">Le salon est complet.</p>' : ''}
+    ${inRoom && !full ? invHTML(G) : ''}
     ${Z.host ? `<div class="row section"><button class="btn primary" id="dStart" ${full ? '' : 'disabled'}>Lancer la partie</button><span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>${G.fmt.mode === 'equipes' ? '<p class="small mute">⇄ pour changer un joueur d’équipe. Les duels se font dans l’ordre d’arrivée de chaque équipe (1er contre 1er…).</p>' : ''}` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
+}
+// Invitation par pseudo Discord : message direct (canal de présence du site) aux membres en ligne, bandeau « Rejoindre » chez eux (29/11).
+function invHTML(G) {
+  const S = Z.ctx.S, inRoom = new Set(G.members.map(x => x.uid)), onl = new Set((S.online || []).map(o => o.id));
+  const q = String(Z.invQ || '').trim().replace(/^@+/, '').toLowerCase(), sent = Z.invSent || (Z.invSent = new Set());
+  const mem = (S.members || []).filter(x => x.id !== S.user.id && !inRoom.has(x.id) && (!q || (x.discord || '').toLowerCase().includes(q)))
+    .sort((a, b) => (onl.has(b.id) - onl.has(a.id)) || (a.discord || '').localeCompare(b.discord || '')).slice(0, 40);
+  return `<div class="section"><b>📨 Inviter un membre</b> <span class="small mute">Il reçoit un bandeau « Rejoindre » sur le site (membres en ligne).</span>
+    <input id="dInvQ" placeholder="Pseudo Discord…" value="${esc(Z.invQ || '')}" autocomplete="off" style="margin-top:8px"><div class="mx-inv-list">${mem.map(x => { const o = onl.has(x.id), d = sent.has(x.id); return `<button class="mx-inv ${d ? 'on' : ''}" data-inv="${x.id}" ${o && !d ? '' : 'disabled'} ${o ? '' : 'style="opacity:.45"'}>${o ? '🟢 ' : ''}${esc(x.discord || '?')}${d ? ' ✓' : o ? '' : ' · hors ligne'}</button>`; }).join('') || '<span class="small mute">Aucun membre trouvé.</span>'}</div></div>`;
 }
 const tileHTML = (G, c, cls, extra = '') => { const s = Z.ctx.statsAt(c, G.fmt.stars); return `<button class="ar-c ${cls}" data-c="${c.id}" ${cls.includes('off') ? 'disabled' : ''}><img src="${esc(Z.ctx.lrImg(c))}" alt="" loading="lazy"><b>${esc(c.n)}</b><span class="small">${c.c ? Z.ctx.ROLE?.[c.c] || c.c : 'Sans rôle'}${c.p ? ' · UR' : ' · LR'}</span><span class="small mute">${s.hp} PV · ${s.atk} ATQ${G.rule?.id === 'budget' ? ` · ${pts(c)} pts` : ''}</span>${extra}</button>`; };
 const fltHTML = () => `<div class="mjd-flt"><input id="dQ" placeholder="Chercher une carte ou un anime" value="${esc(Z.q || '')}" autocomplete="off"><select id="dRo" style="width:auto"><option value="">Tous les rôles</option>${Object.entries(Z.ctx.ROLE || {}).map(([k, v]) => `<option value="${k}" ${Z.ro === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`;
@@ -373,6 +385,11 @@ function overHTML(G) {
 function wire(G) {
   const R = Z.root, on = (s, f) => { const el = R.querySelector(s); if (el) el.onclick = f; };
   on('#dCopy', () => { navigator.clipboard?.writeText(location.origin + location.pathname + '#jeux/colisee/' + G.code).then(() => Z.ctx.toast?.('Lien copié')); });
+  const iq = R.querySelector('#dInvQ'); if (iq) { if (Z.invFocus) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } iq.onfocus = () => { Z.invFocus = true; }; iq.onblur = () => { Z.invFocus = false; }; iq.oninput = () => { Z.invQ = iq.value; clearTimeout(Z.iqT); Z.iqT = setTimeout(render, 160); }; }
+  R.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const S = Z.ctx.S, to = b.dataset.inv;
+    if (!S.presCh) { Z.ctx.toast?.('Invitation impossible : connexion au site en cours.'); return; }
+    S.presCh.send({ type: 'broadcast', event: 'colinv', payload: { to, code: G.code, from: S.profile?.discord || 'Un membre', fmt: fmtTxt(G.fmt), at: Date.now() } });
+    (Z.invSent || (Z.invSent = new Set())).add(to); Z.ctx.toast?.('Invitation envoyée à ' + ((S.members || []).find(x => x.id === to)?.discord || 'ce membre')); render(); });
   on('#dStart', () => act('start')); on('#dBot', () => act('bot')); on('#dAgain', () => act('again'));
   R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
