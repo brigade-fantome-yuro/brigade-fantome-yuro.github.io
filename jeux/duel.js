@@ -227,7 +227,7 @@ function hAct(uid, t, p) {
 }
 function toPick(G) {
   G.bansPub = { ...G.bans }; G.stage = 'pick'; G.dl = Date.now() + TIME.pick * 1000;
-  const L = Object.values(G.bans).map(id => card(id)?.n).filter(Boolean); log(G, L.length ? `Bannies : ${L.join(', ')}.` : 'Aucune carte bannie.'); commit();
+  const L = [...new Set(Object.values(G.bans).map(Number))].map(id => card(id)?.n).filter(Boolean); log(G, L.length ? `Bannies : ${L.join(', ')}.` : 'Aucune carte bannie.'); commit();
 }
 function toFights(G) {
   G.members.forEach(x => { const t = G.picks[x.uid]; G.teams[x.uid] = t && G.ready[x.uid] && !teamErr(G, t) ? t : autoTeam(G, t || []); if (!G.ready[x.uid]) log(G, `${x.name} n’était pas prêt : équipe complétée au hasard.`); });
@@ -321,7 +321,7 @@ function banHTML(G) {
 }
 function pickHTML(G) {
   const me = meIdx(G), mine = Z.my.pick || [], rd = !!G.ready[Z.me], err = mine.length === 3 ? teamErr(G, mine) : '';
-  const bans = Object.values(G.bansPub || {}).map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
+  const bans = [...new Set(Object.values(G.bansPub || {}).map(Number))].map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
   const who = G.members.map(x => `${esc(x.name)} ${G.ready[x.uid] ? '✅ prêt' : '…'}`).join(' · ');
   const head = `<div class="card section">${ruleBox(G)}<p class="small">Bannies : <b>${bans.length ? bans.map(esc).join(', ') : 'aucune'}</b></p><p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
   if (me < 0) return head + '</div>';
