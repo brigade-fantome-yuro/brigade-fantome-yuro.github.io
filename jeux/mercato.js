@@ -405,7 +405,8 @@ async function lobby(m, ctx) {
   m.querySelector('#mxRoy').onclick = async () => { const e = await createMulti(ctx, 'royale', +m.querySelector('#mxRoyN').value); if (e) err(e); };
   m.querySelector('#mxEq').onclick = async () => { const e = await createMulti(ctx, 'equipes', +m.querySelector('#mxEqN').value); if (e) err(e); };
   m.querySelector('#mxJoin').onclick = join; m.querySelector('#mxCode').onkeydown = e => { if (e.key === 'Enter') join(); };
-  const [{ data }, { data: live }, { data: salons }] = await Promise.all([db.mine(), db.live ? db.live() : { data: [] }, db.liveMulti ? db.liveMulti() : { data: [] }]);
+  let [{ data }, { data: live }, { data: salons }] = await Promise.all([db.mine(), db.live ? db.live() : { data: [] }, db.liveMulti ? db.liveMulti() : { data: [] }]);
+  if (await repairStale(sb, data || [])) ({ data } = await db.mine());
   const SL = (salons || []).filter(r => r.status === 'lobby' && Date.now() - new Date(r.updated_at) < 3 * 3600e3);
   if (SL.length) m.querySelector('#mxSalons').innerHTML = `<div class="card section"><h2>Salons ouverts</h2>${SL.map(r => `<a class="mx-row" href="#jeux/mercato/salon/${esc(r.code)}"><b>${esc(r.code)}</b><span>${r.mode === 'royale' ? 'Mercato royale' : 'Équipes ' + (r.max_players / 2) + ' contre ' + (r.max_players / 2)} · ${Object.keys(r.names || {}).length}/${r.max_players} joueurs</span><span class="chip">Rejoindre</span></a>`).join('')}</div>`;
   const L = (data || []).filter(r => !r.mode || r.mode === 'duel'), rec = recordOf(L, uid);
@@ -413,8 +414,31 @@ async function lobby(m, ctx) {
   const W = (live || []).filter(r => r.host !== uid && r.guest !== uid && r.guest && Date.now() - new Date(r.updated_at) < 2 * 3600e3);   // parties actives depuis moins de 2 h
   if (W.length) m.querySelector('#mxLive').innerHTML = `<div class="card section"><h2>Parties en cours</h2><p class="small mute">Regarde en direct et réagis.</p>${W.map(r => `<a class="mx-row" href="#jeux/mercato/${esc(r.code)}"><b>${esc(r.code)}</b><span>${esc(r.host_name)} contre ${esc(r.guest_name)}</span><span class="chip">Regarder</span></a>`).join('')}</div>`;
   if (L.length) m.querySelector('#mxMine').innerHTML = `<div class="card section"><h2>Mes parties</h2>${L.slice(0, 15).map(r => { const opp = r.host === uid ? r.guest_name : r.host_name, me0 = r.host === uid, sc = Array.isArray(r.score) ? (me0 ? r.score : [r.score[1], r.score[0]]) : null;
-    const res = r.status !== 'over' ? (r.status === 'lobby' ? 'Salon' : 'En cours') : r.winner === uid ? `Victoire${sc ? ' ' + sc[0] + '-' + sc[1] : ''}` : `Défaite${sc ? ' ' + sc[0] + '-' + sc[1] : ''}`;
+    const res = r.status !== 'over' ? (r.status === 'lobby' ? 'Salon' : 'En cours') : !r.winner ? 'Annulée' : r.winner === uid ? `Victoire${sc ? ' ' + sc[0] + '-' + sc[1] : ''}` : `Défaite${sc ? ' ' + sc[0] + '-' + sc[1] : ''}`;
     return `<a class="mx-row" href="#jeux/mercato/${esc(r.code)}"><b>${esc(r.code)}</b><span>${opp ? 'contre ' + esc(opp) : 'en attente d\'un adversaire'}</span><span class="chip ${r.status === 'over' ? (r.winner === uid ? 'mx-w' : 'mx-l') : ''}">${res}</span></a>`; }).join('')}</div>`;
+}
+
+// Parties restées « En cours » alors qu'elles sont jouées (29/11) : le dernier combat était fini (écran de résultat),
+// mais l'arbitre a quitté la page avant de clore la partie. On la clôt avec le vrai vainqueur, ce qui met le ratio à jour.
+// Partie jamais commencée (aucun état) depuis plus de 2 h : annulée (sans vainqueur, elle ne compte pas).
+async function repairStale(sb, rows) {
+  const old = rows.filter(r => r.status === 'playing' && (!r.mode || r.mode === 'duel') && Date.now() - new Date(r.updated_at) > 15 * 60000);
+  if (!old.length) return false;
+  const { data } = await sb.from('mercato_parties').select('code,state,updated_at').in('code', old.map(r => r.code));
+  let n = 0;
+  for (const r of data || []) {
+    const G = r.state;
+    if (!G || !G.players) { if (Date.now() - new Date(r.updated_at) > 2 * 3600e3) { const { error } = await sb.from('mercato_parties').update({ status: 'over' }).eq('code', r.code).eq('status', 'playing'); if (!error) n++; } continue; }
+    if (G.over || G.ph?.k !== 'fres') continue;
+    const f = (G.fights || [])[G.fights.length - 1]; if (!f || f.w == null || f.w === 'draw') continue;
+    const sc = G.score || [0, 0]; if (!(G.single || sc[0] >= 2 || sc[1] >= 2 || f.n === 3)) continue;
+    const w = G.single ? f.w : sc[0] > sc[1] ? 0 : 1;
+    G.stage = 'over'; G.over = { w, why: 'score' }; G.ph = { k: 'over' }; G.dl = 0;
+    (G.log = G.log || []).unshift(`${G.players[w].name} remporte le Mercato !`);
+    const { error } = await sb.from('mercato_parties').update({ state: G, status: 'over', winner: G.players[w].uid }).eq('code', r.code).eq('status', 'playing');
+    if (!error) n++;
+  }
+  return n > 0;
 }
 
 /* ===================== Résultats et classement ===================== */
@@ -1446,7 +1470,7 @@ async function multiGame(m, ctx, code) {
   Y.row = row; Y.host = row.host === uid; Y.pool = buildPool(ctx); Y.roles = Object.keys(ctx.ROLE);
   const net = Y.net = (ctx.net || supaNet)(sb, code, uid);
   // l'arbitre du salon est le premier joueur présent (le créateur s'il est là) : le tableau avance même si le créateur joue son combat
-  net.onPresence(async ids => { Y.online = new Set(ids); await mElect(); mRender(); });
+  net.onPresence(async ids => { Y.online = new Set(ids); await mElect(); if (Y?.host && Y.G?.stage === 'lobby') { await mSyncMembers(); if (Y?.G) mCommit(); } mRender(); });   // 29/11 : un joueur qui arrive reçoit l'état sans dépendre de son « hello »
   net.on('act', a => { if (!Y.host || !Y.G) return; const w = Y.G.members.findIndex(x => x.uid === a.uid); if (w < 0) return; mHandle(w, a); });
   net.on('hello', async () => { if (!Y.host) return; await mSyncMembers(); if (Y.G) mSend(); });
   net.on('emote', p => mShowEmote(p));
@@ -1459,6 +1483,13 @@ async function multiGame(m, ctx, code) {
   Y.timers.push(setInterval(mTick, 500));
   Y.timers.push(setInterval(() => { if (!Y) return; Y.root.querySelectorAll('[data-dl]').forEach(el => { const left = +el.dataset.dl - (Date.now() - (Y.host ? 0 : Y.off || 0)), s = Math.max(0, Math.ceil(left / 1000)), b = el.querySelector('b'), u = el.querySelector('u'); if (b) b.textContent = s + ' s'; if (u) u.style.transform = `scaleX(${Math.max(0, Math.min(1, left / 1000 / (+el.dataset.tot || 30))).toFixed(3)})`; el.classList.toggle('hot', s <= 5); }); }, 100));
   Y.timers.push(setInterval(mPoll, 4000));
+  // 29/11 : « Chargement… » à l'infini quand le « hello » se perdait (canal pas encore prêt) : on le renvoie, puis on lit l'état enregistré.
+  Y.helloN = 0; Y.timers.push(setInterval(async () => {
+    if (!Y || Y.host) return; const MG = Y.G, inside = MG && (MG.stage !== 'lobby' || MG.members.some(x => x.uid === Y.uid));
+    if (inside) { Y.helloN = 0; return; }
+    Y.helloN++; net.send('hello', { uid });
+    if (Y.helloN % 3 === 0) { const { data } = await Y.db.get(Y.code); if (Y && data?.state?.multi && (!Y.G || data.state.seq > Y.G.seq)) { Y.G = data.state; mRender(); } }
+  }, 2000));
   emoteBar();
   mRender();
 }
