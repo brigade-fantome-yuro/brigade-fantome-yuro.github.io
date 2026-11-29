@@ -107,10 +107,10 @@ const glowTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradien
 const CW = 2.2, CH = 3.067, CT = .07;
 const cardG = new THREE.Group(); scene.add(cardG);
 const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xb3122f, metalness: 1, roughness: .22, clearcoat: 1, clearcoatRoughness: .1, emissive: 0x2a0008 });
-const body = new THREE.Mesh(new RoundedBoxGeometry(CW + .06, CH + .06, CT, 4, .12), edgeMat); cardG.add(body);
-const backM = new THREE.Mesh(new THREE.PlaneGeometry(CW - .02, CH - .02), new THREE.MeshPhysicalMaterial({ map: backTex, metalness: .5, roughness: .35, clearcoat: 1, emissive: 0xff1a40, emissiveMap: backTex, emissiveIntensity: .35 }));
+const body = new THREE.Mesh(new RoundedBoxGeometry(CW - .05, CH - .05, CT, 4, .1), edgeMat); cardG.add(body);
+const backM = new THREE.Mesh(new THREE.PlaneGeometry(CW - .12, CH - .12), new THREE.MeshPhysicalMaterial({ map: backTex, metalness: .5, roughness: .35, clearcoat: 1, emissive: 0xff1a40, emissiveMap: backTex, emissiveIntensity: .35 }));
 backM.position.z = -CT / 2 - .002; backM.rotation.y = Math.PI; cardG.add(backM);
-const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(CW - .02, CH - .02), new THREE.MeshBasicMaterial({ color: 0x000000 })); frontPlate.position.z = CT / 2 + .001; cardG.add(frontPlate);
+const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(CW - .02, CH - .02), new THREE.MeshBasicMaterial({ color: 0x000000 })); frontPlate.position.z = CT / 2 + .001; frontPlate.visible = false; // la face HTML couvre l'avant : pas de plaque carrée qui dépasse aux coins
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); halo.scale.set(5.2, 6.4, 1); halo.position.z = -.3; cardG.add(halo);
 const faceEl = document.createElement('div'); faceEl.className = 'face';
 const faceObj = new CSS3DObject(faceEl); cssScene.add(faceObj);
@@ -212,7 +212,7 @@ const CINE = {
       cam.position.set(sx + Math.sin(t * .3) * .4, sy + .1, lerp(7.5, 5.6, eIO(seg(t, 0, 6)))); cam.lookAt(0, 0, 0);
       const pre = t < 2.6;
       cardG.rotation.set(0, pre ? 0 : Math.sin(seg(t, 2.6, 6) * Math.PI) * .25, 0);
-      body.visible = backM.visible = frontPlate.visible = faceObj.visible = !pre;
+      body.visible = backM.visible = faceObj.visible = !pre;
       sh.visible = t < 4.4;
       sh.children.forEach(m => { const u = m.userData; if (pre) { const j = eIn(sk) * .02; m.position.set(u.c.x + (Math.random() - .5) * j, u.c.y + (Math.random() - .5) * j, 0); m.rotation.set(0, 0, 0); } else { const k = eOut(ex); m.position.set(u.c.x + u.v.x * k * 2, u.c.y + u.v.y * k * 2, u.v.z * k * 2); m.rotation.set(u.r.x * k, u.r.y * k, u.r.z * k); } });
       crack.material.opacity = pre ? eIn(sk) * (.25 + .25 * Math.sin(t * 40)) : 0; crack.position.z = .03;
@@ -257,7 +257,7 @@ const CINE = {
       const pts = extra.getObjectByName('vx'), P = pts.geometry.attributes.position.array, { tgt, seed } = pts.geometry.userData, f = seg(t, .2, 3.2), sol = seg(t, 3.0, 3.6), turn = seg(t, 3.5, 4.6), fl = seg(t, 4.6, 6);
       for (let i = 0; i < seed.length; i++) { const s = seed[i], k = eIO(clamp((f - s * .35) / .65)), r = lerp(4 + s * 6, 0, k), a = s * 40 + t * (2.4 - k * 2) + (1 - k) * 6; P[i * 3] = lerp(Math.cos(a) * r, tgt[i * 3], k); P[i * 3 + 1] = lerp(Math.sin(a) * r * .6 + (s - .5) * 8 * (1 - k), tgt[i * 3 + 1], k); P[i * 3 + 2] = lerp(Math.sin(a * .7) * r - 2, 0, k); }
       pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = 1 - sol; pts.visible = sol < 1;
-      const vis = t >= 3.0; body.visible = backM.visible = frontPlate.visible = faceObj.visible = vis;
+      const vis = t >= 3.0; body.visible = backM.visible = faceObj.visible = vis;
       cardG.scale.setScalar(vis ? lerp(.92, 1, eOut(sol)) : 1);
       cardG.rotation.set(Math.sin(t * 1.1) * .06 * fl + lerp(0, .08, fl), lerp(Math.PI, 0, eBack(turn)) + Math.sin(t * .9) * .22 * fl, 0);
       cardG.position.y = Math.sin(t * 1.5) * .08 * fl;
@@ -274,7 +274,7 @@ const CINE = {
 let cur = null, t0 = 0, last = 0;
 function reset() {
   clearExtra(); cardG.position.set(0, 0, 0); cardG.rotation.set(0, 0, 0); cardG.scale.setScalar(1);
-  body.visible = backM.visible = frontPlate.visible = faceObj.visible = true; halo.material.opacity = 0; burst.material.opacity = 0; dust.material.opacity = 0; edgeMat.emissiveIntensity = .6;
+  body.visible = backM.visible = faceObj.visible = true; halo.material.opacity = 0; burst.material.opacity = 0; dust.material.opacity = 0; edgeMat.emissiveIntensity = .6;
   hud.style.opacity = 0; foil(0); bloom.strength = 1; rim.intensity = 40;
 }
 function play(k) { cur = CINE[k]; cur.b = 0; reset(); cur.init(); t0 = performance.now(); last = t0; document.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); document.getElementById('desc').innerHTML = `<b>${cur.n}</b> : ${cur.d}`; }
