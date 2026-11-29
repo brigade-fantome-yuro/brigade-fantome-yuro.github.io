@@ -122,7 +122,7 @@ function ensureCss() {
   .pk-c.empty{border:1px dashed #3a2c3e}
   .pk-c[data-r=E]{--rc:#8d5cf6}.pk-c[data-r=L]{--rc:#3b82f6}.pk-c[data-r=M]{--rc:#f5b301}.pk-c[data-r=S]{--rc:#ff2d55}.pk-c[data-r=T]{--rc:#fff}
   .pk-c.up[data-r=M] .fr,.pk-c.up[data-r=S] .fr,.pk-c.up[data-r=T] .fr{box-shadow:0 0 16px var(--rc)}
-  .pk-cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}.pk-cnt span{padding:3px 8px;border-radius:7px;font-weight:700}
+  .pk-cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}.pk-cnt span{padding:3px 8px;border-radius:7px;font-weight:700;white-space:nowrap}
   .pk-cnt .S{background:#3b0d18;color:#ff6b86}.pk-cnt .M{background:#3a2a05;color:#f5c542}.pk-cnt .L{background:#0d2140;color:#79a8ff}.pk-cnt .T{background:#333;color:#fff}
   .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
   .pk-btns .btn.on{background:var(--blood2);color:#fff}
