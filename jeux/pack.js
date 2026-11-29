@@ -6,6 +6,8 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
+import { evoCine, evoMs } from './evo-cine.js?v=3';
+
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PACKS = 500, PER = 5, BATCH = 10;
 const RN = { E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret', T: 'Transcendant' };
@@ -53,14 +55,14 @@ function pulls(G, uid) {
   for (let i = 0; i < ids.length; i++) {
     let x = R() * DB.tot, r = 'E'; for (const [k, w] of DB.RW) { if (x < w) { r = k; break; } x -= w; }
     const L = DB.by[r].length ? DB.by[r] : DB.by.E; let id = L[Math.floor(R() * L.length)];
-    if (DB.evo.has(id)) { const from = id; for (let g = 0; g < 3 && DB.evo.has(id); g++) id = DB.evo.get(id); ev[i] = from; }
+    if (DB.evo.has(id)) { const ch = []; for (let g = 0; g < 3 && DB.evo.has(id); g++) { ch.push(id); id = DB.evo.get(id); } ev[i] = ch; }   // chaîne : SSR → UR → UR évoluée…
     ids[i] = id;
     cnt[card(ids[i]).r]++; if ((i + 1) % PER === 0) cum.push({ ...cnt });
   }
   P = { ids, cum, ev }; PULLS.set(key, P); return P;
 }
 const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, PACKS) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
-const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k]) } : card(id)); };   // ouverture qui finit au booster n
+const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k][0]), chain: P.ev[a + k].map(card) } : card(id)); };   // ouverture qui finit au booster n
 const isBig = c => c && (RANK[c.r] >= 3 || c.from);   // LR, Transcendant ou évolution : multiplex + sonnerie
 const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
 const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? PACKS); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
@@ -374,17 +376,16 @@ function openHTML(G) {
   return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span><div class="small mute" id="pStartIn"></div></div>${duo ? top : ''}${mine}</div>`;
 }
 const REVEAL = 250 + 10 * 160 + 300;   // retournement des 10 cartes, puis la grosse carte
-const hitMs = c => c.from ? 4800 : RANK[c.r] >= 3 ? 3400 : 1700;
+const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
+const hitMs = c => c.from ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1700;
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
 function showHit(host, c, who) {
-  if (!host) return; host.querySelector('.pk-hit')?.remove();
-  const f = c.from, lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
-  host.insertAdjacentHTML('beforeend', `<div class="pk-hit ${f ? 'evo' : ''}" data-r="${f ? f.r : c.r}"><figure><img src="${esc(f ? f.img : c.img)}" alt=""><figcaption>${f ? lab(f, RLAB[f.r].toUpperCase()) : lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
+  if (!host) return; host.querySelector('.pk-hit')?.remove(); host.querySelector('.evc')?.remove();
+  // Évolution (SSR → UR, UR → UR évoluée, UR → LR) : cinématique d'évolution du jeu, jouée dans le booster.
+  if (c.from) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '' }); return; }
+  const lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
+  host.insertAdjacentHTML('beforeend', `<div class="pk-hit" data-r="${c.r}"><figure><img src="${esc(c.img)}" alt=""><figcaption>${lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
   const el = host.querySelector('.pk-hit');
-  if (f) {
-    setTimeout(() => el?.classList.add('charge'), 1200);
-    setTimeout(() => { if (!el) return; el.classList.add('burst'); el.dataset.r = c.r; el.querySelector('img').src = c.img; el.querySelector('figcaption').innerHTML = lab(c, '✦ ÉVOLUTION · UR'); }, 2300);
-  }
   setTimeout(() => el?.remove(), hitMs(c));
 }
 // Sonnerie « but au multiplex » quand un autre joueur sort une LR ou une évolution.

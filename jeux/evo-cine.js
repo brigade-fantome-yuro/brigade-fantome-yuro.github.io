@@ -34,9 +34,9 @@ function css() {
   if (!document.querySelector('link[href*="card-face.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'card-face.css?v=2'; document.head.appendChild(l); }
   const s = document.createElement('style');
   s.textContent = `
-.evc{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 46%,#1c1424 0%,#0b080f 55%,#050307 100%);z-index:6;font-family:Outfit,system-ui,sans-serif;--fx:#a96bff;--fx2:#e6d4ff}
+.evc{position:absolute;inset:0;overflow:hidden;container-type:size;display:grid;place-items:center;background:radial-gradient(circle at 50% 46%,#1c1424 0%,#0b080f 55%,#050307 100%);z-index:6;font-family:Outfit,system-ui,sans-serif;--fx:#a96bff;--fx2:#e6d4ff}
 .evc *{box-sizing:border-box}
-.evc-stage{position:relative;width:min(56%,250px);aspect-ratio:330/460;margin-top:-14%}
+.evc-stage{position:relative;width:min(58cqw,260px,calc(60cqh * .717));aspect-ratio:330/460;margin-top:-12cqh}
 .evc-rays{position:absolute;left:50%;top:50%;width:340%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--fx) 34%,transparent) 0deg 4deg,transparent 4deg 13deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%);animation:evcSpin 24s linear infinite;pointer-events:none}
 .evc-glow{position:absolute;left:50%;top:50%;width:230%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--fx) 40%,transparent) 0%,transparent 60%);opacity:.0;transition:opacity .5s;pointer-events:none}
 .evc-ring{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--fx);box-shadow:0 0 18px var(--fx),inset 0 0 18px color-mix(in srgb,var(--fx) 60%,transparent);opacity:0;pointer-events:none}
@@ -60,9 +60,9 @@ function css() {
 .evc-flash.go{animation:evcFlash .75s ease-out forwards}
 .evc-cap{position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 12px;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s;z-index:11}
 .evc-cap.on{opacity:1;transform:none}
-.evc-cap small{display:block;font:800 clamp(9px,2.6vmin,12px) "Chakra Petch",Outfit,sans-serif;letter-spacing:3px;color:#e8c46a;margin-bottom:4px}
-.evc-cap b{display:block;font:800 clamp(18px,5.2vmin,30px) Outfit,sans-serif;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6);line-height:1.1}
-.evc-cap span{display:block;margin-top:4px;font-size:clamp(10px,2.6vmin,13px);color:#a8a0b4}
+.evc-cap small{display:block;font:800 clamp(8px,2.6cqmin,12px) "Chakra Petch",Outfit,sans-serif;letter-spacing:3px;color:#e8c46a;margin-bottom:4px}
+.evc-cap b{display:block;font:800 clamp(15px,5.2cqmin,30px) Outfit,sans-serif;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6);line-height:1.1}
+.evc-cap span{display:block;margin-top:4px;font-size:clamp(9px,2.6cqmin,13px);color:#a8a0b4}
 .evc-who{position:absolute;top:10px;left:0;right:0;text-align:center;font:800 12px Outfit,sans-serif;letter-spacing:2px;color:var(--fx2);z-index:11;text-shadow:0 0 10px var(--fx)}
 @keyframes evcSpin{to{rotate:1turn}}
 @keyframes evcIn{from{opacity:0;transform:scale(.86)}}
