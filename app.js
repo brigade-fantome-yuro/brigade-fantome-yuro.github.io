@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=328';
+import * as CFG from './config.js?v=329';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=328';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=328';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=329';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=329';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=328';
-import * as SCAN from './scan.js?v=328';
+import { duelRate } from './ranked.js?v=329';
+import * as SCAN from './scan.js?v=329';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -759,7 +759,7 @@ P.transactions = async m => {
   // Prestige (27/11) : moyenne à part, calculée sur les ventes prestige relevées au comptoir ; la carte classique garde sa moyenne 7 j.
   const txAvg = (k, pr) => { const L = (wrows || []).concat(rows).filter(r => low(r.card) === k && !!r.prestige === pr && +r.price > 0); const seen = new Set(), U = L.filter(r => { const id = r.sold_at + r.price; if (seen.has(id)) return false; seen.add(id); return true; }); const ok = priceOk(U.map(r => +r.price)), V = U.filter(r => ok(+r.price)); return V.length >= 2 ? Math.round(V.reduce((t, r) => t + +r.price, 0) / V.length) : 0; };
   const avgOf = (c, pr) => { const k = low(c); if (pr) return txAvg(k, true); if (AVG.has(k)) return AVG.get(k); return txAvg(k, false); };
-  const avgLine = r => { const a = avgOf(r.card, !!r.prestige), o = avgOf(r.card, !r.prestige); if (!a && !o) return ''; return `<em>${a ? `moy. ${r.prestige ? 'prestige ' : ''}${fmt(a)}` : ''}${a && o ? ' · ' : ''}${o ? `${r.prestige ? 'classique' : 'prestige'} ${fmt(o)}` : ''}</em>`; };
+  const avgLine = r => { const a = avgOf(r.card, !!r.prestige), o = avgOf(r.card, !r.prestige); if (!a && !o) return ''; return `<em>${a ? `moy. ${r.prestige ? 'prestige ' : ''}${fmt(a)}` : r.prestige ? 'pas encore de moy. prestige' : ''}${(a || r.prestige) && o ? ' · ' : ''}${o ? `${r.prestige ? 'classique' : 'prestige'} ${fmt(o)}` : ''}</em>`; };
   const txOk = (k, pr) => { const L = (wrows || []).concat(rows).filter(r => low(r.card) === k && !!r.prestige === pr && +r.price > 0); return priceOk(L.map(r => +r.price)); };
   const anom = r => { const k = low(r.card); if (!(+r.price > 0)) return false; const ok = !r.prestige && OK7.has(k) ? OK7.get(k) : txOk(k, !!r.prestige); return !ok(+r.price); };
   // Prix aberrant (Nicolas 27/11 16:46) : rien de barré ; très bas = braquage (violet), très haut = cher (rouge). Toujours hors des moyennes.
@@ -931,10 +931,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=328'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=329'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=328'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=329'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1101,7 +1101,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=328'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=329'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2123,7 +2123,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=328'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=329'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
