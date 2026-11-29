@@ -10,6 +10,10 @@ const TIME = { ban: 30, pick: 180, move: 45, spec: 3 };
 const RULES = [
   ['nohealer', 'Interdit : healer.'],
   ['nostunner', 'Interdit : stunner.'],
+  ['notank', 'Interdit : tank.'],
+  ['nodegats', 'Interdit : dégâts.'],
+  ['nopoly', 'Interdit : polyvalence.'],
+  ['ban2', 'Double ban : 2 bans par joueur.'],
   ['healer1', '1 healer obligatoire.'],
   ['noS', 'Interdit : les cartes du rang S de la tier list.'],
   ['budget', 'Budget : 10 points maximum (rang S 5, A 4, B 3, les autres 2).'],
@@ -34,13 +38,19 @@ const pts = c => ({ S: 5, A: 4, B: 3 }[Z.tier?.[c.id]] || 2);
 const vil = c => !!Z.vil?.has(c.id);
 const ruleTxt = r => !r ? 'Sans règle' : r.id === 'imposed' ? `Carte imposée : ${card(r.card)?.n || '?'} dans toutes les équipes.` : (RULES.find(x => x[0] === r.id)?.[1] || r.id);
 const unit = (c, st) => { const s = Z.ctx.statsAt(c, st); return { name: c.n, rarity: 'Secret', image: Z.ctx.lrImg(c), hp: s.hp, atk: s.atk }; };
+// Bans : visibles de tous dès qu'ils sont faits (Nicolas 29/11), une carte bannie est interdite aux deux joueurs.
+const allBans = G => [...new Set(Object.values(G.bansPub || {}).flat().map(Number))];
+const banN = G => G.rule?.id === 'ban2' ? 2 : 1;
 // Raison pour laquelle une carte est interdite pour tout le monde (règle ou ban), sinon ''.
 function forbid(G, c) {
-  const r = G.rule, bans = Object.values(G.bansPub || {}).map(Number);
+  const r = G.rule, bans = allBans(G);
   if (bans.includes(c.id)) return 'Bannie';
   if (!r) return '';
   if (r.id === 'nohealer' && c.c === 'healer') return 'Interdite';
   if (r.id === 'nostunner' && c.c === 'stunner') return 'Interdite';
+  if (r.id === 'notank' && c.c === 'tank') return 'Interdite';
+  if (r.id === 'nodegats' && c.c === 'degats') return 'Interdite';
+  if (r.id === 'nopoly' && c.c === 'polyvalence') return 'Interdite';
   if (r.id === 'noS' && Z.tier?.[c.id] === 'S') return 'Rang S';
   if (r.id === 'villains' && !vil(c)) return 'Pas méchant';
   return '';
@@ -124,7 +134,7 @@ function hub(m) {
   <div class="card section"><h2>Rejoindre</h2><div class="row"><input id="dCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="dJoin">Rejoindre</button></div><p class="red small" id="dErr"></p></div>
   <div class="card section"><h2>Règles du jeu</h2><ul class="small">
     <li>Avec règle : une règle du tournoi tirée au hasard au lancement (${RULES.map(r => r[1].replace(/\.$/, '')).map(esc).join(' · ')}).</li>
-    <li>Chaque joueur bannit 1 carte en secret (${TIME.ban} s) : elle est interdite à tout le salon.</li>
+    <li>Chaque joueur bannit 1 carte (2 avec la règle « double ban »), en ${TIME.ban} s. Les bans sont visibles de tous et définitifs : une carte bannie est interdite aux deux joueurs.</li>
     <li>Choix de l’équipe (${TIME.pick / 60} min) : 3 cartes, 1 par rôle, toutes aux mêmes étoiles. Les cartes interdites par la règle ou les bans sont grisées. Puis « Prêt ».</li>
     <li>Écran scindé avec les pseudos et la révélation des équipes, puis combat. ${TIME.move} s par coup (sinon coup automatique).</li>
     <li>Équipes : duels 1 contre 1 en même temps, l’équipe qui a le plus de victoires gagne (égalité : PV restants). Royale : comme le Mercato royale.</li></ul></div>`;
@@ -178,7 +188,7 @@ function newGame(code, f) {
     members: [], stage: 'lobby', rule: null, bans: {}, bansPub: {}, banDone: {}, picks: {}, ready: {}, teams: {}, matches: [], round: 0, dl: 0, log: [], result: null };
 }
 // Ce que voient les autres : les bans restent secrets pendant la phase de ban, les équipes jusqu'au début des combats.
-function pub(G) { const P = { ...G }; delete P.bans; delete P.picks; if (G.stage !== 'fights' && G.stage !== 'over') P.teams = {}; return P; }
+function pub(G) { const P = { ...G }; delete P.picks; if (G.stage !== 'fights' && G.stage !== 'over') P.teams = {}; return P; }
 function commit() { const G = Z.G; G.seq++; try { localStorage.setItem('mjd-' + G.code, JSON.stringify(G)); } catch (e) { /* rien */ } Z.net.send('state', pub(G)); onState(); }
 function act(t, p = {}) { if (Z.host) hAct(Z.me, t, p); else Z.net.send('act', { ...p, uid: Z.me, t }); }
 const meIdx = G => G.members.findIndex(x => x.uid === Z.me);
@@ -206,8 +216,10 @@ function hAct(uid, t, p) {
       log(G, G.rule ? `Règle tirée : ${ruleTxt(G.rule)}` : 'Partie sans règle.'); return commit();
     }
     case 'ban': {
-      if (G.stage !== 'ban' || mi < 0) return; const c = card(p.card); if (!c || (G.rule?.id === 'imposed' && c.id === +G.rule.card) || forbid({ ...G, bansPub: {} }, c)) return;
-      G.bans[uid] = c.id; G.banDone[uid] = true; if (G.members.every(x => G.banDone[x.uid])) return toPick(G); return commit();
+      if (G.stage !== 'ban' || mi < 0) return; const c = card(p.card); if (!c || (G.rule?.id === 'imposed' && c.id === +G.rule.card) || forbid(G, c)) return;
+      const L = G.bansPub[uid] = G.bansPub[uid] || []; if (L.length >= banN(G)) return; L.push(c.id); G.bans = G.bansPub;
+      log(G, `${G.members[mi].name} bannit ${c.n}.`); G.banDone[uid] = L.length >= banN(G);
+      if (G.members.every(x => G.banDone[x.uid])) return toPick(G); return commit();
     }
     case 'pick': {
       if (G.stage !== 'pick' || mi < 0) return; const ids = (p.team || []).map(Number).slice(0, 3);
@@ -226,8 +238,8 @@ function hAct(uid, t, p) {
   }
 }
 function toPick(G) {
-  G.bansPub = { ...G.bans }; G.stage = 'pick'; G.dl = Date.now() + TIME.pick * 1000;
-  const L = [...new Set(Object.values(G.bans).map(Number))].map(id => card(id)?.n).filter(Boolean); log(G, L.length ? `Bannies : ${L.join(', ')}.` : 'Aucune carte bannie.'); commit();
+  G.stage = 'pick'; G.dl = Date.now() + TIME.pick * 1000;
+  const L = allBans(G).map(id => card(id)?.n).filter(Boolean); log(G, L.length ? `Bannies : ${L.join(', ')}.` : 'Aucune carte bannie.'); commit();
 }
 function toFights(G) {
   G.members.forEach(x => { const t = G.picks[x.uid]; G.teams[x.uid] = t && G.ready[x.uid] && !teamErr(G, t) ? t : autoTeam(G, t || []); if (!G.ready[x.uid]) log(G, `${x.name} n’était pas prêt : équipe complétée au hasard.`); });
@@ -314,16 +326,16 @@ const fltHTML = () => `<div class="mjd-flt"><input id="dQ" placeholder="Chercher
 const shown = () => { const q = (Z.q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return pool().filter(c => (!Z.ro || c.c === Z.ro) && (!q || (c.n + ' ' + (c.a || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q))); };
 const ruleBox = G => `<p class="small mute" style="margin:0">${G.fmt.rules ? 'Règle tirée au hasard' : 'Partie sans règle'}</p><div class="mjd-rule" id="dRule">${esc(G.fmt.rules ? ruleTxt(G.rule) : '1 ban par joueur')}</div>`;
 function banHTML(G) {
-  const me = meIdx(G), myBan = Z.my.ban, imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
-  const who = G.members.map(x => `${esc(x.name)} ${G.banDone[x.uid] ? '✅' : '…'}`).join(' · ');
+  const me = meIdx(G), mine = (G.bansPub || {})[Z.me] || [], n = banN(G), imp = G.rule?.id === 'imposed' ? +G.rule.card : null, all = allBans(G);
+  const who = G.members.map(x => { const L = (G.bansPub || {})[x.uid] || []; return `${esc(x.name)} : ${L.length ? L.map(id => '<b>' + esc(card(id)?.n || '?') + '</b>').join(', ') : '…'}`; }).join(' · ');
   if (me < 0) return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>Phase de ban</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small">${who}</p></div>`;
-  return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>Bannis une carte</b> <span class="small mute">(en secret, interdite à tout le salon)</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
-    <p class="small">${myBan ? `Ton ban : <b>${esc(card(myBan)?.n || '?')}</b> (tu peux changer jusqu’à la fin du temps)` : 'Clique sur une carte pour la bannir.'}</p><p class="small mute">${who}</p></div>
-    ${fltHTML()}<div class="ar-grid" id="dGrid">${shown().map(c => tileHTML(G, c, (myBan === c.id ? 'ban' : '') + (forbid({ ...G, bansPub: {} }, c) || c.id === imp ? ' off' : ''), c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : '')).join('')}</div>`;
+  return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>${n > 1 ? `Bannis ${n} cartes` : 'Bannis une carte'}</b> <span class="small mute">(visible de tous, interdite aux deux joueurs)</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
+    <p class="small">${mine.length >= n ? 'Ban envoyé : en attente des autres.' : `Clique sur une carte pour la bannir${n > 1 ? ` (${mine.length}/${n})` : ''}. Le ban est définitif.`}</p><p class="small">Bans : ${who}</p></div>
+    ${fltHTML()}<div class="ar-grid" id="dGrid">${shown().map(c => tileHTML(G, c, (all.includes(c.id) ? 'ban off' : (forbid(G, c) || c.id === imp || mine.length >= n) ? 'off' : ''), all.includes(c.id) ? '<i class="ar-tag">Bannie</i>' : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : '')).join('')}</div>`;
 }
 function pickHTML(G) {
   const me = meIdx(G), mine = Z.my.pick || [], rd = !!G.ready[Z.me], err = mine.length === 3 ? teamErr(G, mine) : '';
-  const bans = [...new Set(Object.values(G.bansPub || {}).map(Number))].map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
+  const bans = allBans(G).map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
   const who = G.members.map(x => `${esc(x.name)} ${G.ready[x.uid] ? '✅ prêt' : '…'}`).join(' · ');
   const head = `<div class="card section" id="dPhase">${ruleBox(G)}<p class="small">Bannies : <b>${bans.length ? bans.map(esc).join(', ') : 'aucune'}</b></p><p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
   if (me < 0) return head + '</div>';
@@ -358,7 +370,7 @@ function wire(G) {
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
   const q = R.querySelector('#dQ'); if (q) { q.oninput = () => { Z.q = q.value; clearTimeout(Z.qT); Z.qT = setTimeout(() => { const pos = q.selectionStart; render(); const q2 = R.querySelector('#dQ'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } }, 160); }; }
   const ro = R.querySelector('#dRo'); if (ro) ro.onchange = () => { Z.ro = ro.value; render(); };
-  if (G.stage === 'ban') R.querySelectorAll('#dGrid .ar-c').forEach(b => b.onclick = () => { Z.my.ban = +b.dataset.c; Z.my.stage = 'ban'; saveMy(); act('ban', { card: Z.my.ban }); render(); });
+  if (G.stage === 'ban') R.querySelectorAll('#dGrid .ar-c').forEach(b => b.onclick = () => { if (b.disabled) return; b.disabled = true; act('ban', { card: +b.dataset.c }); });
   if (G.stage === 'pick') {
     const send = rdy => act('pick', { team: Z.my.pick, ready: rdy });
     R.querySelectorAll('#dGrid .ar-c, #dTeam .ar-c[data-c]').forEach(b => b.onclick = () => { if (G.ready[Z.me]) return; const id = +b.dataset.c, P = Z.my.pick; Z.my.pick = P.includes(id) ? P.filter(x => x !== id) : [...P, id].slice(0, 3); Z.my.stage = 'pick'; saveMy(); render(); clearTimeout(Z.pT); Z.pT = setTimeout(() => send(false), 300); });
@@ -476,7 +488,7 @@ function fightTick() {
 function botsTick(G) {
   const bots = G.members.filter(x => x.bot); if (!bots.length) return;
   const t0 = G.stage === 'ban' ? G.ruleAt + (G.rule ? 3000 : 0) : G.dl - TIME.pick * 1000;
-  if (G.stage === 'ban') for (const b of bots) { if (G.banDone[b.uid] || Date.now() < t0 + 2000 + (b.uid.charCodeAt(5) % 5) * 500) continue; const imp = G.rule?.id === 'imposed' ? +G.rule.card : null; const L = pool().filter(c => c.id !== imp && !forbid({ ...G, bansPub: {} }, c)); const c = L[Math.floor(Math.random() * L.length)]; if (c) return hAct(b.uid, 'ban', { card: c.id }); }
+  if (G.stage === 'ban') for (const b of bots) { if (G.banDone[b.uid] || Date.now() < t0 + 2000 + (b.uid.charCodeAt(5) % 5) * 500) continue; const imp = G.rule?.id === 'imposed' ? +G.rule.card : null; const L = pool().filter(c => c.id !== imp && !forbid(G, c)); const c = L[Math.floor(Math.random() * L.length)]; if (c) return hAct(b.uid, 'ban', { card: c.id }); }
   if (G.stage === 'pick') for (const b of bots) { if (G.ready[b.uid] || Date.now() < t0 + 3000 + (b.uid.charCodeAt(5) % 5) * 700) continue; const t = autoTeam(G); if (t.length === 3) return hAct(b.uid, 'pick', { team: t, ready: true }); }
   if (G.stage === 'fights') for (const m of G.matches) { if (m.round !== G.round || m.w != null || m.sim || !G.members[m.a].bot || !G.members[m.b].bot) continue; m.sim = 1; simBots(G, m); }
 }
