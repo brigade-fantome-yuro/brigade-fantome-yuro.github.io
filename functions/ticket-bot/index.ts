@@ -68,7 +68,24 @@ Deno.serve(async (req) => {
         const { data: cur } = await admin.from('content').select('data').eq('key', 'discord_members').maybeSingle();
         await admin.from('content').upsert({ key: 'discord_members', data: { ...(cur?.data || {}), list: names, at: Date.now() } });
       }
-      return out({ count: names.length, list: names, saved: !!body.save });
+      // Salon vocal verrouillé « 👥・Membres : N » en haut du serveur (Nicolas 29/11) : créé une fois, renommé seulement si le nombre change.
+      let stat: unknown = null;
+      if (body.stat && names.length) {
+        const { data: sc } = await admin.from('content').select('data').eq('key', 'discord_statchan').maybeSingle();
+        let id = sc?.data?.id as string | undefined; const nm = `👥・Membres : ${names.length}`;
+        if (id) { const g = await D(`/channels/${id}`); if (!g.ok) id = undefined; }
+        if (!id) {
+          const c = await D(`/guilds/${GUILD}/channels`, { method: 'POST', body: JSON.stringify({ name: nm, type: 2, position: 0, permission_overwrites: [{ id: GUILD, type: 0, deny: String(1 << 20), allow: String(1 << 10) }] }) });
+          if (!c.ok) return out({ count: names.length, statError: c }, 502);
+          // deno-lint-ignore no-explicit-any
+          id = (c.j as any).id; await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } }); stat = { created: id, name: nm };
+        } else if (sc?.data?.name !== nm) {
+          const r = await D(`/channels/${id}`, { method: 'PATCH', body: JSON.stringify({ name: nm }) });
+          if (r.ok) await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } });
+          stat = { renamed: r.ok, name: nm };
+        } else stat = { same: nm };
+      }
+      return out({ count: names.length, list: names, saved: !!body.save, stat });
     }
     if (a === 'member') return out(await D(`/guilds/${GUILD}/members/${body.user}`));
     if (a === 'send') return out(await D(`/channels/${body.thread}/messages`, { method: 'POST', body: JSON.stringify({ content: String(body.content || '').slice(0, 2000), allowed_mentions: { parse: [], users: body.mention ? [body.mention] : [] } }) }));
