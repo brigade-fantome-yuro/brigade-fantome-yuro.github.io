@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=302';
+import * as CFG from './config.js?v=303';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=302';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=302';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=303';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=303';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=302';
-import * as SCAN from './scan.js?v=302';
+import { duelRate } from './ranked.js?v=303';
+import * as SCAN from './scan.js?v=303';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=302'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=303'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=302'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=303'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -949,9 +949,11 @@ P.jeux = async (m, arg) => { const g = await import('./jeux/mercato.js?v=' + APP
 // Invitation d'un membre (par-dessus le module Mercato, sans le modifier) : visible pour l'hôte tant que le salon attend son invité.
 async function mxInvitePanel(m, arg) {
   document.getElementById('mxInv')?.remove();
-  const code = (/^mercato\/([A-Z]{4})/.exec(arg || '') || [])[1]; if (!code) return;
-  const load = async () => (await sb.from('mercato_parties').select('host,guest,status').eq('code', code).maybeSingle()).data;
-  let p = await load(); if (!p || p.host !== S.user.id || p.status !== 'lobby' || p.guest) return;
+  // Duel (4 lettres) ou salon à plusieurs (5 lettres, #jeux/mercato/salon/CODE) : l'hôte invite tant que le salon attend des joueurs (29/11).
+  const code = (/^mercato\/(?:salon\/)?([A-Z]{4,5})(?![A-Z])/.exec(arg || '') || [])[1]; if (!code) return;
+  const load = async () => (await sb.from('mercato_parties').select('host,guest,status,players,max_players').eq('code', code).maybeSingle()).data;
+  const open = p => p && p.status === 'lobby' && !p.guest && (!p.players || (p.players.length || 0) < (p.max_players || 2));
+  let p = await load(); if (!p || p.host !== S.user.id || !open(p)) return;
   if (!S.members?.length) { const { data } = await sb.from('profiles').select('id,discord,share,status').eq('status', 'approved'); S.members = data || []; }
   const mem = S.members.filter(x => x.id !== S.user.id).sort((a, b) => (a.discord || '').localeCompare(b.discord || ''));
   const box = document.createElement('div'); box.id = 'mxInv'; box.className = 'card section';
@@ -967,7 +969,7 @@ async function mxInvitePanel(m, arg) {
     sent.add(b.dataset.u); list(); $('#mxInvMsg').textContent = `Invitation envoyée à ${S.members.find(x => x.id === b.dataset.u)?.discord || 'ce membre'}.`; };
   // Le panneau disparaît dès que l'invité a rejoint (ou si on quitte la partie).
   const iv = setInterval(async () => { if (!document.getElementById('mxInv') || !location.hash.startsWith('#jeux/mercato/' + code)) { clearInterval(iv); document.getElementById('mxInv')?.remove(); return; }
-    p = await load(); if (!p || p.guest || p.status !== 'lobby') { clearInterval(iv); document.getElementById('mxInv')?.remove(); } }, 3000);
+    p = await load(); if (!open(p)) { clearInterval(iv); document.getElementById('mxInv')?.remove(); } }, 3000);
 }
 
 
@@ -1091,7 +1093,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=302'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=303'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2097,7 +2099,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=302'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=303'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -3024,13 +3026,16 @@ async function arTourn(m, t) {
 
 // Invitation Mercato reçue : bandeau « Rejoindre » sur tout le site (30 min, tant que le salon attend).
 async function mxCall() {
-  const { data } = await sb.from('mercato_invites').select('id,code,from_name,created_at').eq('to_id', S.user.id).gte('created_at', new Date(Date.now() - 30 * 60000).toISOString()).order('created_at', { ascending: false }).limit(1);
+  // 29/11 : l'invitation reste valable 3 h tant que le salon attend (avant : 30 min, l'invité qui ouvrait le site plus tard ne voyait rien), et marche aussi pour les salons à plusieurs.
+  const { data } = await sb.from('mercato_invites').select('id,code,from_name,created_at').eq('to_id', S.user.id).gte('created_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('created_at', { ascending: false }).limit(1);
   let el = document.getElementById('mxCall'); const x = npOn('mercato') ? data?.[0] : null;
-  if (!x || location.hash.startsWith('#jeux/mercato/' + x.code)) { el?.remove(); if (x) sb.from('mercato_invites').delete().eq('id', x.id).then(() => { }); return; }
-  const { data: p } = await sb.from('mercato_parties').select('guest,status').eq('code', x.code).maybeSingle();
-  if (!p || p.guest || p.status !== 'lobby') { el?.remove(); sb.from('mercato_invites').delete().eq('id', x.id).then(() => { }); return; }
+  const href = x ? (x.code.length === 5 ? '#jeux/mercato/salon/' : '#jeux/mercato/') + x.code : '';
+  if (!x || location.hash.startsWith(href)) { el?.remove(); if (x) sb.from('mercato_invites').delete().eq('id', x.id).then(() => { }); return; }
+  const { data: p } = await sb.from('mercato_parties').select('guest,status,players,max_players').eq('code', x.code).maybeSingle();
+  const full = p && (p.guest || (p.players && p.players.length >= (p.max_players || 2) && !p.players.includes(S.user.id)));
+  if (!p || full || p.status !== 'lobby') { el?.remove(); sb.from('mercato_invites').delete().eq('id', x.id).then(() => { }); return; }
   if (!el) { el = document.createElement('div'); el.id = 'mxCall'; document.body.appendChild(el); }
-  el.innerHTML = `<a href="#jeux/mercato/${x.code}">🎮 ${esc(x.from_name || 'Un membre')} t’invite à une partie de Mercato : <b>Rejoindre</b></a><button aria-label="Refuser">✕</button>`;
+  el.innerHTML = `<a href="${href}">🎮 ${esc(x.from_name || 'Un membre')} t’invite à une partie de Mercato : <b>Rejoindre</b></a><button aria-label="Refuser">✕</button>`;
   el.querySelector('a').onclick = () => el.remove();
   el.querySelector('button').onclick = () => { el.remove(); sb.from('mercato_invites').delete().eq('id', x.id).then(() => { }); };
 }
@@ -3052,6 +3057,8 @@ async function arCall() {
   } catch (e) { /* rien */ }
 }
 setInterval(arCall, 20000);
+setInterval(() => { if (S.user && !document.hidden) mxCall().catch(() => { }); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { AR_CALL_AT = 0; arCall(); } });
 
 /* Salle de match : ban → équipe → combat (joueur) ou spectateur / arbitre. */
 async function arRoom(m, t, mid) {
