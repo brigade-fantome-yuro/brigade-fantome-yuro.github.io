@@ -7995,3 +7995,7 @@ section.gd .ag-crest{ opacity: 0.16; }
   0%, 100% { opacity: 0; }
   50% { opacity: 1; }
 }.tf-stage{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;border-radius:inherit}.tf-stage[data-fx="vampiric"],.tf-stage[data-fx="armor"]{z-index:7}.story-battle .story-arena.tf-gl:has(.uses-vampiric) .story-team-row,.story-battle .story-arena.tf-gl:has(.uses-armor) .story-team-row{z-index:auto!important}.tf-canvas{position:absolute;inset:0;width:100%;height:100%}.story-arena.tf-gl .vamp-drink,.story-arena.tf-gl .titan-fx{display:none}
+
+/* Simulateurs du site (Nicolas 29/11) : une carte qui a déjà joué ce tour est grisée, avec « ✓ A JOUÉ CE TOUR » bien lisible au-dessus (les deux camps). */
+.story-fighter:has(.bf-acted) > button > img, .story-fighter:has(.bf-acted) img:not(.burn-name-ico){filter:grayscale(.8) brightness(.6)!important;transition:filter .25s}
+.story-active-marker.bf-acted{background:rgba(20,18,30,.92)!important;color:#d9d3f2!important;-webkit-text-fill-color:#d9d3f2!important;border:1px solid rgba(217,211,242,.55)!important;font:800 10px/1.2 Outfit,system-ui,sans-serif!important;letter-spacing:.05em!important;box-shadow:0 2px 10px rgba(0,0,0,.6)!important;border-radius:999px!important;padding:3px 9px!important;width:max-content!important;max-width:96%!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;white-space:nowrap!important;z-index:12!important}
