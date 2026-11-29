@@ -864,3 +864,17 @@ body .mcard:is(.rM,.rV,.rL,.rS,.rE,.rR,.rC),body .mcard.miss:is(.rM,.rV,.rL,.rS,
 .mcard:is(.rM,.rV,.rL,.rS) .mtag::before{content:var(--kj)}
 .mcard:is(.rM,.rV,.rL,.rS,.rE,.rR,.rC) .mtag .st{color:inherit}
 .mcard.miss:is(.rM,.rV,.rL,.rS,.rE,.rR,.rC){opacity:.85;box-shadow:none}
+/* EX et TRS aux couleurs du jeu (Nicolas 29/11) : Exclusive jade/émeraude à reflet doré, Transcendant irisé glace (cyan, lavande, rose). */
+:is(.tile,.mcard).rX{--fr:linear-gradient(160deg,#d9ffed,#48dda5 30%,#159d92 62%,#ffdc91);--gl:rgba(72,221,165,.38);--bd:linear-gradient(90deg,#d9ffed,#48dda5,#159d92);--bt:#062e25;--kj:""}
+:is(.tile,.mcard).rT{--fr:linear-gradient(160deg,#e4fbff,#9ff3ff 25%,#a9b5ff 55%,#f8c7ff 80%,#e4fbff);--gl:rgba(169,181,255,.45);--bd:linear-gradient(90deg,#e4fbff,#9ff3ff,#a9b5ff,#f8c7ff);--bt:#1a1440;--kj:"超 "}
+body .tile:is(.rX,.rT){border:0;padding:4px;border-radius:12px!important;background:var(--fr);box-shadow:0 0 14px var(--gl,transparent)}
+.tile:is(.rX,.rT)>img,.tile:is(.rX,.rT)>.noimg{border-radius:9px 9px 0 0}
+.tile:is(.rX,.rT)>span{border-radius:0 0 9px 9px}
+.tile:is(.rX,.rT)::before{position:absolute;top:7px;left:7px;z-index:2;font-size:10px;font-weight:900;font-style:italic;letter-spacing:.02em;color:var(--bt);padding:1px 6px;border-radius:5px;background:var(--bd);box-shadow:0 2px 6px rgba(0,0,0,.45);transform:skewX(-8deg)}
+.tile.rX::before{content:"EX"}.tile.rT::before{content:"超 TRS"}
+body .mcard:is(.rX,.rT),body .mcard.miss:is(.rX,.rT){border:4px solid transparent!important;border-radius:12px!important;background:linear-gradient(#120e12,#120e12) padding-box,var(--fr) border-box;box-shadow:0 0 14px var(--gl,transparent),0 6px 18px rgba(0,0,0,.35)}
+.mcard:is(.rX,.rT) img{border-radius:8px}
+.mcard:is(.rX,.rT) .mtag{background:var(--bd);color:var(--bt);font-weight:900;font-style:italic;transform:skewX(-8deg);border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.mcard.rT .mtag::before{content:var(--kj)}
+.mcard:is(.rX,.rT) .mtag .st{color:inherit}
+.mcard.miss:is(.rX,.rT){opacity:.85;box-shadow:none}
