@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=297';
+import * as CFG from './config.js?v=298';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=297';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=297';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=298';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=298';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=297';
-import * as SCAN from './scan.js?v=297';
+import { duelRate } from './ranked.js?v=298';
+import * as SCAN from './scan.js?v=298';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=297'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=298'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=297'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=298'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1091,7 +1091,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=297'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=298'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1782,10 +1782,29 @@ P.alertes = async m => {
 };
 
 // Bandeau en haut du site quand une de tes alertes a une annonce en vente à ton prix (les notifications passent par le service worker).
+// Alerte échange (29/11) : un membre vient de déclarer en double une carte qui te manque (collection SSR / UR). Les paires déjà vues sont gardées
+// sur l'appareil (bf_trSeen) ; au tout premier passage on les mémorise sans alerter, pour ne pas afficher des centaines d'échanges d'un coup.
+async function tradeAlert() {
+  if (!S.user || !S.profile?.share) return; await ensureColl(); await soldLoad();
+  const me = S.coll[S.user.id] || {}, cur = [];
+  for (const p of S.members || []) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}, kp = keepOf(p.id);
+    for (const [u, r] of Object.entries(th)) { const mine = me[u]; if (!mine || !mine.owned.size) continue;
+      for (const n of r.dupes) if (!mine.owned.has(n) && !kp.has(String(n).toLowerCase()) && !soldGone(p.id, th, [n])) cur.push([p, u, n]); } }
+  let seen = null; try { seen = JSON.parse(localStorage.bf_trSeen || 'null'); } catch (e) { /* rien */ }
+  const key = x => x[0].id.slice(0, 8) + '|' + x[2], all = cur.map(key);
+  if (!seen) { try { localStorage.bf_trSeen = JSON.stringify(all); } catch (e) { /* rien */ } return; }
+  const S0 = new Set(seen), fresh = cur.filter(x => !S0.has(key(x)));
+  if (fresh.length) { const by = new Map(); for (const x of fresh) { if (!by.has(x[0].id)) by.set(x[0].id, { p: x[0], c: [] }); by.get(x[0].id).c.push(x[2]); }
+    const L = [...by.values()].slice(0, 3);
+    S.trAlert = `<a class="alertbar" href="#collection/A/echanges/${L[0].p.id}" data-trseen>🤝 ${L.map(o => `<b>${esc(o.p.discord)}</b> a en double ${o.c.slice(0, 3).map(esc).join(', ')}${o.c.length > 3 ? ` +${o.c.length - 3}` : ''}`).join(' · ')}${by.size > 3 ? ` · +${by.size - 3} membres` : ''} : te manque${fresh.length > 1 ? 'nt' : ''}</a>`; }
+  else S.trAlert = '';
+  const el = $('#alertbar'); if (el) { el.querySelector('[data-trseen]')?.remove(); if (S.trAlert) el.insertAdjacentHTML('beforeend', S.trAlert); const a = el.querySelector('[data-trseen]'); if (a) a.onclick = () => { try { localStorage.bf_trSeen = JSON.stringify(all); } catch (e) { /* rien */ } S.trAlert = ''; a.remove(); }; }
+}
 async function alertLoop() {
   try { await Promise.all([loadWatch(), loadAlerts()]); } catch { return; }
   const fired = firedAlerts();
-  const el = $('#alertbar'); if (el) el.innerHTML = fired.length && npOn('alertes') ? `<a class="alertbar" href="#alertes">🔔 ${fired.map(a => `<b>${esc(a.card)}</b> ${fmt(a.now)} KI`).join(' · ')}</a>` : '';
+  const el = $('#alertbar'); if (el) el.innerHTML = (fired.length && npOn('alertes') ? `<a class="alertbar" href="#alertes">🔔 ${fired.map(a => `<b>${esc(a.card)}</b> ${fmt(a.now)} KI`).join(' · ')}</a>` : '') + (S.trAlert || '');
+  if (npOn('echanges') && !S.trAlertRun) { S.trAlertRun = true; tradeAlert().catch(() => { }).finally(() => { S.trAlertRun = false; }); }
   if (pushOk() && Notification.permission === 'granted') pushSub(false).catch(() => {});
 }
 
@@ -2075,7 +2094,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=297'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=298'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -2223,6 +2242,43 @@ async function renderCastleReco(best, team, ok, own, mode, use) {
     ${same ? '' : '<button class="btn primary" id="use" style="margin-top:12px">Utiliser cette équipe</button>'}</div>`;
   const u = $('#use'); if (u) u.onclick = () => use(bt);
 }
+// Contre-équipe (29/11) : l'équipe d'un adversaire précis (nommée au pseudo voulu, gardée sur l'appareil) → les 3 meilleurs trios de MES LR contre elle,
+// avec le moteur de combat du jeu (chaque camp commence à tour de rôle).
+function counterTeam(el, own, ci = 0) {
+  if (!el) return; const L = LRS().slice().sort((a, b) => a.n.localeCompare(b.n)), byId = id => L.find(c => c.id === +id);
+  let saved = []; try { saved = JSON.parse(localStorage.bf_ctr || '[]'); } catch (e) { /* rien */ }
+  const cur = (ci >= 0 && saved[ci]) || { name: '', ids: [], st: [4, 4, 4] };
+  const sel = (i) => `<div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:6px"><select data-ci="${i}" style="flex:1;min-width:0"><option value="">— carte ${i + 1} —</option>${L.map(c => `<option value="${c.id}" ${cur.ids[i] === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select><select data-cs="${i}" aria-label="Étoiles carte ${i + 1}" style="width:76px">${[0, 1, 2, 3, 4, 5].map(k => `<option value="${k}" ${(cur.st[i] ?? 4) === k ? 'selected' : ''}>${k}★</option>`).join('')}</select></div>`;
+  el.innerHTML = `<div class="card section"><span class="chip red">Contre-équipe</span><h2 style="margin-top:10px">Battre un adversaire précis</h2><p class="small mute" style="margin:4px 0 8px">Entre l'équipe d'un joueur que tu croises souvent en ranked : le site teste tous les trios possibles avec tes LR, à tes étoiles, et te donne les 3 meilleurs contre lui.</p>
+    ${saved.length ? `<label class="small mute" for="ctrPick">Adversaires enregistrés</label><select id="ctrPick" style="margin-bottom:6px"><option value="-1">— nouvel adversaire —</option>${saved.map((o, i) => `<option value="${i}" ${i === ci ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` : ''}
+    <label class="small mute" for="ctrName">Nom de l'adversaire</label><input id="ctrName" maxlength="40" placeholder="ex. Kratos" value="${esc(cur.name)}">
+    ${[0, 1, 2].map(sel).join('')}
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" id="ctrGo">Trouver ma contre-équipe</button>${saved.length ? '<button class="btn ghost" id="ctrDel">Supprimer cet adversaire</button>' : ''}</div><div id="ctrOut" style="margin-top:12px"></div></div>`;
+  const pk = el.querySelector('#ctrPick'); if (pk) pk.onchange = () => counterTeam(el, own, +pk.value);
+  const dl = el.querySelector('#ctrDel'); if (dl) dl.onclick = () => { if (ci < 0 || !saved[ci]) return; saved.splice(ci, 1); try { localStorage.bf_ctr = JSON.stringify(saved); } catch (e) { /* rien */ } counterTeam(el, own); };
+  el.querySelector('#ctrGo').onclick = async () => {
+    const name = el.querySelector('#ctrName').value.trim() || 'Adversaire', ids = [0, 1, 2].map(i => +el.querySelector(`[data-ci="${i}"]`).value).filter(Boolean), st = [0, 1, 2].map(i => +el.querySelector(`[data-cs="${i}"]`).value);
+    const out = el.querySelector('#ctrOut'); const opp = ids.map(byId);
+    if (ids.length !== 3 || new Set(ids).size !== 3) { out.innerHTML = '<div class="msg">Choisis 3 cartes différentes.</div>'; return; }
+    if (!roleOk(opp)) { out.innerHTML = '<div class="msg">Deux cartes ont le même rôle : cette équipe n\'existe pas dans le jeu.</div>'; return; }
+    const rest = [];
+    for (const o of saved) if (o.name.toLowerCase() !== name.toLowerCase()) rest.push(o);
+    saved = [{ name, ids, st }, ...rest].slice(0, 12); try { localStorage.bf_ctr = JSON.stringify(saved); } catch (e) { /* rien */ }
+    const C = L.filter(c => own[c.id] != null), trios = [];
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
+    if (!trios.length) { out.innerHTML = '<div class="msg">Il faut au moins 3 LR de rôles différents dans « Mes LR ».</div>'; return; }
+    const opps = [{ name, B: opp.map((c, i) => engUnit(c, st[i])) }]; const go = el.querySelector('#ctrGo'); go.disabled = true;
+    const sc = []; const step = 16;
+    for (let i = 0; i < trios.length; i += step) { out.innerHTML = `<p class="small mute">Matchs simulés contre ${esc(name)} : ${Math.round(i / trios.length * 80)} %…</p>`; const part = trios.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 4 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
+    sc.sort((a, b) => b.v - a.v); const fin = sc.slice(0, 6), res = [];
+    for (let i = 0; i < fin.length; i++) { out.innerHTML = `<p class="small mute">Vérification des meilleurs trios : ${80 + Math.round(i / fin.length * 20)} %…</p>`; const r = await twCall({ kind: 'ranked', A: fin[i].t.map(c => engUnit(c, own[c.id] || 0)), opps, n: 30 }); res.push({ t: fin[i].t, w: r.avg }); }
+    res.sort((a, b) => b.w - a.w); go.disabled = false;
+    const nm = c => esc(c.n.replace(/\s*\(.*$/, ''));
+    out.innerHTML = `<h3 style="margin:0 0 6px">Contre ${esc(name)} <span class="small mute">(${opp.map((c, i) => `${nm(c)} ${st[i]}★`).join(' · ')})</span></h3>
+      <div class="opps">${res.slice(0, 3).map((x, i) => `<div class="opp"><span class="small">${i === 0 ? '🏆 ' : ''}${x.t.map(nm).join(' · ')}</span><span class="bar"><i style="width:${Math.round(x.w * 100)}%"></i></span><b class="small">${Math.round(x.w * 100)} %</b></div>`).join('')}</div>
+      <p class="small" style="color:#f3c26b;margin-top:8px">Indication : un vrai joueur peut jouer mieux ou autrement que la simulation.</p><p class="small mute">Moteur de combat du jeu, tes LR à tes étoiles, chaque camp commençant à tour de rôle (${trios.length} trios testés, les 6 meilleurs revérifiés sur 60 matchs).</p>`;
+  };
+}
 function renderTop5(el, M) {
   let lvl = '0', tl = 'bf';
   const draw = () => { const L = M.top?.[lvl] || []; const byId = id => LRS().find(c => c.id === id);
@@ -2263,7 +2319,8 @@ P.equipe = async (m, mode = 'chateau') => {
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">${title}</span><h1 style="margin-top:12px">Meilleure équipe</h1><p class="mute">${mode === 'chateau' ? 'Choisis ton équipe actuelle pour voir la chambre max qu\'elle peut atteindre, ou laisse le site trouver la meilleure parmi tes LR.' : 'Choisis ton équipe actuelle, ou laisse le site trouver la meilleure parmi tes LR : chaque trio est testé en matchs simulés contre les équipes de la méta, avec les stats à tes étoiles, les techniques et les synergies.'}</p>
     <div class="row" style="margin-top:12px"><button class="btn primary" id="af">⚡ Auto-remplir la meilleure équipe</button><a class="btn ghost" href="#meslr">Modifier mes LR</a></div></section>
     <div class="card section"><h2>Mon équipe</h2><p class="small mute">Une seule carte par rôle, comme dans le jeu.</p><div class="row picks">${teamPicker(team, own)}</div><div id="cur" style="margin-top:14px"></div></div>
-    <div id="rec"></div>${mode === 'ranked' ? '<div id="top5"></div>' : ''}`;
+    <div id="rec"></div>${mode === 'ranked' ? '<div id="ctr"></div><div id="top5"></div>' : ''}`;
+  if (mode === 'ranked') counterTeam($('#ctr'), own);
   if (mode === 'ranked') loadRMeta().then(M => { const el = $('#top5'); if (el && M) renderTop5(el, M); });
   const use = async bt => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   const show = () => {
@@ -2478,7 +2535,7 @@ async function cxUnlock() { const p = cxP(S.user?.id); if (!p || CX_BUSY) return
    Choix par type, sur le site et en push. Les choix « sur le site » sont gardés sur l'appareil (bf_np).
    Push : seules les alertes marché envoient des notifications push aujourd'hui ; les autres types arriveront plus tard. */
 const NP_TYPES = [
-  { k: 'echanges', t: 'Échanges possibles', d: 'Un membre a en double une carte qui te manque', site: false, push: false },
+  { k: 'echanges', t: 'Échanges possibles', d: 'Un membre a en double une carte qui te manque', site: true, push: false },
   { k: 'tournoi', t: 'Tournoi', d: 'Ton match commence, résultat, tour suivant', site: false, push: false },
   { k: 'mercato', t: 'Mercato', d: 'Invitation dans un salon', site: true, push: false },
   { k: 'alertes', t: 'Alertes marché', d: 'Une carte passe sous ton prix', site: true, push: true },
