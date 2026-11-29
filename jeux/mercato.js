@@ -386,7 +386,7 @@ async function lobby(m, ctx) {
   <div class="mx-lobby"><div class="card"><h2>Duel 1vs1</h2><p class="small mute">Tu reçois un code à envoyer à ton ami.</p><button class="btn primary" id="mxNew">Créer la partie</button></div>
   <div class="card"><h2>Rejoindre une partie</h2><p class="small mute">Entre le code reçu (4 lettres pour un duel, 5 pour un salon à plusieurs).</p><div class="row"><input id="mxCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="mxJoin">Rejoindre</button></div></div></div>
   <div class="card section mx-multic"><h2>À plusieurs</h2><p class="small mute">Un seul marché pour tout le salon, chaque joueur achète un trio. Les combats sont des duels joués en même temps.</p>
-    <div class="mx-lobby"><div><h3>Mercato royale</h3><p class="small mute">Chacun pour soi. 4 joueurs : demi-finales et finale. 6 : deux poules de 3 puis finale. 8 : quarts, demies, finale.</p><div class="row"><select id="mxRoyN" style="width:auto"><option value="4">4 joueurs</option><option value="6">6 joueurs</option><option value="8">8 joueurs</option></select><button class="btn primary" id="mxRoy">Créer le salon</button></div></div>
+    <div class="mx-lobby"><div><h3>Mercato royale</h3><p class="small mute">Chacun pour soi. 3 joueurs : une poule, chacun affronte les deux autres (celui qui ne joue pas regarde). 4 joueurs : demi-finales et finale. 6 : deux poules de 3 puis finale. 8 : quarts, demies, finale.</p><div class="row"><select id="mxRoyN" style="width:auto"><option value="3">3 joueurs</option><option value="4" selected>4 joueurs</option><option value="6">6 joueurs</option><option value="8">8 joueurs</option></select><button class="btn primary" id="mxRoy">Créer le salon</button></div></div>
     <div><h3>Équipes</h3><p class="small mute">Deux équipes, un chef par équipe. On ne surenchérit pas contre un coéquipier, puis chaque chef range ses joueurs en secret.</p><div class="row"><select id="mxEqN" style="width:auto"><option value="4">2 contre 2</option><option value="6">3 contre 3</option></select><button class="btn primary" id="mxEq">Créer le salon</button></div></div></div></div>
   <p class="red small" id="mxErr"></p><div id="mxStats"></div><div id="mxSalons"></div><div id="mxLive"></div><div id="mxMine"></div>
   <div class="card section"><h2>Règles</h2>${RULES}</div>`;
@@ -1178,7 +1178,7 @@ function patchLabels() {
    En équipes, on ne peut pas enchérir contre un coéquipier, et le chef de chaque équipe range ses joueurs en secret.
    Les combats sont de vrais duels (combat unique) joués en même temps, chacun sur son téléphone ; le salon suit les résultats. */
 let Y = null;
-const MULTI_SIZES = { royale: [4, 6, 8], equipes: [4, 6] };
+const MULTI_SIZES = { royale: [3, 4, 6, 8], equipes: [4, 6] };
 const TEAM_NAMES = ['Équipe rouge', 'Équipe bleue'];
 function multiCleanup() { if (!Y) return; try { Y.net?.close(); } catch (e) { /* rien */ } (Y.timers || []).forEach(t => clearInterval(t)); window.removeEventListener('hashchange', Y.onHash); document.getElementById('mxEmo')?.remove(); document.getElementById('mxSpecFx')?.remove(); Y = null; }
 const mkCode = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -1374,13 +1374,15 @@ function mFightsStart(MG) {
   MG.stage = 'fights'; MG.matches = []; MG.round = 0; mPh(MG, { k: 'fights' }, 0);
   const N = MG.members.length, ids = shuffle(MG.members.map((_, i) => i));
   if (MG.mode === 'equipes') { const k = MG.order[0].length; for (let p = 0; p < k; p++) mMatch(MG, MG.order[0][p], MG.order[1][p], 1, `Position ${p + 1}`); mLog(MG, 'Les combats commencent : position 1 contre position 1, et ainsi de suite.'); return; }
+  // 3 joueurs (29/11) : une seule poule, chacun affronte les deux autres (le 3e regarde le combat en spectateur), classement aux victoires puis aux PV restants.
+  if (N === 3) { MG.groups = [ids]; mPoolRound(MG); return; }
   if (N === 6) { MG.groups = [ids.slice(0, 3), ids.slice(3)]; mPoolRound(MG); return; }
   MG.bracket = [ids]; for (let j = 0; j < ids.length; j += 2) mMatch(MG, ids[j], ids[j + 1], 1, N === 8 ? 'Quart de finale' : 'Demi-finale');
   mLog(MG, `Tableau tiré au sort : ${N === 8 ? 'quarts de finale' : 'demi-finales'} en cours.`);
 }
 function mMatch(MG, a, b, round, label) { MG.matches.push({ id: MG.matches.length, code: mkCode(4), a, b, w: null, hp: null, round, label }); MG.round = round; }
 const POOL_PAIRS = [[0, 1], [0, 2], [1, 2]];
-function mPoolRound(MG) { const r = MG.round + 1; if (r > 3) return mPoolFinal(MG); for (const [g, grp] of MG.groups.entries()) { const [x, y] = POOL_PAIRS[r - 1]; mMatch(MG, grp[x], grp[y], r, `Poule ${g ? 'B' : 'A'}, tour ${r}`); } mLog(MG, `Poules : tour ${r} sur 3.`); }
+function mPoolRound(MG) { const r = MG.round + 1; if (r > 3) return mPoolFinal(MG); for (const [g, grp] of MG.groups.entries()) { const [x, y] = POOL_PAIRS[r - 1]; mMatch(MG, grp[x], grp[y], r, MG.groups.length === 1 ? `Poule, tour ${r}` : `Poule ${g ? 'B' : 'A'}, tour ${r}`); } mLog(MG, MG.groups.length === 1 ? `Tour ${r} sur 3 : ${MG.members[MG.groups[0][POOL_PAIRS[r - 1][0]]].name} contre ${MG.members[MG.groups[0][POOL_PAIRS[r - 1][1]]].name}, ${MG.members[MG.groups[0][3 - POOL_PAIRS[r - 1][0] - POOL_PAIRS[r - 1][1]]].name} regarde.` : `Poules : tour ${r} sur 3.`); }
 function mPoolStand(MG, grp) { return grp.map(i => { const M = MG.matches.filter(m => m.label?.startsWith('Poule') && (m.a === i || m.b === i) && m.w != null); return { i, w: M.filter(m => m.w === i).length, hp: M.reduce((s, m) => s + (m.hp ? (m.a === i ? m.hp[0] : m.hp[1]) : 0), 0) }; }).sort((p, q) => q.w - p.w || q.hp - p.hp); }
 function mPoolFinal(MG) { const a = mPoolStand(MG, MG.groups[0])[0].i, b = mPoolStand(MG, MG.groups[1])[0].i; mMatch(MG, a, b, 4, 'Finale'); mLog(MG, `Finale : ${MG.members[a].name} contre ${MG.members[b].name}.`); }
 // un résultat de combat est arrivé : on avance le tableau quand le tour est fini
@@ -1391,7 +1393,7 @@ function mRoundDone(MG) {
     const wt = wins[0] !== wins[1] ? (wins[0] > wins[1] ? 0 : 1) : hp[0] >= hp[1] ? 0 : 1;
     MG.teamScore = wins; mOver(MG, { team: wt, why: wins[0] === wins[1] ? 'hp' : 'wins' }); return true;
   }
-  if (MG.groups) { if (MG.round < 3) { mPoolRound(MG); return true; } if (MG.round === 3) { mPoolFinal(MG); return true; } mOver(MG, { champ: cur[0].w }); return true; }
+  if (MG.groups) { if (MG.round < 3) { mPoolRound(MG); return true; } if (MG.round === 3 && MG.groups.length === 1) { const st = mPoolStand(MG, MG.groups[0]); mOver(MG, { champ: st[0].i, why: st[1] && st[1].w === st[0].w ? 'hp' : 'wins' }); return true; } if (MG.round === 3) { mPoolFinal(MG); return true; } mOver(MG, { champ: cur[0].w }); return true; }
   const win = cur.map(m => m.w); if (win.length === 1) { mOver(MG, { champ: win[0] }); return true; }
   const nr = MG.round + 1; for (let j = 0; j < win.length; j += 2) mMatch(MG, win[j], win[j + 1], nr, win.length === 4 ? 'Demi-finale' : 'Finale');
   mLog(MG, win.length === 4 ? 'Demi-finales en cours.' : `Finale : ${MG.members[win[0]].name} contre ${MG.members[win[1]].name}.`); return true;
@@ -1583,9 +1585,9 @@ function mBoardHTML(MG) {
     ${m.w != null ? `<span class="mx-mres">${nm(m.w)} gagne</span>` : mine ? `<button class="btn primary" data-play="${m.id}">Jouer mon combat</button>` : `<a class="btn ghost" href="#jeux/mercato/${m.code}">Regarder</a>`}</div>`; };
   const cur = MG.matches.filter(m => m.round === MG.round), past = MG.matches.filter(m => m.round !== MG.round);
   let head;
-  if (MG.stage === 'over') { const r = MG.result; head = `<div class="mx-acth"><h2>${r.team != null ? '🏆 ' + TEAM_NAMES[r.team] + ' gagne' : '🏆 ' + nm(r.champ) + ' gagne le Mercato royale'}</h2></div>${r.team != null ? `<p>Score ${MG.teamScore[r.team]} - ${MG.teamScore[1 - r.team]}${r.why === 'hp' ? ', départagé aux PV restants' : ''}.</p>` : ''}`; }
+  if (MG.stage === 'over') { const r = MG.result; head = `<div class="mx-acth"><h2>${r.team != null ? '🏆 ' + TEAM_NAMES[r.team] + ' gagne' : '🏆 ' + nm(r.champ) + ' gagne le Mercato royale'}</h2></div>${r.team != null ? `<p>Score ${MG.teamScore[r.team]} - ${MG.teamScore[1 - r.team]}${r.why === 'hp' ? ', départagé aux PV restants' : ''}.</p>` : r.why === 'hp' ? '<p>Égalité de victoires : départagé aux PV restants.</p>' : ''}`; }
   else head = `<div class="mx-acth"><h2>${MG.mode === 'equipes' ? 'Combats des équipes' : cur[0]?.label?.replace(/, tour.*/, '') || 'Combats'}</h2></div><p class="mute small">Chaque combat est un duel en direct. Le salon se met à jour tout seul quand un combat se termine.</p>`;
-  const pools = MG.groups ? `<div class="mx-pools">${MG.groups.map((g, gi) => `<div class="mx-tcol"><h3>Poule ${gi ? 'B' : 'A'}</h3><table class="mx-rank"><tbody>${mPoolStand(MG, g).map((p, r) => `<tr class="${p.i === me ? 'me' : ''}"><td>${r + 1}</td><td>${nm(p.i)}</td><td>${p.w} V</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>` : '';
+  const pools = MG.groups ? `<div class="mx-pools">${MG.groups.map((g, gi) => `<div class="mx-tcol"><h3>${MG.groups.length === 1 ? 'Classement' : 'Poule ' + (gi ? 'B' : 'A')}</h3><table class="mx-rank"><tbody>${mPoolStand(MG, g).map((p, r) => `<tr class="${p.i === me ? 'me' : ''}"><td>${r + 1}</td><td>${nm(p.i)}</td><td>${p.w} V</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>` : '';
   return head + `<div class="mx-matches">${(MG.stage === 'over' ? [] : cur).map(matchRow).join('')}</div>${pools}${past.length || MG.stage === 'over' ? `<details class="mx-fsum" ${MG.stage === 'over' ? 'open' : ''}><summary><b>Tous les combats</b></summary><div class="mx-matches">${MG.matches.filter(m => m.w != null).map(matchRow).join('')}</div></details>` : ''}${MG.stage === 'over' ? '<div class="row"><a class="btn primary" href="#jeux/mercato">Retour</a></div>' : ''}`;
 }
 function mWire(MG) {
