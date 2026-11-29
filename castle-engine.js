@@ -1650,7 +1650,7 @@ function rarityRates(pool,weights=rarityWeights){const available=Object.keys(rar
 
 function cosmicOrbitHTML(c){return isCosmicGarou(c)?'<span class="cosmic-orbits refined-cosmic-orbits" aria-hidden="true"><i class="cosmic-orbit-guide"></i><i class="cosmic-orbit-guide guide-two"></i><b class="cosmic-planet cosmic-earth"><span></span></b><b class="cosmic-planet cosmic-moon"><span></span></b><b class="cosmic-planet cosmic-saturn"><span></span><i></i></b></span>':'';}
 
-function gameAudio(){if(!state.sound||document.hidden)return null; if(typeof yuroAudioUnlocked==='function'&&!yuroAudioUnlocked())return null;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return null;cardAudioContext||=new Audio();if(cardAudioContext.state==='suspended')cardAudioContext.resume().catch(()=>{});return cardAudioContext;}catch{return null;}}
+function gameAudio(){if(!state.sound||document.hidden)return null;{const b=document.querySelector('.story-battle');if(!b||!b.getClientRects().length)return null;} if(typeof yuroAudioUnlocked==='function'&&!yuroAudioUnlocked())return null;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return null;cardAudioContext||=new Audio();if(cardAudioContext.state==='suspended')cardAudioContext.resume().catch(()=>{});return cardAudioContext;}catch{return null;}}
 
 function dialog(id,html){let d=__R.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='sf-dialog';document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-sf-close]'))d.close();});}d.innerHTML='<button type="button" class="sf-close" data-sf-close aria-label="Fermer">×</button>'+html;d.showModal();return d;}
 

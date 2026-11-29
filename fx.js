@@ -1,4 +1,10 @@
 // Cinématiques des techniques du jeu YURO (modules d'effets du jeu, repris avec l'accord du développeur).
+// 29/11 : en combat en ligne, l'écran est redessiné à chaque état reçu : le même coup revenait comme un nouvel objet
+// et sa voix repartait en boucle (transformation de Broly). On reconnaît le coup à son contenu, 12 s.
+globalThis.__SigSet=globalThis.__SigSet||class{constructor(){this.w=new globalThis.__SigSet();this.m=new Map();}
+ sig(o){return o&&typeof o==='object'&&'action' in o?[o.action,o.player,o.enemy,o.damage,o.side,o.round,o.turn].join('|'):null;}
+ has(o){if(o&&typeof o==='object'&&this.w.has(o))return true;const k=this.sig(o),t=k&&this.m.get(k);return !!t&&Date.now()-t<12000;}
+ add(o){if(o&&typeof o==='object')this.w.add(o);const k=this.sig(o);if(k){this.m.set(k,Date.now());if(this.m.size>200)this.m.delete(this.m.keys().next().value);}return this;}};
 globalThis.__yuroBundleError=globalThis.__yuroBundleError||function(e,f){try{console.warn('[fx]',f,e&&e.message)}catch(_){}};
 {
 /* effects.js */
@@ -106,7 +112,7 @@ if(!globalThis.__yuroSkip)try{for(const name of ['finishStoryAnimation','infinit
 globalThis.__yuroSkip=0;
 let zaWarudoBuffer=null,zaWarudoLoading=null,zaWarudoSource=null,zaWarudoAudio=null;
 let voicedZaWarudo,zaWarudoFile;
-if(!globalThis.__yuroSkip)try{voicedZaWarudo=new WeakSet();
+if(!globalThis.__yuroSkip)try{voicedZaWarudo=new globalThis.__SigSet();
 zaWarudoFile='https://yurocollection.fr/assets/dio-zawarudo.mp3';
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"zawarudo.js");}
 function prepareZaWarudoVoice(){if(zaWarudoLoading)return zaWarudoLoading;const audio=typeof gameAudio==='function'?gameAudio():null;if(!audio?.decodeAudioData||typeof fetch!=='function')return Promise.resolve(null);zaWarudoLoading=fetch(zaWarudoFile).then(r=>{if(!r.ok)throw Error('ZA WARUDO audio');return r.arrayBuffer();}).then(data=>audio.decodeAudioData(data)).then(buffer=>zaWarudoBuffer=buffer).catch(()=>{zaWarudoLoading=null;return null;});return zaWarudoLoading;}
@@ -127,7 +133,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let rikaBuffer=null,rikaLoading=null,rikaSource=null,rikaAudio=null;
 let voicedRika,rikaVoiceFile;
-if(!globalThis.__yuroSkip)try{voicedRika=new WeakSet();
+if(!globalThis.__yuroSkip)try{voicedRika=new globalThis.__SigSet();
 rikaVoiceFile='https://yurocollection.fr/assets/yuta-rika.mp3';
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"rika.js");}
 function prepareRikaVoice(){if(rikaLoading)return rikaLoading;const audio=typeof gameAudio==='function'?gameAudio():null;if(!audio?.decodeAudioData||typeof fetch!=='function')return Promise.resolve(null);rikaLoading=fetch(rikaVoiceFile).then(r=>{if(!r.ok)throw Error('Rika audio');return r.arrayBuffer();}).then(data=>audio.decodeAudioData(data)).then(buffer=>rikaBuffer=buffer).catch(()=>{rikaLoading=null;return null;});return rikaLoading;}
@@ -153,7 +159,7 @@ if(!globalThis.__yuroSkip)try{addEventListener('resize',()=>{try{if(document.que
 globalThis.__yuroSkip=0;
 let madaraVoices,voicedMadara;
 if(!globalThis.__yuroSkip)try{madaraVoices={rinnegan:{file:'https://yurocollection.fr/assets/madara-rinnegan.mp3'},fullpower:{file:'https://yurocollection.fr/assets/madara-fullpower.mp3'}};
-voicedMadara=new WeakSet();
+voicedMadara=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"madara.js");}
 function prepareMadaraVoice(kind){const v=madaraVoices[kind];if(!v||v.loading)return v?.loading;const audio=typeof gameAudio==='function'?gameAudio():null;if(!audio?.decodeAudioData||typeof fetch!=='function')return null;v.loading=fetch(v.file).then(r=>{if(!r.ok)throw Error('Madara audio');return r.arrayBuffer();}).then(d=>audio.decodeAudioData(d)).then(b=>v.buffer=b).catch(()=>{v.loading=null;return null;});return v.loading;}
 function playMadaraVoice(kind,impact){const v=madaraVoices[kind];if(!v||!impact||voicedMadara.has(impact)||!state.sound||document.hidden)return;voicedMadara.add(impact);const audio=typeof gameAudio==='function'?gameAudio():null;try{v.source?.stop();}catch{}if(audio?.createBufferSource&&v.buffer){const start=()=>{if(!state.sound||document.hidden)return;try{const s=audio.createBufferSource(),g=audio.createGain();s.buffer=v.buffer;g.gain.value=1;s.connect(g);g.connect(audio.destination);s.onended=()=>{s.disconnect();g.disconnect();};v.source=s;s.start();if(typeof trackTechniqueAudio==='function')trackTechniqueAudio(s,g);}catch{}};if(audio.state==='suspended')audio.resume().then(start).catch(()=>{});else start();return;}try{const Player=window.Audio||globalThis.Audio;v.audio??=new Player(v.file);v.audio.currentTime=0;v.audio.play().catch(()=>voicedMadara.delete(impact));}catch{voicedMadara.delete(impact);}}
@@ -182,7 +188,7 @@ globalThis.__yuroSkip=0;
 const ATOMIC_LEN=7.6;
 let atomicVoice,voicedAtomic;
 if(!globalThis.__yuroSkip)try{atomicVoice={file:'https://yurocollection.fr/assets/cid-atomic.mp3'};
-voicedAtomic=new WeakSet();
+voicedAtomic=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"cid.js");}
 function atomicStageHTML(){
   const streaks=Array.from({length:16},(_,i)=>'<i style="--x:'+((i*61)%100)+'%;--d:'+((i*137)%900)+'ms;--h:'+(40+(i*53)%55)+'%"></i>').join('');
@@ -222,7 +228,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 /* vampire-sfx.js */
 globalThis.__yuroSkip=0;
 let vampireSfxPlayed,vampireRelease;
-if(!globalThis.__yuroSkip)try{vampireSfxPlayed=new WeakSet();
+if(!globalThis.__yuroSkip)try{vampireSfxPlayed=new globalThis.__SigSet();
 vampireRelease={file:'https://yurocollection.fr/assets/alucard-laugh.mp3',buffer:null,loading:null};
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"vampire-sfx.js");}
 function prepareVampireRelease(){if(vampireRelease.buffer||vampireRelease.loading)return vampireRelease.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;vampireRelease.loading=fetch(vampireRelease.file).then(r=>{if(!r.ok)throw Error('alucard audio');return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>vampireRelease.buffer=b).catch(()=>{vampireRelease.loading=null;});return vampireRelease.loading;}
@@ -303,7 +309,7 @@ if(!globalThis.__yuroSkip)try{(function(){let queued=false;
 globalThis.__yuroSkip=0;
 let gojoVoice,gojoPlayed,GOJO_T;
 if(!globalThis.__yuroSkip)try{gojoVoice={file:'https://yurocollection.fr/assets/gojo-domaine-v5.mp3',buffer:null,loading:null};
-gojoPlayed=new WeakSet();
+gojoPlayed=new globalThis.__SigSet();
 GOJO_T=11.4;
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"gojo-void.js");}
 function prepareGojoVoice(){if(gojoVoice.buffer||gojoVoice.loading)return gojoVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;gojoVoice.loading=fetch(gojoVoice.file).then(r=>{if(!r.ok)throw Error('gojo audio');return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>gojoVoice.buffer=b).catch(()=>{gojoVoice.loading=null;});return gojoVoice.loading;}
@@ -363,7 +369,7 @@ if(!globalThis.__yuroSkip)try{(function(){
 globalThis.__yuroSkip=0;
 let purpleVoice,purplePlayed;
 if(!globalThis.__yuroSkip)try{purpleVoice={file:'https://yurocollection.fr/assets/gojo-hollow-purple-v1.mp3',buffer:null,loading:null};
-purplePlayed=new WeakSet();
+purplePlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"purple.js");}
 function preparePurpleVoice(){if(purpleVoice.buffer||purpleVoice.loading)return purpleVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;purpleVoice.loading=fetch(purpleVoice.file).then(r=>{if(!r.ok)throw Error('purple audio');return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>purpleVoice.buffer=b).catch(()=>{purpleVoice.loading=null;});return purpleVoice.loading;}
 if(!globalThis.__yuroSkip)try{document.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.story-battle')&&document.querySelector('.story-battle .purple-skill'))preparePurpleVoice();},{capture:true,passive:true});
@@ -399,7 +405,7 @@ globalThis.__yuroSkip=0;
 const LEGEND_ART='https://yurocollection.fr/assets/broly-legendaire.webp';
 let legendVoice,legendPlayed;
 if(!globalThis.__yuroSkip)try{legendVoice={file:'https://yurocollection.fr/assets/broly-legendaire-v1.mp3',buffer:null,loading:null};
-legendPlayed=new WeakSet();
+legendPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"broly.js");}
 function prepareLegendVoice(){if(legendVoice.buffer||legendVoice.loading)return legendVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;legendVoice.loading=fetch(legendVoice.file).then(r=>{if(!r.ok)throw Error('broly audio');return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>legendVoice.buffer=b).catch(()=>{legendVoice.loading=null;});return legendVoice.loading;}
 if(!globalThis.__yuroSkip)try{document.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.story-battle')&&document.querySelector('.story-battle .legend-skill'))prepareLegendVoice();},{capture:true,passive:true});
@@ -436,7 +442,7 @@ globalThis.__yuroSkip=0;
 const RAGE_HITS=[0.8,1.03,1.26,1.49,1.72,1.95,2.18,2.65];
 let rageVoice,ragePlayed;
 if(!globalThis.__yuroSkip)try{rageVoice={file:'https://yurocollection.fr/assets/broly-rage-v2.mp3',buffer:null,loading:null};
-ragePlayed=new WeakSet();
+ragePlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"rage.js");}
 function prepareRageVoice(){if(rageVoice.buffer||rageVoice.loading)return rageVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;rageVoice.loading=fetch(rageVoice.file).then(r=>{if(!r.ok)throw Error('rage audio');return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>rageVoice.buffer=b).catch(()=>{rageVoice.loading=null;});return rageVoice.loading;}
 if(!globalThis.__yuroSkip)try{document.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.story-battle')&&document.querySelector('.story-battle .rage-skill'))prepareRageVoice();},{capture:true,passive:true});
@@ -467,7 +473,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let fireVoice,firePlayed;
 if(!globalThis.__yuroSkip)try{fireVoice={file:'https://yurocollection.fr/assets/sukuna-fire-arrow-v4.mp3',buffer:null,loading:null,missing:false};
-firePlayed=new WeakSet();
+firePlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"sukuna.js");}
 function prepareFireVoice(){if(fireVoice.missing||fireVoice.buffer||fireVoice.loading)return fireVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;fireVoice.loading=fetch(fireVoice.file).then(r=>{if(!r.ok){fireVoice.missing=true;throw Error('fire audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>fireVoice.buffer=b).catch(()=>{fireVoice.loading=null;});return fireVoice.loading;}
 if(!globalThis.__yuroSkip)try{document.addEventListener('pointerdown',e=>{if(e.target?.closest?.('.story-battle')&&document.querySelector('.story-battle .fire-skill'))prepareFireVoice();},{capture:true,passive:true});
@@ -632,7 +638,7 @@ if(!globalThis.__yuroSkip)try{(function(){
 globalThis.__yuroSkip=0;
 let hakiVoice,hakiPlayed;
 if(!globalThis.__yuroSkip)try{hakiVoice={file:'https://yurocollection.fr/assets/roger-haki-v2.mp3',buffer:null,loading:null,missing:false};
-hakiPlayed=new WeakSet();
+hakiPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"haki.js");}
 function prepareHakiVoice(){if(hakiVoice.missing||hakiVoice.buffer||hakiVoice.loading)return hakiVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  hakiVoice.loading=fetch(hakiVoice.file).then(r=>{if(!r.ok){hakiVoice.missing=true;throw Error('haki audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>hakiVoice.buffer=b).catch(()=>{hakiVoice.loading=null;});return hakiVoice.loading;}
@@ -670,7 +676,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let geassVoice,geassPlayed;
 if(!globalThis.__yuroSkip)try{geassVoice={file:'https://yurocollection.fr/assets/lelouch-geass-v2.mp3',buffer:null,loading:null,missing:false};
-geassPlayed=new WeakSet();
+geassPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"geass.js");}
 function prepareGeassVoice(){if(geassVoice.missing||geassVoice.buffer||geassVoice.loading)return geassVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  geassVoice.loading=fetch(geassVoice.file).then(r=>{if(!r.ok){geassVoice.missing=true;throw Error('geass audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>geassVoice.buffer=b).catch(()=>{geassVoice.loading=null;});return geassVoice.loading;}
@@ -734,7 +740,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let enumaVoice,enumaPlayed;
 if(!globalThis.__yuroSkip)try{enumaVoice={file:'https://yurocollection.fr/assets/gilgamesh-enuma-v1.mp3',buffer:null,loading:null,missing:false};
-enumaPlayed=new WeakSet();
+enumaPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"enuma.js");}
 function prepareEnumaVoice(){if(enumaVoice.missing||enumaVoice.buffer||enumaVoice.loading)return enumaVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  enumaVoice.loading=fetch(enumaVoice.file).then(r=>{if(!r.ok){enumaVoice.missing=true;throw Error('enuma audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>enumaVoice.buffer=b).catch(()=>{enumaVoice.loading=null;});return enumaVoice.loading;}
@@ -897,7 +903,7 @@ function moonPanelHTML(b){if(typeof MOONS==='undefined'||!b||b.result)return '';
 globalThis.__yuroSkip=0;
 let doorVoice,doorPlayed;
 if(!globalThis.__yuroSkip)try{doorVoice={file:'https://yurocollection.fr/assets/muzan-door-v1.mp3',buffer:null,loading:null,missing:false};
-doorPlayed=new WeakSet();
+doorPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"door.js");}
 function prepareDoorVoice(){if(doorVoice.missing||doorVoice.buffer||doorVoice.loading)return doorVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  doorVoice.loading=fetch(doorVoice.file).then(r=>{if(!r.ok){doorVoice.missing=true;throw Error('door audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>doorVoice.buffer=b).catch(()=>{doorVoice.loading=null;});return doorVoice.loading;}
@@ -919,7 +925,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let almightyVoice,almightyPlayed;
 if(!globalThis.__yuroSkip)try{almightyVoice={file:'https://yurocollection.fr/assets/yhwach-almighty-v1.mp3',buffer:null,loading:null,missing:false};
-almightyPlayed=new WeakSet();
+almightyPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"almighty.js");}
 function prepareAlmightyVoice(){if(almightyVoice.missing||almightyVoice.buffer||almightyVoice.loading)return almightyVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  almightyVoice.loading=fetch(almightyVoice.file).then(r=>{if(!r.ok){almightyVoice.missing=true;throw Error('almighty audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>almightyVoice.buffer=b).catch(()=>{almightyVoice.loading=null;});return almightyVoice.loading;}
@@ -1039,7 +1045,7 @@ function sunInitGL(){if(sunGL.gl||sunGL.failed)return sunGL.gl;if(!sunGL.pend)su
 function sunStageHTML(){return '<div class="sn-stage" aria-hidden="true"></div>';}
 let sunVoice,sunPlayed;
 if(!globalThis.__yuroSkip)try{sunVoice={file:'https://yurocollection.fr/assets/yoriichi-sun-v4.mp3',buffer:null,loading:null,missing:false};
-sunPlayed=new WeakSet();
+sunPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"sun-gl.js");}
 function prepareSunVoice(){if(sunVoice.missing||sunVoice.buffer||sunVoice.loading)return sunVoice.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  sunVoice.loading=fetch(sunVoice.file).then(r=>{if(!r.ok){sunVoice.missing=true;throw Error('sun audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>sunVoice.buffer=b).catch(()=>{sunVoice.loading=null;});return sunVoice.loading;}
@@ -1069,7 +1075,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 let transformVoices,transformPlayed;
 if(!globalThis.__yuroSkip)try{transformVoices={tornado:{file:'https://yurocollection.fr/assets/axel-tornado.mp3',skill:'.tornado-skill'},dslash:{file:'https://yurocollection.fr/assets/yami-dimension-slash.mp3',skill:'.dslash-skill'},blackhole:{file:'https://yurocollection.fr/assets/frieren-black-hole.mp3',skill:'.blackhole-skill'},bhreflect:{file:'https://yurocollection.fr/assets/frieren-zoltraak.mp3',skill:'.has-blackhole'},swap:{file:'https://yurocollection.fr/assets/ayanokoji-swap.mp3',skill:'.swap-skill'},zanka:{file:'https://yurocollection.fr/assets/yamamoto-zanka-v2.mp3',skill:'.zanka-skill'},slime:{file:'https://yurocollection.fr/assets/rimuru-slime.mp3',skill:'.slime-skill'},hunt:{file:'https://yurocollection.fr/assets/chrollo-hunt-v2.mp3',skill:'.hunt-skill'},xebec:{file:'https://yurocollection.fr/assets/xebec-haki-v2.mp3',skill:'.xebec-skill'},berserk:{file:'https://yurocollection.fr/assets/guts-berserker-v2.mp3',skill:'.berserk-skill'},overlord:{file:'https://yurocollection.fr/assets/ainz-overlord.mp3',skill:'.overlord-skill'},neant:{file:'https://yurocollection.fr/assets/zeno-neant.mp3',skill:'.neant-skill'},domination:{file:'https://yurocollection.fr/assets/makima-domination-v3.mp3',skill:'.domination-skill'},arsenal:{file:'https://yurocollection.fr/assets/toji-arsenal-v5.mp3',skill:'.arsenal-skill'},mugetsu:{file:'https://yurocollection.fr/assets/ichigo-mugetsu.mp3',skill:'.mugetsu-skill'},future:{file:'https://yurocollection.fr/assets/shinra-future.mp3',skill:'.future-skill'},mui:{file:'https://yurocollection.fr/assets/goku-mui-v4.mp3',skill:'.mui-skill'},alter:{file:'https://yurocollection.fr/assets/afo-alter-v2.mp3',skill:'.alter-skill'},darkblade:{file:'https://yurocollection.fr/assets/mihawk-darkblade-v3.mp3',skill:'.blade-skill'},armor:{file:'https://yurocollection.fr/assets/escanor-armor-v2.mp3',skill:'.armor-skill'},vampiric:{file:'https://yurocollection.fr/assets/alucard-vampiric-v1.mp3',skill:'.vampiric-skill'},titan:{file:'https://yurocollection.fr/assets/eren-titan-v1.mp3',skill:'.titan-skill'}};
-transformPlayed=new WeakSet();
+transformPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"transform-fx.js");}
 function prepareTransformVoice(key){const v=transformVoices[key];if(!v||v.missing||v.buffer||v.loading)return v?.loading;const ctx=typeof gameAudio==='function'?gameAudio():null;if(!ctx?.decodeAudioData)return null;
  v.loading=fetch(v.file).then(r=>{if(!r.ok){v.missing=true;throw Error('audio');}return r.arrayBuffer();}).then(d=>ctx.decodeAudioData(d)).then(b=>v.buffer=b).catch(()=>{v.loading=null;});return v.loading;}
@@ -1784,7 +1790,7 @@ if(!globalThis.__yuroSkip)try{positionStoryEffects=function(){const result=posit
 globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
- const played=new WeakSet(),COLORS=['#e8442e','#ffd23a','#3fd1c4','#2d4bd8','#ff6fae','#c8b8ef','#ff9a2e'];
+ const played=new globalThis.__SigSet(),COLORS=['#e8442e','#ffd23a','#3fd1c4','#2d4bd8','#ff6fae','#c8b8ef','#ff9a2e'];
  let tpAudio=null;
  function tp(){try{if(typeof state!=='undefined'&&state.sound===false)return;tpAudio=tpAudio||new Audio('https://yurocollection.fr/assets/janemba-bunkai.mp3');const a=tpAudio.cloneNode();a.volume=.85;a.play().catch(()=>{});}catch{}}
  const reduced=()=>typeof reducedMotion==='function'&&reducedMotion();
@@ -1841,7 +1847,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
   const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
  if(typeof document==='undefined')return;
- const played=new WeakSet();let audio=null;
+ const played=new globalThis.__SigSet();let audio=null;
  function sfx(){try{if(typeof state!=='undefined'&&state.sound===false)return;audio=audio||new Audio('https://yurocollection.fr/assets/aizen-ultrafragor.mp3');const a=audio.cloneNode();a.volume=.55;a.play().catch(()=>{});}catch{}}
   
   
@@ -1918,7 +1924,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
   const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
  if(typeof document==='undefined')return;
- const played=new WeakSet();let audio=null;
+ const played=new globalThis.__SigSet();let audio=null;
  function sfx(){try{if(typeof state!=='undefined'&&state.sound===false)return;audio=audio||new Audio('https://yurocollection.fr/assets/garp-galaxy-impact-v3.mp3');const a=audio.cloneNode();a.volume=.5;a.play().catch(()=>{});}catch{}}
   
   
@@ -2012,7 +2018,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  function host(){const b=document.querySelector('dialog[open] .story-battle')||document.querySelector('.story-battle'),fs=document.fullscreenElement||document.webkitFullscreenElement;return b?.closest('dialog[open]')||(b&&fs?.contains(b)?fs:null)||b?.closest('.combat-expanded')||document.body;}
  let L=null;function layer(){const h=host();if(!L){L=document.getElementById('bcLayer')||document.createElement('div');L.id='bcLayer';L.className='bc-layer';L.setAttribute('aria-hidden','true');}if(L.parentNode!==h)h.append(L);return L;}
  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};};
@@ -2187,7 +2193,7 @@ if(!globalThis.__yuroSkip)try{(function(){
 
  
  function moment(name){try{const b=document.querySelector('.story-battle');if(!b)return 600;const p=document.createElement('i');p.style.cssText='position:absolute;animation-delay:var('+name+',.6s)';b.append(p);const v=getComputedStyle(p).animationDelay;p.remove();return parseFloat(v)*(/ms/.test(v)?1:1000)||600;}catch{return 600;}}
- const playedRise=new WeakSet();
+ const playedRise=new globalThis.__SigSet();
  function check(){try{if(typeof storyImpact==='undefined'||!storyImpact||typeof storyAnimating==='undefined'||!storyAnimating)return;
    
    if(storyImpact.borosRise!==undefined&&!playedRise.has(storyImpact)){const card=document.querySelector('.story-battle [data-fighter-id="'+storyImpact.borosRise+'"]');if(card){playedRise.add(storyImpact);if(!(typeof reducedMotion==='function'&&reducedMotion()))meteoric(card,0,moment(storyImpact.borosRiseAt==='hit'?'--hit-moment':'--counter-moment')+250);}}
@@ -2209,7 +2215,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const light=()=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760;}catch{return false;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  function host(){const b=document.querySelector('dialog[open] .story-battle')||document.querySelector('.story-battle'),fs=document.fullscreenElement||document.webkitFullscreenElement;return b?.closest('dialog[open]')||(b&&fs?.contains(b)?fs:null)||b?.closest('.combat-expanded')||document.body;}
  let L=null;function layer(){const h=host();if(!L){L=document.getElementById('axLayer')||document.createElement('div');L.id='axLayer';L.className='ax-layer';L.setAttribute('aria-hidden','true');}if(L.parentNode!==h)h.append(L);return L;}
  const rect=el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};};
@@ -2318,7 +2324,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const light=()=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760;}catch{return false;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  function host(){const b=document.querySelector('dialog[open] .story-battle')||document.querySelector('.story-battle'),fs=document.fullscreenElement||document.webkitFullscreenElement;return b?.closest('dialog[open]')||(b&&fs?.contains(b)?fs:null)||b?.closest('.combat-expanded')||document.body;}
  let L=null;function layer(){const h=host();if(!L){L=document.getElementById('dsLayer')||document.createElement('div');L.id='dsLayer';L.className='ds-layer';L.setAttribute('aria-hidden','true');}if(L.parentNode!==h)h.append(L);return L;}
  const rect=el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};};
@@ -2459,7 +2465,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const light=()=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760;}catch{return false;}};
- const played=new WeakSet(),playedReflect=new WeakSet();
+ const played=new globalThis.__SigSet(),playedReflect=new globalThis.__SigSet();
  function host(){const b=document.querySelector('dialog[open] .story-battle')||document.querySelector('.story-battle'),fs=document.fullscreenElement||document.webkitFullscreenElement;return b?.closest('dialog[open]')||(b&&fs?.contains(b)?fs:null)||b?.closest('.combat-expanded')||document.body;}
  let L=null;function layer(){const h=host();if(!L){L=document.getElementById('fbhLayer')||document.createElement('div');L.id='fbhLayer';L.className='fbh-layer';L.setAttribute('aria-hidden','true');}if(L.parentNode!==h)h.append(L);return L;}
  const rect=el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};};
@@ -2568,7 +2574,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const light=()=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760;}catch{return false;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  function host(){const b=document.querySelector('dialog[open] .story-battle')||document.querySelector('.story-battle'),fs=document.fullscreenElement||document.webkitFullscreenElement;return b?.closest('dialog[open]')||(b&&fs?.contains(b)?fs:null)||b?.closest('.combat-expanded')||document.body;}
  let L=null;function layer(){const h=host();if(!L){L=document.getElementById('szLayer')||document.createElement('div');L.id='szLayer';L.className='sz-layer';L.setAttribute('aria-hidden','true');}if(L.parentNode!==h)h.append(L);return L;}
  const rect=el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};};
@@ -2678,7 +2684,7 @@ if(!globalThis.__yuroSkip)try{(function(){
  function runGaibu(card,delay){runWings(card,'gaibu',[],delay);}
  
  function moment(name){try{const b=document.querySelector('.story-battle');if(!b)return 600;const p=document.createElement('i');p.style.cssText='position:absolute;animation-delay:var('+name+',.6s)';b.append(p);const v=getComputedStyle(p).animationDelay;p.remove();return parseFloat(v)*(/ms/.test(v)?1:1000)||600;}catch{return 600;}}
- const playedIai=new WeakSet();
+ const playedIai=new globalThis.__SigSet();
  const seiichiCardId=id=>{try{const c=(typeof cards!=='undefined'?cards:[]).find(x=>String(x.id)===String(id));return !!c&&typeof isSeiichiName==='function'&&isSeiichiName(c);}catch{return false;}};
  function checkIai(){if(playedIai.has(storyImpact))return;const I=storyImpact,base=!I.action||I.action==='attack';
    const lunge=document.querySelector('.story-battle .story-fighter.attack-lunge');
@@ -2701,7 +2707,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  const muted=()=>typeof state!=='undefined'&&state.sound===false;
   
  function fadeOut(a,ms=900){if(!a||a.paused||a.__fading)return;a.__fading=true;const v0=a.volume,t0=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,v0*(1-p)*(1-p));if(p<1&&!a.paused)requestAnimationFrame(step);else{a.pause();}};requestAnimationFrame(step);}
@@ -2770,7 +2776,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
  const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  const muted=()=>typeof state!=='undefined'&&state.sound===false;
   
  function fadeOut(a,ms=800){if(!a||a.paused||a.__fading)return;a.__fading=true;const v0=a.volume,t0=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,v0*(1-p)*(1-p));if(p<1&&!a.paused)requestAnimationFrame(step);else a.pause();};requestAnimationFrame(step);}
@@ -2840,7 +2846,7 @@ if(!globalThis.__yuroSkip)try{(function(){
 globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
  if(typeof document==='undefined')return;
- const played=new WeakSet();
+ const played=new globalThis.__SigSet();
  const muted=()=>typeof state!=='undefined'&&state.sound===false;
  const low=()=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760;}catch{return false;}};
  function fadeOut(a,ms=800){if(!a||a.paused||a.__fading)return;a.__fading=true;const v0=a.volume,t0=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,v0*(1-p)*(1-p));if(p<1&&!a.paused)requestAnimationFrame(step);else a.pause();};requestAnimationFrame(step);}
@@ -3015,8 +3021,8 @@ globalThis.__yuroSkip=0;
 const HEAVEN_VOICE_SKIP=.3;
 let heavenVoice,heavenVoiced,heavenPunched;
 if(!globalThis.__yuroSkip)try{heavenVoice={file:'https://yurocollection.fr/assets/pucci-made-in-heaven.mp3'};
-heavenVoiced=new WeakSet();
-heavenPunched=new WeakSet();
+heavenVoiced=new globalThis.__SigSet();
+heavenPunched=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"pucci-heaven.js");}
 const HEAVEN_T={stop:1.6,dash:.28,rush:1.0,back:.32};
 function heavenSpeed(){return typeof storySpeed==='number'&&storySpeed>0?storySpeed:1;}
@@ -3088,7 +3094,7 @@ globalThis.__yuroSkip=0;
 const GENJUTSU_T={morph:1.5};
 let genjutsuSounds,genjutsuPlayed;
 if(!globalThis.__yuroSkip)try{genjutsuSounds={voice:{file:'https://yurocollection.fr/assets/itachi-genjutsu-voice.mp3'},illusion:{file:'https://yurocollection.fr/assets/itachi-genjutsu-illusion.mp3'}};
-genjutsuPlayed=new WeakSet();
+genjutsuPlayed=new globalThis.__SigSet();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"itachi-genjutsu.js");}
 function genjutsuSpeed(){return typeof storySpeed==='number'&&storySpeed>0?storySpeed:1;}
 function genjutsuStageHTML(){const hs=1/genjutsuSpeed();
@@ -3141,7 +3147,7 @@ globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(function(){
   const fxN=n=>{try{return matchMedia('(pointer:coarse)').matches||innerWidth<=760?Math.ceil(n*.55):n;}catch{return n;}};
  if(typeof document==='undefined')return;
- const played=new WeakSet();let audio=null;
+ const played=new globalThis.__SigSet();let audio=null;
  function sfx(){try{if(typeof state!=='undefined'&&state.sound===false)return;audio=audio||new Audio('https://yurocollection.fr/assets/majin-vegeta-explosion-v4.mp3');const a=audio.cloneNode();a.volume=.5;a.play().catch(()=>{});}catch{}}
   
   
