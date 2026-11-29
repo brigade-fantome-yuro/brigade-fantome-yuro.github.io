@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=317';
+import * as CFG from './config.js?v=318';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=317';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=317';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=318';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=318';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=317';
-import * as SCAN from './scan.js?v=317';
+import { duelRate } from './ranked.js?v=318';
+import * as SCAN from './scan.js?v=318';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -930,10 +930,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=317'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=318'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=317'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=318'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1099,7 +1099,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=317'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=318'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2121,7 +2121,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=317'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=318'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -2908,6 +2908,10 @@ const AR_ROLES = { tank: 'Tank', stunner: 'Stunner', healer: 'Healer', degats: '
 const AR_RULES = [
   ['nohealer', 'Rôles', 'Interdit : healer.'],
   ['nostunner', 'Rôles', 'Interdit : stunner.'],
+  ['notank', 'Rôles', 'Interdit : tank.'],
+  ['nodegats', 'Rôles', 'Interdit : dégâts.'],
+  ['nopoly', 'Rôles', 'Interdit : polyvalence.'],
+  ['ban2', 'Ban', 'Double ban : 2 bans par joueur.'],
   ['healer1', 'Rôles', '1 healer obligatoire.'],
   ['noS', 'Rang', 'Interdit : les cartes du rang S de la tier list.'],
   ['budget', 'Draft', 'Budget : 10 points maximum (rang S 5, A 4, B 3, C, D et non classées 2).'],
@@ -3089,10 +3093,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function arRoom(m, t, mid) {
   if (!t) { m.innerHTML = '<div class="empty">Tournoi introuvable.</div>'; return; }
   const me = S.user.id, ref = arIsAdmin() || t.referees.includes(me);
-  let M = null, side = null, myPick = [], myBan = null, view = '', duel = null, saveT = null;
+  let M = null, side = null, myPick = [], myBan = [], view = '', duel = null, saveT = null;
   m.innerHTML = `<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><a class="small mute" href="#arene/${t.id}">← ${esc(t.name)}</a><span id="arHud" class="small"></span></div><div id="arBody"></div>`;
   const load = async () => { const { data } = await sb.from('arena_match').select('*').eq('id', mid).single(); return data; };
-  const loadPick = async () => { if (side == null) return; const { data } = await sb.from('arena_pick').select('team,ban').eq('match_id', mid).eq('side', side).maybeSingle(); myPick = (data?.team || []).map(Number); myBan = data?.ban ?? null; };
+  const loadPick = async () => { if (side == null) return; const { data } = await sb.from('arena_pick').select('team,ban,ban2').eq('match_id', mid).eq('side', side).maybeSingle(); myPick = (data?.team || []).map(Number); myBan = [data?.ban, data?.ban2].filter(x => x != null).map(Number); };
   const names = () => [arName(M.p1), arName(M.p2)];
   const hud = () => {
     const h = $('#arHud'); if (!h || !M) return;
@@ -3117,30 +3121,36 @@ async function arRoom(m, t, mid) {
   function drawBan() {
     view = 'ban'; const B = $('#arBody');
     if (side == null) { B.innerHTML = `<div class="card section"><b>Phase de ban</b><p class="small mute">Chaque joueur bannit une carte en secret. Les bans seront révélés au début du choix des équipes.</p><p class="small">${M.ready.map((r, i) => `${esc(names()[i])} : ${r ? '✅ a banni' : '…'}`).join(' · ')}</p></div>`; return; }
-    B.innerHTML = `<div class="card section"><b>Bannis une carte</b> <span class="small mute">(secret, 30 s) : elle sera interdite aux deux joueurs pour cette manche.</span>
-      <p class="small">${M.ready[1 - side] ? '✅ Ton adversaire a banni.' : 'Ton adversaire choisit son ban…'}${myBan != null ? ` · Ton ban : <b>${esc(arCard(myBan)?.n || '?')}</b>` : ''}</p></div>
-      <div class="ar-grid">${arPool().map(c => cardTile(c, t.stars, (myBan === c.id ? 'ban' : '') + (banOk(c) ? '' : ' off'))).join('')}</div>`;
-    B.querySelectorAll('.ar-c').forEach(b => b.onclick = async () => { const id = +b.dataset.c; try { await arRpc('arena_set_ban', { mid, card: id }); myBan = id; drawBan(); } catch (e) { /* toast déjà affiché */ } });
+    // Bans à l'aveugle (façon Brawl Stars classé) : secrets, révélés tous ensemble au choix des équipes. Règle « double ban » : 2 bans, définitifs.
+    const nb = arActive(t, M.round || 0).some(x => x.id === 'ban2') ? 2 : 1, full = nb > 1 && myBan.length >= nb;
+    B.innerHTML = `<div class="card section"><b>${nb > 1 ? 'Bannis 2 cartes' : 'Bannis une carte'}</b> <span class="small mute">(à l’aveugle, 30 s) : ${nb > 1 ? 'elles seront interdites' : 'elle sera interdite'} aux deux joueurs pour cette manche. Les bans sont révélés tous ensemble au choix des équipes.</span>
+      <p class="small">${M.ready[1 - side] ? '✅ Ton adversaire a banni.' : 'Ton adversaire choisit son ban…'}${myBan.length ? ` · ${myBan.length > 1 ? 'Tes bans' : 'Ton ban'} : <b>${myBan.map(id => esc(arCard(id)?.n || '?')).join(', ')}</b>${nb > 1 ? ` (${myBan.length}/2)` : ''}` : ''}</p></div>
+      <div class="ar-grid">${arPool().map(c => cardTile(c, t.stars, (myBan.includes(c.id) ? 'ban' : '') + (banOk(c) && !full && !(nb > 1 && myBan.includes(c.id)) ? '' : ' off'))).join('')}</div>`;
+    B.querySelectorAll('.ar-c').forEach(b => b.onclick = async () => { const id = +b.dataset.c; try { await arRpc('arena_set_ban', { mid, card: id }); myBan = nb > 1 ? [...myBan, id] : [id]; drawBan(); } catch (e) { /* toast déjà affiché */ } });
   }
 
   function drawPick() {
     view = 'pick'; const B = $('#arBody'), banned = (M.banned || []).map(Number);
     const bnTxt = banned.length ? `Bannies : <b>${banned.map(id => esc(arCard(id)?.n || id)).join(', ')}</b>` : 'Aucune carte bannie.';
+    // Révélation des bans (une seule fois par manche) : cartes grisées avec le tampon « BANNI ».
+    const revKey = mid + ':' + (M.game || 1), fresh = S.arRevSeen !== revKey; S.arRevSeen = revKey;
+    const revHTML = `<div class="mjd-bans ${fresh ? 'fresh' : ''}"><b class="small">Bans révélés</b><div class="mjd-banrow">${banned.length ? banned.map((id, k) => { const c = arCard(id); return c ? `<figure style="--k:${k}"><img src="${esc(lrImg(c))}" alt=""><i>BANNI</i><figcaption>${esc(c.n)}</figcaption></figure>` : ''; }).join('') : '<span class="small mute">Aucun ban.</span>'}</div></div>`;
     if (side == null) {
-      B.innerHTML = `<div class="card section"><b>Choix des équipes</b><p class="small">${bnTxt}</p><p class="small">${M.ready.map((r, i) => `${esc(names()[i])} : ${r ? '✅ prêt' : '…'}`).join(' · ')}</p><div id="arRef"></div></div>`;
+      B.innerHTML = `<div class="card section"><b>Choix des équipes</b>${revHTML}<p class="small">${M.ready.map((r, i) => `${esc(names()[i])} : ${r ? '✅ prêt' : '…'}`).join(' · ')}</p><div id="arRef"></div></div>`;
       if (ref) arRefPanel(); return;
     }
     const R = arActive(t, M.round), has = id => R.some(x => x.id === id), imp = R.find(x => x.id === 'imposed')?.card;
     const cards = myPick.map(arCard).filter(Boolean), cats = new Set(cards.map(c => c.c).filter(Boolean)), full = myPick.length >= 3;
     const used = cards.reduce((a, c) => a + arPts(c), 0), anime = cards[0]?.a;
     const rule = c => (banned.includes(c.id) && 'Bannie') || ((!banOk(c) || (t.rules?.bancat || []).includes(c.c)) && 'Interdite')
-      || (has('nohealer') && c.c === 'healer' && 'Interdite') || (has('nostunner') && c.c === 'stunner' && 'Interdite') || (has('noS') && S.arTier?.[c.id] === 'S' && 'Rang S')
+      || (has('nohealer') && c.c === 'healer' && 'Interdite') || (has('nostunner') && c.c === 'stunner' && 'Interdite')
+      || (has('notank') && c.c === 'tank' && 'Interdite') || (has('nodegats') && c.c === 'degats' && 'Interdite') || (has('nopoly') && c.c === 'polyvalence' && 'Interdite') || (has('noS') && S.arTier?.[c.id] === 'S' && 'Rang S')
       || (has('villains') && !arVil(c) && 'Pas méchant') || '';
     const cls = c => { if (myPick.includes(c.id)) return 'on'; const bad = rule(c) || (c.c && cats.has(c.c)) || full || (has('univers') && anime && c.a !== anime) || (has('budget') && used + arPts(c) > 10)
       || (imp && !myPick.includes(imp) && myPick.length === 2 && c.id !== imp) || (has('healer1') && myPick.length === 2 && !cards.some(x => x.c === 'healer') && c.c !== 'healer'); return bad ? 'off' : ''; };
     const why = c => { const r = rule(c); return r ? `<i class="ar-tag">${r}</i>` : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : ''; };
     const rTxt = R.length ? `<p class="small">Règles : <b>${R.map(arRuleTxt).map(esc).join(' · ')}</b>${has('budget') ? ` · Points : <b>${used}/10</b>` : ''}</p>` : '';
-    B.innerHTML = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Ton équipe</b><span class="small">${bnTxt}</span></div>
+    B.innerHTML = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Ton équipe</b><span class="small">${bnTxt}</span></div>${revHTML}
       <div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(myPick[i]); return c ? cardTile(c, t.stars, 'on', '') : '<div class="ar-c empty">Carte ' + (i + 1) + '</div>'; }).join('')}</div>
       <div class="row section"><button class="btn primary" id="arRdy" ${myPick.length === 3 ? '' : 'disabled'}>${M.ready[side] ? '✅ Prêt (annuler)' : 'Je suis prêt'}</button><span class="small">${M.ready[1 - side] ? '✅ Ton adversaire est prêt.' : 'Ton adversaire prépare son équipe…'}</span></div>
       ${rTxt}${t.rules?.budget ? `<p class="small mute">Règle libre : ${esc(t.rules.budget)} (vérifiée par l’arbitre)</p>` : ''}${M.note ? `<p class="small warn">${esc(M.note)}</p>` : ''}</div>

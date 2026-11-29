@@ -124,14 +124,7 @@ function ensureCss() {
   .mjd-tm{font-variant-numeric:tabular-nums;font-weight:700}.mjd-tm.hot{color:var(--blood2)}
   .mjd-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
   .mjd-flt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mjd-flt input{flex:1;min-width:180px}
-  .mjd-bans{margin:10px 0}.mjd-banrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
-  .mjd-banrow figure{position:relative;margin:0;width:92px;text-align:center}.mjd-banrow img{width:92px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;filter:grayscale(1) brightness(.55);border:2px solid #c0392b}
-  .mjd-banrow i{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) rotate(-14deg);background:#c0392b;color:#fff;font:900 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.12em;padding:4px 8px;border-radius:4px;font-style:normal;box-shadow:0 2px 10px rgba(0,0,0,.6)}
-  .mjd-banrow figcaption{font-size:12px;font-weight:700;margin-top:4px;line-height:1.2}.mjd-banrow small{display:block;font-weight:400;opacity:.7}
-  .mjd-bans.fresh figure{animation:mjdBan .5s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--k) * .35s)}
-  .mjd-bans.fresh i{animation:mjdStamp .35s ease-out both;animation-delay:calc(var(--k) * .35s + .3s)}
-  @keyframes mjdBan{from{opacity:0;transform:translateY(-14px) scale(.85)}to{opacity:1;transform:none}}
-  @keyframes mjdStamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2)}to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}`;
+`;
   document.head.appendChild(s);
 }
 
