@@ -1,5 +1,5 @@
 // Mini-jeu « Pack Battle » (Brigade Fantôme) — VERSION DE TEST, non reliée au menu (lien direct #jeux/pack).
-// Chacun ouvre 500 boosters Éclipse (5 cartes, taux du jeu) en 5 minutes, par 10, toutes les cartes à 5★.
+// Chacun ouvre 500 ou 1 000 boosters Éclipse (500 000 / 1 000 000 KI au choix du créateur, ≈ 5 / 10 min), par 10, toutes les cartes à 5★.
 // Puis équipe de 3 parmi ses tirages (1 carte par rôle, les cartes sans rôle sont neutres) et combat dans le moteur du simulateur.
 // À 2 : écran partagé (l'ouverture de l'adversaire en direct). À 3 et plus : multiplex (la partie haute bascule sur le dernier
 // gros tirage, bandeau de classement). Les tirages ne débloquent rien dans la collection du site.
@@ -9,7 +9,11 @@
 import { evoCine, evoMs } from './evo-cine.js?v=3';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
-const PACKS = 500, PER = 5, BATCH = 10;
+const PER = 5, BATCH = 10;
+// Budget choisi par le créateur du salon (Nicolas 29/11) : 500 000 KI = 500 boosters (≈ 5 min) ou 1 000 000 KI = 1 000 boosters (≈ 10 min).
+const BUDGETS = { 500: '500 000 KI', 1000: '1 000 000 KI' };
+const NP = G => (G && BUDGETS[G.packs] ? G.packs : 500);
+const MIN = n => Math.round(n / 100);   // minutes d'ouverture affichées
 const RN = { E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret', T: 'Transcendant' };
 const RLAB = { E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'LR', T: 'Transcendant' };
 const RANK = { E: 0, L: 1, M: 2, S: 3, T: 4 };
@@ -50,7 +54,7 @@ function rng(seed) { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; le
 const PULLS = new Map();
 function pulls(G, uid) {
   const key = G.code + ':' + G.game + ':' + uid; let P = PULLS.get(key); if (P) return P;
-  const R = rng(hashStr(key)), ids = new Array(PACKS * PER), cum = [], ev = {};
+  const R = rng(hashStr(key)), ids = new Array(NP(G) * PER), cum = [], ev = {};
   const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 };
   for (let i = 0; i < ids.length; i++) {
     let x = R() * DB.tot, r = 'E'; for (const [k, w] of DB.RW) { if (x < w) { r = k; break; } x -= w; }
@@ -61,16 +65,16 @@ function pulls(G, uid) {
   }
   P = { ids, cum, ev }; PULLS.set(key, P); return P;
 }
-const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, PACKS) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
+const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, NP(G)) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
 const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k][0]), chain: P.ev[a + k].map(card) } : card(id)); };   // ouverture qui finit au booster n
 const isBig = c => c && (RANK[c.r] >= 3 || c.from);   // LR, Transcendant ou évolution : multiplex + sonnerie
 const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
-const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? PACKS); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
+const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? NP(G)); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
 const score = c => (c.T || 0) * 1e6 + (c.S || 0) * 1e4 + (c.M || 0) * 100 + (c.L || 0) / 100;
 const unit = c => ({ name: c.n, rarity: RN[c.r], image: c.img, hp: c.hp, atk: c.atk });
 function teamErr(G, uid, ids) {
   if (!Array.isArray(ids) || ids.length !== 3 || new Set(ids).size !== 3) return 'Il faut 3 cartes différentes.';
-  const own = new Set(pulls(G, uid).ids.slice(0, (G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? PACKS)) * PER)), cs = ids.map(card);
+  const own = new Set(pulls(G, uid).ids.slice(0, (G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? NP(G))) * PER)), cs = ids.map(card);
   if (cs.some(c => !c || !own.has(c.id))) return 'Carte non tirée.';
   const roles = cs.map(c => c.c).filter(Boolean); if (new Set(roles).size !== roles.length) return 'Une seule carte par rôle.';
   return '';
@@ -162,20 +166,21 @@ function ensureCss() {
 function hub(m) {
   const admin = Z.ctx.S.profile?.role === 'admin';
   m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p><span class="pk-test">Version de test : page non publiée</span>
-  <section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Pack Battle</h1><p class="mute">500 boosters Éclipse chacun en 5 minutes, toutes les cartes à 5★. Ton équipe de 3 sort de tes tirages, puis combat en 3 contre 3.</p></section>
+  <section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Pack Battle</h1><p class="mute">500 000 KI (500 boosters Éclipse, 5 minutes) ou 1 000 000 KI (1 000 boosters, 10 minutes), toutes les cartes à 5★. Ton équipe de 3 sort de tes tirages, puis combat en 3 contre 3.</p></section>
   <div class="card section"><h2>Créer un salon</h2><div class="pk-opts">
+    <div><label>KI d’ouverture</label><select id="pB"><option value="500">500 000 KI (5 minutes)</option><option value="1000">1 000 000 KI (10 minutes)</option></select></div>
     <div><label>Format</label><select id="pF"><option value="duel:2">Duel 1 contre 1 (écran partagé)</option><option value="equipes:4">Équipes 2 contre 2</option><option value="equipes:6">Équipes 3 contre 3</option><option value="royale:3">Royale à 3 (poule)</option><option value="royale:4">Royale à 4</option><option value="royale:6">Royale à 6</option><option value="royale:8">Royale à 8</option></select></div></div>
     <button class="btn primary section" id="pNew">Créer le salon</button></div>
   <div class="card section"><h2>Rejoindre</h2><div class="row"><input id="pCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="pJoin">Rejoindre</button></div><p class="red small" id="pErr"></p></div>
   <div class="card section"><h2>Règles du jeu</h2><ul class="small">
-    <li>Chaque joueur ouvre <b>500 boosters Éclipse</b> (5 cartes chacun, taux du jeu : Épique 91 %, Légendaire 8 %, Mythique 0,8 %, LR 0,07 %), par 10, en <b>environ 5 minutes</b>. L'ouverture est automatique et synchronisée : tout le monde ouvre au même rythme. Quand un joueur sort une LR, tout le monde bascule sur sa cinématique (avec une sonnerie) et l'ouverture reprend ensuite pour tous.</li>
+    <li>Le créateur du salon choisit le KI d’ouverture : <b>500 000 KI</b> (500 boosters, environ 5 minutes) ou <b>1 000 000 KI</b> (1 000 boosters, environ 10 minutes). Chaque joueur ouvre ses boosters Éclipse (5 cartes chacun, taux du jeu : Épique 91 %, Légendaire 8 %, Mythique 0,8 %, LR 0,07 %), par 10. L'ouverture est automatique et synchronisée : tout le monde ouvre au même rythme. Quand un joueur sort une LR, tout le monde bascule sur sa cinématique (avec une sonnerie) et l'ouverture reprend ensuite pour tous.</li>
     <li>Toutes les cartes sont à <b>5★</b>. Rien n'est ajouté à ta collection : les cartes ne servent que pour la partie.</li>
     <li>Équipe de <b>3 cartes</b> parmi tes tirages, en ${TIME.pick} s : 1 carte par rôle, les cartes sans rôle sont neutres (autant que tu veux).</li>
     <li>Combat en 3 contre 3 dans le moteur du simulateur, ${TIME.move} s par coup. À 2 : écran partagé, tu vois l'ouverture de l'adversaire en direct. À 3 et plus : multiplex sur les plus gros tirages.</li>
     <li>Équipes : duels 1 contre 1, l'équipe qui a le plus de victoires gagne. Royale : poule ou tableau, comme le Mercato royale.</li></ul></div>`;
   m.querySelector('#pNew').onclick = () => {
     const [mode, size] = m.querySelector('#pF').value.split(':'), code = mkCode(5);
-    try { sessionStorage.setItem('mjp-new-' + code, JSON.stringify({ mode, size: +size })); } catch (e) { /* rien */ }
+    try { sessionStorage.setItem('mjp-new-' + code, JSON.stringify({ mode, size: +size, packs: +m.querySelector('#pB').value })); } catch (e) { /* rien */ }
     location.hash = '#jeux/pack/' + code;
   };
   const join = () => { const c = m.querySelector('#pCode').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) { m.querySelector('#pErr').textContent = 'Le code fait 5 lettres.'; return; } location.hash = '#jeux/pack/' + c; };
@@ -221,7 +226,7 @@ function channel(code) {
   };
 }
 function newGame(code, f) {
-  return { v: 1, code, host: Z.me, seq: 0, fmt: { mode: f.mode, size: FORMATS[f.mode]?.includes(f.size) ? f.size : FORMATS[f.mode][0] },
+  return { v: 1, code, host: Z.me, seq: 0, fmt: { mode: f.mode, size: FORMATS[f.mode]?.includes(f.size) ? f.size : FORMATS[f.mode][0] }, packs: BUDGETS[f.packs] ? f.packs : 500,
     members: [], stage: 'lobby', game: 0, opened: {}, picks: {}, ready: {}, teams: {}, matches: [], round: 0, dl: 0, log: [], result: null };
 }
 function pub(G) { const P = { ...G }; delete P.picks; if (G.stage !== 'fights' && G.stage !== 'over') P.teams = {}; return P; }
@@ -246,12 +251,12 @@ function hAct(uid, t, p) {
     case 'start': {
       if (uid !== G.host || G.stage !== 'lobby' || G.members.length !== G.fmt.size) return;
       G.game = Date.now(); G.opened = {}; G.picks = {}; G.ready = {}; G.teams = {}; G.matches = []; G.round = 0; G.result = null;
-      G.stage = 'open'; Z.sch = null; G.dl = schedule(G).end + 1500; log(G, 'Ouverture des boosters : environ 5 minutes, au même rythme pour tous !'); return commit();
+      G.stage = 'open'; Z.sch = null; G.dl = schedule(G).end + 1500; log(G, `Ouverture des boosters : ${BUDGETS[NP(G)]}, environ ${MIN(NP(G))} minutes, au même rythme pour tous !`); return commit();
     }
     case 'open': {
-      if (G.stage !== 'open' || mi < 0) return; const n = Math.min(PACKS, Math.max(G.opened[uid] || 0, Math.floor(+p.n || 0)));
+      if (G.stage !== 'open' || mi < 0) return; const n = Math.min(NP(G), Math.max(G.opened[uid] || 0, Math.floor(+p.n || 0)));
       if (n === (G.opened[uid] || 0)) return; G.opened[uid] = n;
-      if (G.members.every(x => (G.opened[x.uid] || 0) >= PACKS)) return toPick(G);
+      if (G.members.every(x => (G.opened[x.uid] || 0) >= NP(G))) return toPick(G);
       clearTimeout(Z.cT); Z.cT = setTimeout(commit, 120); return;   // regroupe les ouvertures très rapprochées
     }
     case 'pick': {
@@ -271,9 +276,9 @@ function hAct(uid, t, p) {
   }
 }
 function toPick(G) {
-  G.members.forEach(x => { G.opened[x.uid] = PACKS; });
+  G.members.forEach(x => { G.opened[x.uid] = NP(G); });
   G.stage = 'pick'; G.dl = Date.now() + (TIME.pick + 3) * 1000;
-  log(G, 'Fin de l’ouverture : ' + G.members.map(x => { const c = counts(G, x.uid, PACKS); return `${x.name} ${c.S + c.T} LR, ${c.M} Myth.`; }).join(' · ')); commit();
+  log(G, 'Fin de l’ouverture : ' + G.members.map(x => { const c = counts(G, x.uid, NP(G)); return `${x.name} ${c.S + c.T} LR, ${c.M} Myth.`; }).join(' · ')); commit();
 }
 function toFights(G) {
   G.members.forEach(x => { const t = G.picks[x.uid]; G.teams[x.uid] = t && G.ready[x.uid] && !teamErr(G, x.uid, t) ? t : autoTeam(G, x.uid, t || []); if (!G.ready[x.uid]) log(G, `${x.name} n’était pas prêt : équipe complétée avec ses meilleures cartes.`); });
@@ -350,7 +355,7 @@ const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.
 function lobbyHTML(G) {
   const full = G.members.length === G.fmt.size, inRoom = meIdx(G) >= 0, admin = Z.ctx.S.profile?.role === 'admin';
   const list = G.fmt.mode === 'equipes' ? [0, 1].map(t => `<div style="margin-top:10px"><b>${TEAM_NAMES[t]}</b><div class="pk-mem">${G.members.map((x, i) => x.team === t ? memChip(G, x, i) : '').join('') || '<span class="small mute">vide</span>'}</div></div>`).join('') : `<div class="pk-mem">${G.members.map((x, i) => memChip(G, x, i)).join('')}</div>`;
-  return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2>${list}
+  return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2><p class="small mute" style="margin:4px 0 0">💰 ${BUDGETS[NP(G)]} d’ouverture (${MIN(NP(G))} minutes) · ${esc(fmtTxt(G.fmt))}</p>${list}
     ${!inRoom ? '<p class="small red">Le salon est complet.</p>' : ''}
     ${inRoom && !full ? invHTML(G) : ''}
     ${Z.host ? `<div class="row section"><button class="btn primary" id="pStart" ${full ? '' : 'disabled'}>Lancer la partie</button>${!full && admin ? '<button class="btn" id="pBot">🤖 Joueur IA (test)</button>' : ''}<span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
@@ -415,7 +420,7 @@ const SLOT = 5400, LEAD = 3000;
 function schedule(G) {
   if (Z.sch && Z.sch.game === G.game) return Z.sch;
   const t0 = G.game + LEAD, starts = [], bigs = []; let t = t0;
-  for (let k = 0; k < PACKS / BATCH; k++) {
+  for (let k = 0; k < NP(G) / BATCH; k++) {
     starts.push(t);
     const B = G.members.map(x => ({ x, c: best(batchCards(G, x.uid, (k + 1) * BATCH))[0] })).filter(e => isBig(e.c)).sort((a, b) => RANK[b.c.r] - RANK[a.c.r]);
     bigs.push(B); t += SLOT + B.reduce((s, e) => s + hitMs(e.c) + 400, 0);
@@ -424,10 +429,10 @@ function schedule(G) {
 }
 // Nombre d'ouvertures déjà lancées (0 à 50) à l'instant présent.
 const slotNow = G => { const S = schedule(G); let k = 0; while (k < S.starts.length && Date.now() >= S.starts[k]) k++; return k; };
-const openedNow = G => G.stage === 'open' ? slotNow(G) * BATCH : PACKS;
+const openedNow = G => G.stage === 'open' ? slotNow(G) * BATCH : NP(G);
 function paintMe(G, animate) {
-  const n = Math.min(PACKS, (Z.slot || 0) * BATCH), el = $('#pMeGrid'); if (!el) return;
-  $('#pMeN').textContent = `${n / BATCH} / ${PACKS / BATCH} ouvertures`; $('#pMeBar').style.width = (n / PACKS * 100) + '%';
+  const n = Math.min(NP(G), (Z.slot || 0) * BATCH), el = $('#pMeGrid'); if (!el) return;
+  $('#pMeN').textContent = `${n / BATCH} / ${NP(G) / BATCH} ouvertures`; $('#pMeBar').style.width = (n / NP(G) * 100) + '%';
   $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
   const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10).reverse() : [];   // la plus rare se retourne en dernier
   el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
@@ -456,10 +461,10 @@ function openTick() {
 }
 // Les autres : écran partagé (duel) ou multiplex (3 joueurs et plus).
 function updateOthers(G, animate) {
-  const others = G.members.filter(x => x.uid !== Z.me), n = Math.min(PACKS, (Z.slot || 0) * BATCH);
+  const others = G.members.filter(x => x.uid !== Z.me), n = Math.min(NP(G), (Z.slot || 0) * BATCH);
   if (G.members.length === 2) {
     const x = others[0]; if (!x || !$('#pOpp')) return;
-    $('#pOppN').textContent = `${n / BATCH} / ${PACKS / BATCH}`; $('#pOppBar').style.width = (n / PACKS * 100) + '%';
+    $('#pOppN').textContent = `${n / BATCH} / ${NP(G) / BATCH}`; $('#pOppBar').style.width = (n / NP(G) * 100) + '%';
     $('#pOppCnt').innerHTML = cntHTML(counts(G, x.uid, n));
     const top = n ? best(batchCards(G, x.uid, n)).slice(0, 5).reverse() : [];
     $('#pOppGrid').innerHTML = Array.from({ length: 5 }, (_, k) => tile(top[k], !animate, k)).join('');
@@ -472,7 +477,7 @@ function updateOthers(G, animate) {
   const rows = G.members.map(x => ({ x, c: counts(G, x.uid, n) })).sort((a, b) => score(b.c) - score(a.c));
   const lit = new Set();
   if (animate && n) for (const x of others) { const b = best(batchCards(G, x.uid, n))[0]; if (b && RANK[b.r] === 2 && !b.from) { lit.add(x.uid); Z.mx.push({ x, c: b, at: Date.now() }); } }
-  T.innerHTML = rows.map((r, i) => `<div class="${lit.has(r.x.uid) ? 'lit' : ''}"><b>${i + 1}</b><span>${esc(r.x.name)}${r.x.uid === Z.me ? ' (toi)' : ''} <span class="small mute">${n / BATCH}/${PACKS / BATCH}</span></span>${cntHTML(r.c)}</div>`).join('');
+  T.innerHTML = rows.map((r, i) => `<div class="${lit.has(r.x.uid) ? 'lit' : ''}"><b>${i + 1}</b><span>${esc(r.x.name)}${r.x.uid === Z.me ? ' (toi)' : ''} <span class="small mute">${n / BATCH}/${NP(G) / BATCH}</span></span>${cntHTML(r.c)}</div>`).join('');
   if (lit.size) setTimeout(() => { if (Z && !Z.mxBusy) nextMx(); }, REVEAL);
 }
 function nextMx() {
@@ -485,7 +490,7 @@ function nextMx() {
 /* ---------- choix de l'équipe ---------- */
 function pickHTML(G) {
   const me = meIdx(G), rd = !!G.ready[Z.me];
-  const who = G.members.map(x => { const c = counts(G, x.uid, PACKS); return `${esc(x.name)} (${c.S + c.T} LR, ${c.M} Myth) ${G.ready[x.uid] ? '✅' : '…'}`; }).join(' · ');
+  const who = G.members.map(x => { const c = counts(G, x.uid, NP(G)); return `${esc(x.name)} (${c.S + c.T} LR, ${c.M} Myth) ${G.ready[x.uid] ? '✅' : '…'}`; }).join(' · ');
   const head = `<div class="card section" id="pPhase"><p><b>Choix de l’équipe</b> · <span class="pk-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
   if (me < 0) return head + '</div>';
   const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
@@ -509,7 +514,7 @@ function fightsHTML(G) {
 function overHTML(G) {
   const r = G.result || {}, me = meIdx(G);
   const title = r.team != null ? `${TEAM_NAMES[r.team]} gagne ${r.score[r.team]}-${r.score[1 - r.team]}${r.why === 'hp' ? ' aux PV restants' : ''}` : `${nm(G, r.champ)} gagne${r.champ === me ? ' : bravo !' : ''}`;
-  const pulls_ = G.members.map(x => { const c = counts(G, x.uid, PACKS); return `<div class="pk-row"><span><b>${esc(x.name)}</b></span>${cntHTML(c)}</div>`; }).join('');
+  const pulls_ = G.members.map(x => { const c = counts(G, x.uid, NP(G)); return `<div class="pk-row"><span><b>${esc(x.name)}</b></span>${cntHTML(c)}</div>`; }).join('');
   return `<div class="card section"><h2>🏆 ${title}</h2>${G.matches.map(m => `<div class="pk-row"><span class="small">${esc(m.label)} : <b>${nm(G, m.a)}</b> contre <b>${nm(G, m.b)}</b></span><span class="chip">${m.w != null ? nm(G, m.w) + ' gagne' : '—'}</span></div>`).join('')}
     <h3 class="section">Tirages</h3>${pulls_}
     ${Z.host ? '<div class="row section"><button class="btn primary" id="pAgain">Rejouer dans le même salon</button><a class="btn ghost" href="#jeux/pack">Quitter le salon</a></div>' : '<p class="small mute">L’hôte peut relancer une partie dans le même salon.</p><div class="row section"><a class="btn ghost" href="#jeux/pack">Quitter le salon</a></div>'}</div>`;
@@ -520,7 +525,7 @@ function wire(G) {
   const iq = R.querySelector('#pInvQ'); if (iq) { if (Z.invFocus) { iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } iq.onfocus = () => { Z.invFocus = true; }; iq.onblur = () => { Z.invFocus = false; }; iq.oninput = () => { Z.invQ = iq.value; clearTimeout(Z.iqT); Z.iqT = setTimeout(render, 160); }; }
   R.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const S = Z.ctx.S, to = b.dataset.inv;
     if (!S.presCh) { Z.ctx.toast?.('Invitation impossible : connexion au site en cours.'); return; }
-    S.presCh.send({ type: 'broadcast', event: 'colinv', payload: { to, code: G.code, game: 'pack', from: S.profile?.discord || 'Un membre', fmt: 'Pack Battle · ' + fmtTxt(G.fmt), at: Date.now() } });
+    S.presCh.send({ type: 'broadcast', event: 'colinv', payload: { to, code: G.code, game: 'pack', from: S.profile?.discord || 'Un membre', fmt: 'Pack Battle · ' + fmtTxt(G.fmt) + ' · ' + BUDGETS[NP(G)], at: Date.now() } });
     (Z.invSent || (Z.invSent = new Set())).add(to); Z.ctx.toast?.('Invitation envoyée à ' + ((S.members || []).find(x => x.id === to)?.discord || 'ce membre')); render(); });
   on('#pStart', () => act('start')); on('#pBot', () => act('bot')); on('#pAgain', () => act('again'));
   R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
