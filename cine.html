@@ -59,7 +59,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // Cartes à 5★ comme dans le Pack Battle : nom, image, anime, numéro, PV (stats du jeu à 5★)
 const CARDS = [['Shanks', 'b80999bca5bca21d', 'One Piece', '#3161', 1501], ['Boros', 'e9af94f1d239156b', 'One-Punch Man', '#1485', 1544], ['Makima', 'f4f46d5a3e2fc448', 'Chainsaw Man', '#1808', 1532], ['Itachi Uchiha', '8dbd5986fe24e63c', 'Naruto', '#2833', 1555]];
-const ART = h => 'art/' + h + '.webp';   // copie locale (accord du dev), sinon le serveur du jeu
+const ART = h => 'https://yurocollection.fr/card-art/' + h + '.webp';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Face de carte identique au jeu (cadre, badge LR 秘, numéro, PV, nom, anime, étoiles)
 function gameFaceHTML(c, src) {
