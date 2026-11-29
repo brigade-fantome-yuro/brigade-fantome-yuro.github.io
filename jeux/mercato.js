@@ -366,7 +366,7 @@ function cleanup() {
 
 function hub(m) {
   m.innerHTML = `<section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Mini-jeux de la Brigade</h1><p class="mute">Des jeux entre membres, avec les cartes YURO et le moteur de combat du simulateur.</p></section>
-  <div class="grid mx-games"><a class="card mx-game" href="#jeux/mercato"><div class="mx-game-ico">${SEAL}</div><div><h2>Mercato YURO</h2><p class="mute small">Enchères en ligne contre un ami : 1 000 000 KI pour recruter 6 cartes, puis deux combats en 3 contre 3. Mort subite à 1-1.</p><span class="btn primary" style="margin-top:8px">Jouer</span></div></a></div>`;
+  <div class="grid mx-games"><a class="card mx-game" href="#jeux/mercato"><div class="mx-game-ico">${SEAL}</div><div><h2>Mercato YURO</h2><p class="mute small">Enchères en ligne contre un ami : 1 000 000 KI pour recruter 6 cartes, puis deux combats en 3 contre 3. Mort subite à 1-1.</p><span class="btn primary" style="margin-top:8px">Jouer</span></div></a><a class="card mx-game" href="#jeux/colisee"><div class="mx-game-ico" style="font-size:34px;display:grid;place-items:center">⚔️</div><div><h2>Colisée</h2><p class="mute small">Duel, équipes ou royale : une règle du tournoi tirée au hasard, bans à l’aveugle, choix des équipes en secret, puis combat en 3 contre 3.</p><span class="btn primary" style="margin-top:8px">Jouer</span></div></a></div>`;
 }
 
 const RULES = `<ul class="mx-rules">

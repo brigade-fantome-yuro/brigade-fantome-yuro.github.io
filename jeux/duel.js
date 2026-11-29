@@ -1,4 +1,4 @@
-// Mini-jeu « Duel » (Brigade Fantôme) — VERSION DE TEST, non reliée au menu (lien direct #jeux/duel).
+// Mini-jeu « Colisée » (Brigade Fantôme), #jeux/colisee (les anciens liens #jeux/duel redirigent ici).
 // Salon à 2 ou plusieurs joueurs : avec ou sans règle. Avec règle : une règle du tournoi tirée au hasard au lancement.
 // Puis 1 ban par joueur (secret), choix des équipes (cartes grisées par la règle et les bans), « Prêt »,
 // écran scindé (pseudos + révélation des cartes) et combat dans le moteur du simulateur.
@@ -101,6 +101,7 @@ async function loadMeta() {
 
 /* ===================== Page ===================== */
 export async function page(m, arg, ctx) {
+  if (/^duel(\/|$)/.test(arg || '')) { location.replace('#jeux/colisee' + String(arg).slice(4)); return; }
   cleanup();
   const parts = String(arg || '').split('/').filter(Boolean), code = (parts[1] || '').toUpperCase();
   Z = { ctx, root: m, timers: [], me: ctx.S.user.id, name: ctx.S.profile?.discord || 'Membre', moves: {}, done: {} };
@@ -129,8 +130,7 @@ function ensureCss() {
 }
 
 function hub(m) {
-  m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p><span class="mjd-test">Version de test : page non publiée</span><h1>Duel</h1>
-  <p class="mute">Ban, choix des équipes et combat en 3 contre 3 dans le moteur du simulateur. Avec règle : une règle du tournoi est tirée au hasard au lancement.</p>
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p><section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Colisée</h1><p class="mute">Ban, choix des équipes et combat en 3 contre 3 dans le moteur du simulateur. Avec règle : une règle du tournoi est tirée au hasard au lancement.</p></section>
   <div class="card section"><h2>Créer un salon</h2><div class="mjd-opts">
     <div><label>Format</label><select id="dF"><option value="duel:2">Duel 1 contre 1</option><option value="equipes:4">Équipes 2 contre 2</option><option value="equipes:6">Équipes 3 contre 3</option><option value="royale:3">Royale à 3 (poule)</option><option value="royale:4">Royale à 4 (demies, finale)</option><option value="royale:6">Royale à 6 (2 poules, finale)</option><option value="royale:8">Royale à 8 (quarts, demies, finale)</option></select></div>
     <div><label>Règle</label><select id="dR"><option value="1">Avec règle (tirée au hasard)</option><option value="0">Sans règle</option></select></div>
@@ -146,16 +146,16 @@ function hub(m) {
   m.querySelector('#dNew').onclick = () => {
     const [mode, size] = m.querySelector('#dF').value.split(':'), code = mkCode(5);
     try { sessionStorage.setItem('mjd-new-' + code, JSON.stringify({ mode, size: +size, rules: m.querySelector('#dR').value === '1', stars: +m.querySelector('#dS').value })); } catch (e) { /* rien */ }
-    location.hash = '#jeux/duel/' + code;
+    location.hash = '#jeux/colisee/' + code;
   };
-  const join = () => { const c = m.querySelector('#dCode').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) { m.querySelector('#dErr').textContent = 'Le code fait 5 lettres.'; return; } location.hash = '#jeux/duel/' + c; };
+  const join = () => { const c = m.querySelector('#dCode').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) { m.querySelector('#dErr').textContent = 'Le code fait 5 lettres.'; return; } location.hash = '#jeux/colisee/' + c; };
   m.querySelector('#dJoin').onclick = join; m.querySelector('#dCode').onkeydown = e => { if (e.key === 'Enter') join(); };
 }
 
 /* ===================== Salon ===================== */
 async function room(m, code) {
   Z.code = code;
-  m.innerHTML = `<p><a class="btn ghost" href="#jeux/duel" style="min-height:36px">← Duel</a></p><span class="mjd-test">Version de test : page non publiée</span><div id="dBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux/colisee" style="min-height:36px">← Colisée</a></p><div id="dBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
   await loadMeta();
   let fresh = null, saved = null;
   try { fresh = JSON.parse(sessionStorage.getItem('mjd-new-' + code) || 'null'); saved = JSON.parse(localStorage.getItem('mjd-' + code) || 'null'); } catch (e) { /* rien */ }
@@ -175,7 +175,7 @@ async function room(m, code) {
   if (Z.host) { if (!Z.G.members.some(x => x.uid === Z.me)) hAct(Z.me, 'hello', { uid: Z.me, name: Z.name }); else commit(); }
   else { net.send('hello', { uid: Z.me, name: Z.name }); Z.timers.push(setInterval(() => { if (!Z.G || Date.now() - (Z.lastState || 0) > 8000) net.send('hello', { uid: Z.me, name: Z.name }); }, 4000)); }
   Z.timers.push(setInterval(tick, 1000));
-  Z.onHash = () => { if (!location.hash.startsWith('#jeux/duel/' + code)) cleanup(); }; window.addEventListener('hashchange', Z.onHash);
+  Z.onHash = () => { if (!location.hash.startsWith('#jeux/colisee/' + code)) cleanup(); }; window.addEventListener('hashchange', Z.onHash);
   setTimeout(() => { if (Z && !Z.G) { const b = $('#dBody'); if (b) b.innerHTML = '<div class="empty">Salon introuvable : l’hôte n’est pas connecté, ou le code est faux.</div>'; } }, 9000);
 }
 function channel(code) {
@@ -324,7 +324,7 @@ function lobbyHTML(G) {
   const list = G.fmt.mode === 'equipes' ? [0, 1].map(t => `<div style="margin-top:10px"><b>${TEAM_NAMES[t]}</b><div class="mjd-mem">${G.members.map((x, i) => x.team === t ? memChip(G, x, i) : '').join('') || '<span class="small mute">vide</span>'}</div></div>`).join('') : `<div class="mjd-mem">${G.members.map((x, i) => memChip(G, x, i)).join('')}</div>`;
   return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2>${list}
     ${!inRoom ? '<p class="small red">Le salon est complet.</p>' : ''}
-    ${Z.host ? `<div class="row section"><button class="btn primary" id="dStart" ${full ? '' : 'disabled'}>Lancer la partie</button>${full ? '' : '<button class="btn" id="dBot">🤖 Ajouter un joueur IA</button>'}<span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>${G.fmt.mode === 'equipes' ? '<p class="small mute">⇄ pour changer un joueur d’équipe. Les duels se font dans l’ordre d’arrivée de chaque équipe (1er contre 1er…).</p>' : ''}` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
+    ${Z.host ? `<div class="row section"><button class="btn primary" id="dStart" ${full ? '' : 'disabled'}>Lancer la partie</button><span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>${G.fmt.mode === 'equipes' ? '<p class="small mute">⇄ pour changer un joueur d’équipe. Les duels se font dans l’ordre d’arrivée de chaque équipe (1er contre 1er…).</p>' : ''}` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
 }
 const tileHTML = (G, c, cls, extra = '') => { const s = Z.ctx.statsAt(c, G.fmt.stars); return `<button class="ar-c ${cls}" data-c="${c.id}" ${cls.includes('off') ? 'disabled' : ''}><img src="${esc(Z.ctx.lrImg(c))}" alt="" loading="lazy"><b>${esc(c.n)}</b><span class="small">${c.c ? Z.ctx.ROLE?.[c.c] || c.c : 'Sans rôle'}${c.p ? ' · UR' : ' · LR'}</span><span class="small mute">${s.hp} PV · ${s.atk} ATQ${G.rule?.id === 'budget' ? ` · ${pts(c)} pts` : ''}</span>${extra}</button>`; };
 const fltHTML = () => `<div class="mjd-flt"><input id="dQ" placeholder="Chercher une carte ou un anime" value="${esc(Z.q || '')}" autocomplete="off"><select id="dRo" style="width:auto"><option value="">Tous les rôles</option>${Object.entries(Z.ctx.ROLE || {}).map(([k, v]) => `<option value="${k}" ${Z.ro === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`;
@@ -372,7 +372,7 @@ function overHTML(G) {
 }
 function wire(G) {
   const R = Z.root, on = (s, f) => { const el = R.querySelector(s); if (el) el.onclick = f; };
-  on('#dCopy', () => { navigator.clipboard?.writeText(location.origin + location.pathname + '#jeux/duel/' + G.code).then(() => Z.ctx.toast?.('Lien copié')); });
+  on('#dCopy', () => { navigator.clipboard?.writeText(location.origin + location.pathname + '#jeux/colisee/' + G.code).then(() => Z.ctx.toast?.('Lien copié')); });
   on('#dStart', () => act('start')); on('#dBot', () => act('bot')); on('#dAgain', () => act('again'));
   R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
@@ -467,7 +467,7 @@ function duelDriver(W, m0, side) {
     for (let k = 0; k < keep; k++) { W.__arIdx = k; try { D = E.step(D, past[k]); } catch (e) { break; } }
     applied = keep; W.__arIdx = applied; lastLen = 1; W.BFDuel.jump(D);
   } else {
-    const intro = W.yuroMatchIntro ? W.yuroMatchIntro({ names: nmL, teams: [A, B], kanji: '決', eyebrow: 'Duel · ' + m0.label + (G.rule ? ' · ' + ruleTxt(G.rule).replace(/\.$/, '') : ''), meLabel: spec ? 'JOUEUR 1' : 'TOI' }) : Promise.resolve();
+    const intro = W.yuroMatchIntro ? W.yuroMatchIntro({ names: nmL, teams: [A, B], kanji: '決', eyebrow: 'Colisée · ' + m0.label + (G.rule ? ' · ' + ruleTxt(G.rule).replace(/\.$/, '') : ''), meLabel: spec ? 'JOUEUR 1' : 'TOI' }) : Promise.resolve();
     intro.then(() => { if (!stopped) { lastLen = 1; W.BFDuel.start(starterL); } });
   }
   return {
