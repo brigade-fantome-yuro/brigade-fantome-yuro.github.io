@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=313';
+import * as CFG from './config.js?v=314';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=313';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=313';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=314';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=314';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=313';
-import * as SCAN from './scan.js?v=313';
+import { duelRate } from './ranked.js?v=314';
+import * as SCAN from './scan.js?v=314';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -930,10 +930,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=313'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=314'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=313'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=314'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1099,7 +1099,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=313'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=314'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1587,12 +1587,15 @@ P.collection = async (m, tab = '') => {
     const ctl = '';
     return `<div class="mcell"><figure class="mcard r${c[1]} ${color ? (own ? 'own' : 'miss') : ''}" data-u="${esc(u.s)}" data-c="${esc(c[0])}">${c[2] ? `<img loading="lazy" src="${img(c[2])}" alt="">` : ''}<span class="mtag">${({ M: 'UR', L: 'SSR', S: 'LR', E: 'SR', R: 'R', C: 'C', X: 'EX', T: 'TRS' })[c[1]] || RN[c[1]] || ''}${lr && own ? ` · <span class="st">${st}★</span>${n > 1 ? ` · ×${n}` : ''}` : o && n > 1 ? ` · ×${n}` : ''}</span>${sn ? `<span class="mnum">#${String(sn).padStart(3, '0')}</span>` : ''}<figcaption><b>${esc(c[0])}</b><small>${esc(u.s)}</small></figcaption></figure>${ctl}</div>`; }).join('') || `<div class="empty">${empty}</div>`}</div>`;
   // Recherche (carte ou univers) dans Doublons et Manquantes, comme dans « Ma collection ».
-  // Grille de cartes affichée par morceaux (27/11, fluidité sur téléphone) : les 160 premières tout de suite, le reste juste après, sans bloquer l'écran.
+  // Grille de cartes affichée par morceaux : 120 cartes, puis 120 de plus à chaque fois qu'on approche du bas (29/11).
+  // Avant, les 3 000 cartes finissaient toutes dans la page : sur téléphone, toucher la barre de recherche (ouverture du clavier)
+  // obligeait le navigateur à recalculer toute la grille, d'où plusieurs secondes d'attente.
   let putTok = 0;
-  const putMosaic = (box, M, empty, color, after) => { const tok = ++putTok, N = 160; box.innerHTML = mosaic(M.slice(0, N), empty, color); after && after(box);
-    const grid = box.querySelector('.mosaic'); let i = N; const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 30);
-    const step = () => { if (tok !== putTok || !box.isConnected || i >= M.length) return; const t = document.createElement('div'); t.innerHTML = mosaic(M.slice(i, i + 200), '', color); const g = t.querySelector('.mosaic'); if (g && grid) grid.append(...g.children); i += 200; idle(step); };
-    if (M.length > N) idle(step); };
+  const putMosaic = (box, M, empty, color, after) => { const tok = ++putTok, N = 120; box.innerHTML = mosaic(M.slice(0, N), empty, color); after && after(box);
+    const grid = box.querySelector('.mosaic'); let i = N; if (!grid || M.length <= N) return;
+    const sen = document.createElement('div'); sen.className = 'msen'; sen.style.cssText = 'height:1px'; box.appendChild(sen);
+    const more = () => { if (tok !== putTok || !box.isConnected) { io.disconnect(); return; } const t = document.createElement('div'); t.innerHTML = mosaic(M.slice(i, i + N), '', color); const g = t.querySelector('.mosaic'); if (g) grid.append(...g.children); i += N; if (i >= M.length) { io.disconnect(); sen.remove(); } };
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: '900px 0px' }); io.observe(sen); };
   const searchList = (el, head, L, empty, after) => { let q = ''; el.innerHTML = `${head}<div class="cfilters"><input id="cq2" placeholder="Rechercher une carte ou un univers"></div><p class="small mute" id="cinfo2" style="margin:8px 0 0"></p><div id="cl2"></div>`;
     const draw = () => { const M = q ? L.filter(x => x[1][0].toLowerCase().includes(q) || x[0].s.toLowerCase().includes(q)) : L; M.sort((a, b) => (S.serial?.get(a[1][3]) || 9e9) - (S.serial?.get(b[1][3]) || 9e9)); el.querySelector('#cinfo2').textContent = q ? `${M.length} carte${M.length > 1 ? 's' : ''} trouvée${M.length > 1 ? 's' : ''}` : ''; putMosaic(el.querySelector('#cl2'), M, q ? 'Aucune carte ne correspond.' : empty, true, after); };
     let qT = 0; el.querySelector('#cq2').oninput = e => { const v = e.target.value.toLowerCase().trim(); clearTimeout(qT); qT = setTimeout(() => { if (v !== q) { q = v; draw(); } }, 140); }; draw(); };
@@ -2115,7 +2118,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=313'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=314'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };

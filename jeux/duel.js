@@ -298,6 +298,8 @@ function render() {
   B.innerHTML = head + body + `<details class="card section"><summary class="small">Journal</summary><p class="small">${G.log.map(esc).join('<br>')}</p></details>`;
   wire(G);
   if (G.stage === 'ban' && G.rule && Z.spun !== G.ruleAt) spinRule(G);
+  // Changement de phase (ban, choix des équipes) : la page se place sur la règle et la grille des personnages, sans avoir à défiler (Nicolas 29/11).
+  if (Z.lastStage !== G.stage) { Z.lastStage = G.stage; if (G.stage === 'ban' || G.stage === 'pick') requestAnimationFrame(() => { const el = $('#dPhase'); if (!el) return; const top = [...document.querySelectorAll('header, .topbar, #n2top, .nav2')].reduce((h, x) => { const r = x.getBoundingClientRect(); return r.top <= 0 && r.bottom > h && getComputedStyle(x).position.match(/fixed|sticky/) ? r.bottom : h; }, 0); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - top - 10), behavior: 'smooth' }); }); }
 }
 const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${!x.bot && Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : x.bot ? '🤖 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
 function lobbyHTML(G) {
@@ -314,8 +316,8 @@ const ruleBox = G => `<p class="small mute" style="margin:0">${G.fmt.rules ? 'R�
 function banHTML(G) {
   const me = meIdx(G), myBan = Z.my.ban, imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
   const who = G.members.map(x => `${esc(x.name)} ${G.banDone[x.uid] ? '✅' : '…'}`).join(' · ');
-  if (me < 0) return `<div class="card section">${ruleBox(G)}<p><b>Phase de ban</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small">${who}</p></div>`;
-  return `<div class="card section">${ruleBox(G)}<p><b>Bannis une carte</b> <span class="small mute">(en secret, interdite à tout le salon)</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
+  if (me < 0) return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>Phase de ban</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small">${who}</p></div>`;
+  return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>Bannis une carte</b> <span class="small mute">(en secret, interdite à tout le salon)</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
     <p class="small">${myBan ? `Ton ban : <b>${esc(card(myBan)?.n || '?')}</b> (tu peux changer jusqu’à la fin du temps)` : 'Clique sur une carte pour la bannir.'}</p><p class="small mute">${who}</p></div>
     ${fltHTML()}<div class="ar-grid" id="dGrid">${shown().map(c => tileHTML(G, c, (myBan === c.id ? 'ban' : '') + (forbid({ ...G, bansPub: {} }, c) || c.id === imp ? ' off' : ''), c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : '')).join('')}</div>`;
 }
@@ -323,7 +325,7 @@ function pickHTML(G) {
   const me = meIdx(G), mine = Z.my.pick || [], rd = !!G.ready[Z.me], err = mine.length === 3 ? teamErr(G, mine) : '';
   const bans = [...new Set(Object.values(G.bansPub || {}).map(Number))].map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
   const who = G.members.map(x => `${esc(x.name)} ${G.ready[x.uid] ? '✅ prêt' : '…'}`).join(' · ');
-  const head = `<div class="card section">${ruleBox(G)}<p class="small">Bannies : <b>${bans.length ? bans.map(esc).join(', ') : 'aucune'}</b></p><p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
+  const head = `<div class="card section" id="dPhase">${ruleBox(G)}<p class="small">Bannies : <b>${bans.length ? bans.map(esc).join(', ') : 'aucune'}</b></p><p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
   if (me < 0) return head + '</div>';
   const used = mine.map(card).filter(Boolean).reduce((a, c) => a + pts(c), 0);
   const why = c => { const f = forbid(G, c); return f ? `<i class="ar-tag">${f}</i>` : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : ''; };
