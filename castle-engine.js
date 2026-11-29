@@ -2291,15 +2291,17 @@ infinityAnimate=function(action,previous){var off=__noSkillAnim&&action&&['attac
 // Résurrection de Seiichi (GAIBU SUZAKU) : le jeu lance la cinématique quand storyImpact.seiichiRise est posé ; notre copie du moteur ne le posait pas, la cinématique ne se voyait donc jamais (25/11).
 function __seiichiRiseMark(previous){try{var nb=infinityUI.data.me&&infinityUI.data.me.battle;if(!storyImpact||!nb||!previous)return;for(var k=0;k<nb.players.length;k++){var u=nb.players[k],o=previous.players[k];if(u&&o&&u.seiichiRevived&&!o.seiichiRevived){storyImpact.seiichiRise=k+1;storyImpact.seiichiRiseAt=(nb.lastCounters||[]).some(function(h){return h.player===k;})?'counter':'hit';break;}}}catch(e){}}
 function __animToggle(){if(!__R||!__R.querySelector)return;var host=__R.querySelector('.story-playback')||__R.querySelector('.story-actions');if(!host||__R.getElementById('bfAnimTg'))return;
-  var l=document.createElement('label');l.id='bfAnimTg';l.style.cssText='display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12px/1.2 Outfit,system-ui,sans-serif;letter-spacing:.04em;color:#e9e3ff;cursor:pointer;user-select:none;justify-content:center';
+  // Les deux cases (animations, son) l'une sous l'autre, alignées sur le même bord gauche, le bloc centré (Nicolas 29/11).
+  var wr=document.createElement('div');wr.id='bfTgWrap';wr.style.cssText='display:grid;justify-content:center;justify-items:start;gap:8px;margin-top:10px';host.appendChild(wr);
+  var l=document.createElement('label');l.id='bfAnimTg';l.style.cssText='display:flex;align-items:center;gap:8px;font:600 12px/1.2 Outfit,system-ui,sans-serif;letter-spacing:.04em;color:#e9e3ff;cursor:pointer;user-select:none;justify-content:flex-start';
   l.innerHTML='<input type="checkbox" style="width:16px;height:16px;accent-color:#b297f5;cursor:pointer"'+(__noSkillAnim?'':' checked')+'><span>Animations des techniques</span>';
-  l.querySelector('input').addEventListener('change',function(e){__noSkillAnim=!e.target.checked;try{localStorage.setItem('bf-noSkillAnim',__noSkillAnim?'1':'0');}catch(_){}});host.appendChild(l);
+  l.querySelector('input').addEventListener('change',function(e){__noSkillAnim=!e.target.checked;try{localStorage.setItem('bf-noSkillAnim',__noSkillAnim?'1':'0');}catch(_){}});wr.appendChild(l);
   // Son des combats (voix et bruitages du jeu) : coupable comme les animations, choix gardé sur l'appareil.
-  if(!__R.getElementById('bfSndTg')){var sl=document.createElement('label');sl.id='bfSndTg';sl.style.cssText=l.style.cssText.replace('margin-top:10px','margin-top:6px');
+  if(!__R.getElementById('bfSndTg')){var sl=document.createElement('label');sl.id='bfSndTg';sl.style.cssText=l.style.cssText;
     sl.innerHTML='<input type="checkbox" style="width:16px;height:16px;accent-color:#b297f5;cursor:pointer"'+(state.sound?' checked':'')+'><span>Son</span>';
     sl.querySelector('input').addEventListener('change',function(e){state.sound=!!e.target.checked;try{localStorage.setItem('bf-sound',state.sound?'1':'0');}catch(_){}
       if(!state.sound){try{if(typeof stopTechniqueAudio==='function')stopTechniqueAudio();}catch(_){}try{cardAudioContext&&cardAudioContext.suspend();}catch(_){}try{document.querySelectorAll('audio').forEach(function(a){a.pause();});}catch(_){}}
-      else{try{cardAudioContext&&cardAudioContext.resume();}catch(_){}}});host.appendChild(sl);}}
+      else{try{cardAudioContext&&cardAudioContext.resume();}catch(_){}}});wr.appendChild(sl);}}
 
 // Même écran que infinityBattleHTML, mais ton équipe reste toujours en bas : quand l'adversaire agit, ses cartes restent en haut (comme l'écran de duel du jeu, option reverseTeams).
 function duelSimBattleHTML(raw,reverse){var map=function(u,i,enemy){return Object.assign({},u,{cardId:enemy?-i-1:i+1});};
