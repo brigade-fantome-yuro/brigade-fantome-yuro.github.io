@@ -55,6 +55,21 @@ Deno.serve(async (req) => {
       await D(`/channels/${body.channel}/permissions/${owner}`, { method: 'PUT', body: JSON.stringify({ type: 1, deny: String(1 << 10) }) });
       return out(await D(`/channels/${body.channel}`, { method: 'PATCH', body: JSON.stringify({ name: ('ferme-' + String(ch.name || '').replace(/^ticket-/, '')).slice(0, 90), topic: `ticket-ferme:${owner}` }) }));
     }
+    if (a === 'members') { // relevé des membres du serveur (option « Server Members Intent » requise côté Discord)
+      const names: string[] = []; let after = '0';
+      for (let i = 0; i < 20; i++) {
+        const m = await D(`/guilds/${GUILD}/members?limit=1000&after=${after}`); if (!m.ok) return out(m, 502);
+        // deno-lint-ignore no-explicit-any
+        const arr = m.j as any[]; if (!arr.length) break;
+        for (const x of arr) if (!x.user?.bot) names.push(String(x.user.username));
+        after = arr[arr.length - 1].user.id; if (arr.length < 1000) break;
+      }
+      if (body.save && names.length) {
+        const { data: cur } = await admin.from('content').select('data').eq('key', 'discord_members').maybeSingle();
+        await admin.from('content').upsert({ key: 'discord_members', data: { ...(cur?.data || {}), list: names, at: Date.now() } });
+      }
+      return out({ count: names.length, list: names, saved: !!body.save });
+    }
     if (a === 'member') return out(await D(`/guilds/${GUILD}/members/${body.user}`));
     if (a === 'send') return out(await D(`/channels/${body.thread}/messages`, { method: 'POST', body: JSON.stringify({ content: String(body.content || '').slice(0, 2000), allowed_mentions: { parse: [], users: body.mention ? [body.mention] : [] } }) }));
     if (a === 'rename') return out(await D(`/channels/${body.thread}`, { method: 'PATCH', body: JSON.stringify({ name: String(body.name || '').slice(0, 90) }) }));
