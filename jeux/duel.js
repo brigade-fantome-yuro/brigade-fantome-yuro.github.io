@@ -155,7 +155,7 @@ async function room(m, code) {
   net.on('hello', p => { if (Z.host) { hAct(p.uid, 'hello', p); } });
   net.on('act', p => { if (Z.host) hAct(p.uid, p.t, p); });
   net.on('mv', p => onMove(p));
-  net.onPresence(ids => { Z.online = new Set(ids); if (Z.host) { if (Z.G.stage === 'lobby') { const before = Z.G.members.length; Z.G.members = Z.G.members.filter(x => x.uid === Z.me || Z.online.has(x.uid)); if (Z.G.members.length !== before) { teamsFix(Z.G); commit(); } } } render(); });
+  net.onPresence(ids => { Z.online = new Set(ids); if (Z.host) { if (Z.G.stage === 'lobby') { const before = Z.G.members.length; Z.G.members = Z.G.members.filter(x => x.bot || x.uid === Z.me || Z.online.has(x.uid)); if (Z.G.members.length !== before) { teamsFix(Z.G); commit(); } } } render(); });
   await net.start();
   if (Z.host) { if (!Z.G.members.some(x => x.uid === Z.me)) hAct(Z.me, 'hello', { uid: Z.me, name: Z.name }); else commit(); }
   else { net.send('hello', { uid: Z.me, name: Z.name }); Z.timers.push(setInterval(() => { if (!Z.G || Date.now() - (Z.lastState || 0) > 8000) net.send('hello', { uid: Z.me, name: Z.name }); }, 4000)); }
@@ -195,6 +195,7 @@ function hAct(uid, t, p) {
       Z.net.send('state', pub(G)); if (G.stage === 'fights') resendMoves(); return;
     }
     case 'team': { if (uid !== G.host || G.stage !== 'lobby' || G.fmt.mode !== 'equipes') return; const x = G.members[p.i]; if (!x) return; const to = 1 - x.team, n = G.members.filter(y => y.team === to).length; if (n >= G.fmt.size / 2) { const y = G.members.find(z => z.team === to); y.team = x.team; } x.team = to; return commit(); }
+    case 'bot': { if (uid !== G.host || G.stage !== 'lobby' || G.members.length >= G.fmt.size) return; const n = G.members.filter(x => x.bot).length + 1; G.members.push({ uid: 'bot-' + mkCode(6), name: 'IA ' + n, team: null, bot: true }); teamsFix(G); log(G, `IA ${n} rejoint le salon (joueur de test).`); return commit(); }
     case 'kick': { if (uid !== G.host || G.stage !== 'lobby' || !G.members[p.i] || G.members[p.i].uid === G.host) return; G.members.splice(p.i, 1); teamsFix(G); return commit(); }
     case 'start': {
       if (uid !== G.host || G.stage !== 'lobby' || G.members.length !== G.fmt.size) return;
@@ -262,6 +263,7 @@ function over(G, r) { G.stage = 'over'; G.result = r; log(G, r.team != null ? `$
 function tick() {
   if (!Z?.G) return; const G = Z.G;
   if (Z.host && G.dl && Date.now() > G.dl) { G.dl = 0; if (G.stage === 'ban') toPick(G); else if (G.stage === 'pick') toFights(G); }
+  if (Z.host) botsTick(G);
   Z.root.querySelectorAll('[data-dl]').forEach(el => { const s = Math.max(0, Math.ceil((+el.dataset.dl - Date.now()) / 1000)); el.textContent = s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}` : s + ' s'; el.classList.toggle('hot', s <= 10); });
   if (!Z.host && Z.G && Z.online && !Z.online.has(G.host)) { const b = $('#dHost'); if (b) b.hidden = false; } else { const b = $('#dHost'); if (b) b.hidden = true; }
   fightTick();
@@ -297,13 +299,13 @@ function render() {
   wire(G);
   if (G.stage === 'ban' && G.rule && Z.spun !== G.ruleAt) spinRule(G);
 }
-const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
+const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${!x.bot && Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : x.bot ? '🤖 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
 function lobbyHTML(G) {
   const full = G.members.length === G.fmt.size, inRoom = meIdx(G) >= 0;
   const list = G.fmt.mode === 'equipes' ? [0, 1].map(t => `<div style="margin-top:10px"><b>${TEAM_NAMES[t]}</b><div class="mjd-mem">${G.members.map((x, i) => x.team === t ? memChip(G, x, i) : '').join('') || '<span class="small mute">vide</span>'}</div></div>`).join('') : `<div class="mjd-mem">${G.members.map((x, i) => memChip(G, x, i)).join('')}</div>`;
   return `<div class="card section"><h2>Joueurs ${G.members.length}/${G.fmt.size}</h2>${list}
     ${!inRoom ? '<p class="small red">Le salon est complet.</p>' : ''}
-    ${Z.host ? `<div class="row section"><button class="btn primary" id="dStart" ${full ? '' : 'disabled'}>Lancer la partie</button><span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>${G.fmt.mode === 'equipes' ? '<p class="small mute">⇄ pour changer un joueur d’équipe. Les duels se font dans l’ordre d’arrivée de chaque équipe (1er contre 1er…).</p>' : ''}` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
+    ${Z.host ? `<div class="row section"><button class="btn primary" id="dStart" ${full ? '' : 'disabled'}>Lancer la partie</button>${full ? '' : '<button class="btn" id="dBot">🤖 Ajouter un joueur IA</button>'}<span class="small mute">${full ? '' : 'En attente de joueurs : envoie le code ou le lien.'}</span></div>${G.fmt.mode === 'equipes' ? '<p class="small mute">⇄ pour changer un joueur d’équipe. Les duels se font dans l’ordre d’arrivée de chaque équipe (1er contre 1er…).</p>' : ''}` : `<p class="small">${full ? 'Le salon est complet : l’hôte va lancer la partie.' : 'En attente des autres joueurs…'}</p>`}</div>`;
 }
 const tileHTML = (G, c, cls, extra = '') => { const s = Z.ctx.statsAt(c, G.fmt.stars); return `<button class="ar-c ${cls}" data-c="${c.id}" ${cls.includes('off') ? 'disabled' : ''}><img src="${esc(Z.ctx.lrImg(c))}" alt="" loading="lazy"><b>${esc(c.n)}</b><span class="small">${c.c ? Z.ctx.ROLE?.[c.c] || c.c : 'Sans rôle'}${c.p ? ' · UR' : ' · LR'}</span><span class="small mute">${s.hp} PV · ${s.atk} ATQ${G.rule?.id === 'budget' ? ` · ${pts(c)} pts` : ''}</span>${extra}</button>`; };
 const fltHTML = () => `<div class="mjd-flt"><input id="dQ" placeholder="Chercher une carte ou un anime" value="${esc(Z.q || '')}" autocomplete="off"><select id="dRo" style="width:auto"><option value="">Tous les rôles</option>${Object.entries(Z.ctx.ROLE || {}).map(([k, v]) => `<option value="${k}" ${Z.ro === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`;
@@ -349,7 +351,7 @@ function overHTML(G) {
 function wire(G) {
   const R = Z.root, on = (s, f) => { const el = R.querySelector(s); if (el) el.onclick = f; };
   on('#dCopy', () => { navigator.clipboard?.writeText(location.origin + location.pathname + '#jeux/duel/' + G.code).then(() => Z.ctx.toast?.('Lien copié')); });
-  on('#dStart', () => act('start')); on('#dAgain', () => act('again'));
+  on('#dStart', () => act('start')); on('#dBot', () => act('bot')); on('#dAgain', () => act('again'));
   R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
   const q = R.querySelector('#dQ'); if (q) { q.oninput = () => { Z.q = q.value; clearTimeout(Z.qT); Z.qT = setTimeout(() => { const pos = q.selectionStart; render(); const q2 = R.querySelector('#dQ'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } }, 160); }; }
@@ -415,7 +417,7 @@ function duelDriver(W, m0, side) {
     if (H.length > lastLen) {
       for (let k = lastLen; k < H.length; k++) {
         const h = H[k], idx = applied; applied++; W.__arIdx = applied;
-        if (!spec && h.side === 0) { const mv = { i: h.mv.i, a: h.mv.a, t: h.mv.t }; const L = moves(); if (!L[idx]) L[idx] = { ...mv, s: me, _at: Date.now() }; Z.net.send('mv', { mid: m0.id, seed: m0.seed, k: idx, mv, s: me }); if (Z.host) onMove({ mid: m0.id, seed: m0.seed, k: idx, mv, s: me }); D0.dl = 0; }
+        if (!spec && (h.side === 0 || bot)) { const s0 = h.side === 0 ? me : 1 - me; const mv = { i: h.mv.i, a: h.mv.a, t: h.mv.t }; const L = moves(); if (!L[idx]) L[idx] = { ...mv, s: s0, _at: Date.now() }; Z.net.send('mv', { mid: m0.id, seed: m0.seed, k: idx, mv, s: s0 }); if (Z.host) onMove({ mid: m0.id, seed: m0.seed, k: idx, mv, s: s0 }); if (h.side === 0) D0.dl = 0; }
       }
       lastLen = H.length;
     }
@@ -432,7 +434,10 @@ function duelDriver(W, m0, side) {
   };
   const ai = spec ? [true, true] : [false, true];
   const nmL = spec ? names : [names[me], names[1 - me]];
-  W.BFDuel.mount(null, { frame: true, A, B, names: spec ? nmL : ['Toi', nmL[1]], ai, aiPick: () => new Promise(ok => { waiter = ok; flush(); }), remote: true, onBad: () => Z.ctx.toast?.('Coup impossible selon le moteur.'), onChange });
+  // Adversaire IA (test) : ses coups sont choisis ici par l'IA du simulateur, puis envoyés comme ceux d'un joueur.
+  const bot = !spec && !!G.members[me === 0 ? m0.b : m0.a]?.bot;
+  const pick = D => { if (bot) { const L = moves(); if (L[applied]) return Promise.resolve({ i: L[applied].i, a: L[applied].a, t: L[applied].t }); return new Promise(ok => setTimeout(() => { if (stopped) return; let x = null; try { x = E.policyStep(D); } catch (e) { /* rien */ } ok(x ? x.mv : null); }, 700)); } return new Promise(ok => { waiter = ok; flush(); }); };
+  W.BFDuel.mount(null, { frame: true, A, B, names: spec ? nmL : ['Toi', nmL[1]], ai, aiPick: pick, remote: true, onBad: () => Z.ctx.toast?.('Coup impossible selon le moteur.'), onChange });
   const starterL = m0.starter ^ me;
   const past = moves().filter(Boolean), keep = spec ? Math.max(0, past.length - 1) : past.length;
   if (keep) {
@@ -461,4 +466,27 @@ function fightTick() {
       for (const a of ['attack', 'skill']) { try { W.performInfinityAction(a); } catch (e) { /* rien */ } if (W.BFDuel.info().hist.length !== n0) break; }
     }
   }
+}
+
+/* ===================== Joueurs IA (tests) ===================== */
+// Chez l'hôte : les IA bannissent et choisissent leur équipe quelques secondes après le début de chaque phase,
+// et un combat entre deux IA est simulé directement avec le moteur du simulateur.
+function botsTick(G) {
+  const bots = G.members.filter(x => x.bot); if (!bots.length) return;
+  const t0 = G.stage === 'ban' ? G.ruleAt + (G.rule ? 3000 : 0) : G.dl - TIME.pick * 1000;
+  if (G.stage === 'ban') for (const b of bots) { if (G.banDone[b.uid] || Date.now() < t0 + 2000 + (b.uid.charCodeAt(5) % 5) * 500) continue; const imp = G.rule?.id === 'imposed' ? +G.rule.card : null; const L = pool().filter(c => c.id !== imp && !forbid({ ...G, bansPub: {} }, c)); const c = L[Math.floor(Math.random() * L.length)]; if (c) return hAct(b.uid, 'ban', { card: c.id }); }
+  if (G.stage === 'pick') for (const b of bots) { if (G.ready[b.uid] || Date.now() < t0 + 3000 + (b.uid.charCodeAt(5) % 5) * 700) continue; const t = autoTeam(G); if (t.length === 3) return hAct(b.uid, 'pick', { team: t, ready: true }); }
+  if (G.stage === 'fights') for (const m of G.matches) { if (m.round !== G.round || m.w != null || m.sim || !G.members[m.a].bot || !G.members[m.b].bot) continue; m.sim = 1; simBots(G, m); }
+}
+let SIMW = null;
+function simBots(G, m) {
+  const team = i => (G.teams[G.members[i].uid] || []).map(id => unit(card(id), G.fmt.stars));
+  try {
+    if (!SIMW) { const url = new URL('castle-engine.js?v=' + (Z.ctx.APP_V || ''), location.href).href; SIMW = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(url)});const E=self.BFDuel.engine;onmessage=({data})=>{let D=E.start(data.A,data.B,data.s),mv=[];for(let g=0;g<400&&D.winner==null;g++){const x=E.policyStep(D);if(!x)break;D=x.D;mv.push({...x.mv,s:x.D?0:0});}const hp=t=>t.reduce((a,u)=>a+Math.max(0,u.hp),0);postMessage({id:data.id,w:D.winner==null?-1:D.winner==='draw'?-1:D.winner,hp:[hp(D.b.players),hp(D.b.enemies)]});};`], { type: 'text/javascript' }))); }
+  } catch (e) { SIMW = null; }
+  const done = r => { if (!Z?.G || Z.G !== G || m.w != null) return; m.sim = 0; if (r.w === -1) { m.seed = 1 + Math.floor(Math.random() * 2147483000); m.moves = []; log(G, `${m.label} : égalité entre les IA, combat rejoué.`); commit(); return; } m.w = r.w === 0 ? m.a : m.b; m.hp = r.hp; log(G, `${m.label} : ${G.members[m.w].name} bat ${G.members[m.w === m.a ? m.b : m.a].name} (combat simulé entre IA).`); roundDone(G); commit(); };
+  if (!SIMW) { setTimeout(() => done({ w: Math.random() < .5 ? 0 : 1, hp: [0, 0] }), 3000); return; }
+  const id = m.id + ':' + m.seed;
+  const on = ({ data }) => { if (data.id !== id) return; SIMW.removeEventListener('message', on); setTimeout(() => done(data), 4000); };
+  SIMW.addEventListener('message', on); SIMW.postMessage({ id, A: team(m.a), B: team(m.b), s: m.starter });
 }
