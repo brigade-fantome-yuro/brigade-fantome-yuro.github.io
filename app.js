@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=305';
+import * as CFG from './config.js?v=306';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=305';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=305';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=306';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=306';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=305';
-import * as SCAN from './scan.js?v=305';
+import { duelRate } from './ranked.js?v=306';
+import * as SCAN from './scan.js?v=306';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=305'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=306'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=305'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=306'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1093,7 +1093,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=305'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=306'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1456,7 +1456,11 @@ P.collection = async (m, tab = '') => {
   const lrCollOf = (cards, dupes) => { const o = {}; for (const u of R.S.U) for (const c of u.c) if (cards?.[c[3]] != null) { const r = uget(o, u.s); r.owned.add(c[0]); const x = +(dupes?.[c[3]] || 0); if (x > 0) { r.dupes.add(c[0]); r.qty[c[0]] = x + 1; } } return o; };
   const lrColl = () => lrCollOf(S.mylr.cards, S.mylr.dupes);
   const mergeColl = (a, b) => { const o = {}; for (const src of [a, b]) for (const [k, r] of Object.entries(src || {})) { const t = uget(o, k); for (const n of r.owned || []) t.owned.add(n); for (const n of r.dupes || []) t.dupes.add(n); Object.assign(t.qty, r.qty || {}); } return o; };
-  const collFor = k => k === 'S' ? lrColl() : k === 'A' ? mergeColl(realColl, lrColl()) : realColl;
+  // Calculées une seule fois tant que les LR ne changent pas (29/11) : avant, chaque changement d'onglet refaisait la fusion et les compteurs des 10 raretés (lent sur téléphone).
+  const cfC = new Map(), cntC = new Map(); let cSig = '';
+  const cChk = () => { const sg = JSON.stringify([S.mylr?.cards || {}, S.mylr?.dupes || {}]); if (sg !== cSig) { cSig = sg; cfC.clear(); cntC.clear(); } };
+  const collFor = k => { cChk(); const kk = k === 'S' || k === 'A' ? k : '_'; if (!cfC.has(kk)) cfC.set(kk, k === 'S' ? lrColl() : k === 'A' ? mergeColl(realColl, lrColl()) : realColl); return cfC.get(kk); };
+  const cnt = k => { const cl = collFor(k); if (!cntC.has(k)) { const U = R[k].U; let t = 0, g = 0, d = 0; for (const u of U) for (const c of u.c) { t++; if (has(cl, u, c[0])) g++; if (dup(cl, u, c[0])) d++; } cntC.set(k, { t, g, d }); } return cntC.get(k); };
   // LR des autres membres (profils partagés) pour les échanges de doublons LR.
   let lrRows = [], lrDone = false; S.lrP = null; const lrP = lrLoad().then(() => { lrRows = S.lrRows || []; lrDone = true; });
   const lrOf = id => { const r = lrRows.find(x => x.user_id === id); return r ? lrCollOf(r.cards, r.dupes) : {}; };
@@ -1466,11 +1470,11 @@ P.collection = async (m, tab = '') => {
   const has = (cl, u, n) => !!cl[u.s]?.owned.has(n), dup = (cl, u, n) => cl[u.s]?.dupes.has(n) ? (cl[u.s].qty?.[n] || true) : false;
   const draw = () => {
     coll = collFor(rk);
-    const X = R[rk], U = X.U, total = U.reduce((a, u) => a + u.c.length, 0), got = U.reduce((a, u) => a + u.c.filter(c => has(coll, u, c[0])).length, 0), nd = U.reduce((a, u) => a + u.c.filter(c => dup(coll, u, c[0])).length, 0);
+    const X = R[rk], U = X.U, { t: total, g: got, d: nd } = cnt(rk);
     history.replaceState(null, '', `#collection/${rk}/${view}`);
     m.innerHTML = `<div class="row" style="align-items:center"><h1 style="margin:0">Ma collection</h1><span class="sp"></span><a class="btn primary" href="#clic" style="min-height:40px">⚡ Mise à jour en 1 clic</a></div><p class="mute">Toute ta collection, rangée comme dans le jeu. Elle se met à jour uniquement par la mise à jour en 1 clic (ordinateur ou téléphone), qui recopie tout depuis le jeu : cartes, doublons et étoiles des LR. Pas de saisie à la main : aucune erreur ni oubli.</p>
       <div id="chist"></div>
-      <div class="rtabs" id="cr">${Object.entries(R).map(([k, x]) => { const cl = collFor(k); const t = x.U.reduce((a, u) => a + u.c.length, 0), g = x.U.reduce((a, u) => a + u.c.filter(c => has(cl, u, c[0])).length, 0); return `<button data-k="${k}" class="rt-${k} ${k === rk ? 'on' : ''}"><i>${{ A: '全', C: 'C', R: 'R', E: 'SR', L: '伝', M: '神', V: '進', S: '秘', X: 'EX', T: '超' }[k]}</i><span><b>${x.label}</b><small>${g}/${t}</small></span></button>`; }).join('')}</div>
+      <div class="rtabs" id="cr">${Object.entries(R).map(([k, x]) => { const { t, g } = cnt(k); return `<button data-k="${k}" class="rt-${k} ${k === rk ? 'on' : ''}"><i>${{ A: '全', C: 'C', R: 'R', E: 'SR', L: '伝', M: '神', V: '進', S: '秘', X: 'EX', T: '超' }[k]}</i><span><b>${x.label}</b><small>${g}/${t}</small></span></button>`; }).join('')}</div>
       <div class="card section" ${got ? 'style="display:none"' : ''}><div class="row"><b>${X.label} : ${got} / ${total} possédées</b><span class="sp"></span><span class="small mute">${nd} doublon${nd > 1 ? 's' : ''} · ${total - got} manquante${total - got > 1 ? 's' : ''}</span></div><div class="bar" style="margin-top:10px"><i style="width:${total ? got / total * 100 : 0}%"></i></div>
         <div class="row" style="margin-top:12px"><a class="btn primary" href="#clic">⚡ Mise à jour en 1 clic</a></div>
         ${S.profile.share ? '' : '<p class="small mute" style="margin:8px 0 0">Ta collection n\'est pas partagée : active le partage dans <a href="#reglages">Réglages</a> pour apparaître dans les échanges.</p>'}</div>
@@ -2105,7 +2109,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=305'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=306'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
