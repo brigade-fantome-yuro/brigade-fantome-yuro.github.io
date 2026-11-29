@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=298';
+import * as CFG from './config.js?v=299';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=298';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=298';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=299';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=299';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=298';
-import * as SCAN from './scan.js?v=298';
+import { duelRate } from './ranked.js?v=299';
+import * as SCAN from './scan.js?v=299';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=298'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=299'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=298'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=299'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1091,7 +1091,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=298'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=299'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1204,7 +1204,10 @@ const soldGone = (uid, cl, c) => { const n = soldSince(uid, c[0]); if (!n) retur
 const updTxt = uid => { const t = collUpd(uid); if (!t) return { t: 'date de mise à jour inconnue', old: true }; const d = Math.floor((Date.now() - t) / 864e5); return { t: d < 1 ? 'mise à jour aujourd’hui' : `mise à jour il y a ${d} j`, old: d > 7 }; };
 const updBadge = uid => { const u = updTxt(uid); return `<span class="small mute">${u.t}</span>${u.old ? '<span class="chip" style="border-color:#f3c26b;color:#f3c26b" title="Collection pas mise à jour depuis plus de 7 jours : vérifie avec le membre avant de proposer l’échange.">à vérifier</span>' : ''}`; };
 const tradeMsg = o => `Salut ${o.p.discord} ! Sur le site de la Brigade je vois que tu as en double : ${o.get.map(c => c[0]).join(', ') || '—'}. De mon côté j'ai en double ${o.give.map(c => c[0]).join(', ') || '—'}, qui te manque${o.give.length > 1 ? 'nt' : ''}. Ça te dit d'échanger ?`;
-const copyTradeMsg = async o => { const txt = tradeMsg(o); try { await navigator.clipboard.writeText(txt); toast('Message copié : colle-le sur Discord'); } catch (e) { prompt('Copie ce message :', txt); } };
+// Copie dans le presse-papiers : API moderne, sinon zone de texte + execCommand (anciens navigateurs, iPhone hors HTTPS strict), sinon fenêtre à copier.
+const copyText = async txt => { let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { try { const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); t.remove(); } catch (_) { /* rien */ } }
+  if (ok) toast('Message copié : colle-le sur Discord'); else prompt('Copie ce message :', txt); };
+const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable : recharge la page');
 let collInflight = null;
 function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; await loadCollections(); S.collAt = Date.now();
     const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}, r.upd || null]);
@@ -1631,14 +1634,14 @@ P.collection = async (m, tab = '') => {
     if (!fo && win) { const keep = out.filter(o => o.give.length && o.get.length); out.length = 0; out.push(...keep); }
     const trRar = fo || !X.all ? '' : `<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap"><span class="small mute" style="align-self:center">Rareté :</span>${[['', 'Toutes'], ['S', 'LR'], ['EVO', 'UR évo'], ['M', 'UR'], ['L', 'SSR'], ['E', 'SR'], ['R', 'R'], ['C', 'C']].map(([k, l]) => `<button class="btn ${rf === k ? 'primary' : 'ghost'}" data-trr="${k}" style="min-height:32px;padding:0 12px">${l}</button>`).join('')}</div>`;
     const trFilt = fo ? '' : trRar + `<div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn ${win ? 'ghost' : 'primary'}" data-trw="0" style="min-height:34px">Tous (${nAll})</button><button class="btn ${win ? 'primary' : 'ghost'}" data-trw="1" style="min-height:34px">🤝 Gagnant-gagnant (${nWin})</button></div>`;
-    el.innerHTML = (fo ? `<div class="row" style="margin-bottom:8px"><button class="btn ghost" id="trBack" style="min-height:34px">← Tous les échanges</button></div>` : '') + (fo ? '' : `<p class="mute">Le site croise tes doublons ${X.label} avec les ${X.label} qui manquent aux autres membres, et inversement.</p>` + trFilt + (out.length ? '<div class="row" style="margin:8px 0"><button class="btn ghost" id="trAll" style="min-height:34px">Tout déplier</button></div>' : '')) + (out.map(o => `<details class="card section trd"><summary class="row" style="cursor:pointer;list-style:none"><span class="trc">▸</span><h3 style="margin:0">${esc(o.p.discord)}</h3><span class="small mute">te donne ${o.get.length} · reçoit ${o.give.length}</span>${updBadge(o.p.id)}<span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span><button class="btn ghost" data-trmsg="${esc(o.p.id)}" style="min-height:36px">Copier le message</button>' : ''}<a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px" onclick="event.stopPropagation()">Profil</a></summary>
+    el.innerHTML = (fo ? `<div class="row" style="margin-bottom:8px"><button class="btn ghost" id="trBack" style="min-height:34px">← Tous les échanges</button></div>` : '') + (fo ? '' : `<p class="mute">Le site croise tes doublons ${X.label} avec les ${X.label} qui manquent aux autres membres, et inversement.</p>` + trFilt + (out.length ? '<div class="row" style="margin:8px 0"><button class="btn ghost" id="trAll" style="min-height:34px">Tout déplier</button></div>' : '')) + (out.map(o => `<details class="card section trd"><summary class="row" style="cursor:pointer;list-style:none"><span class="trc">▸</span><h3 style="margin:0">${esc(o.p.discord)}</h3><span class="small mute">te donne ${o.get.length} · reçoit ${o.give.length}</span>${updBadge(o.p.id)}<span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span><button class="btn ghost" data-trmsg="${esc(tradeMsg(o))}" style="min-height:36px">Copier le message</button>' : ''}<a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px" onclick="event.stopPropagation()">Profil</a></summary>
       <div class="small mute" style="margin-top:10px">Il peut te donner (${o.get.length})</div><div class="tiles">${o.get.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div>
       <div class="small mute" style="margin-top:10px">Tu peux lui donner (${o.give.length})</div><div class="tiles">${o.give.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div></details>`).join('') || '<div class="empty">Pas encore d\'échange possible sur les ' + X.label + '. Plus il y a de membres qui importent leur collection et la partagent, plus il y en aura.</div>');
     if (fo) { const d0 = el.querySelector('details.trd'); if (d0) d0.open = true;
       // Arrivée directe sur le membre (sous les menus fixés en haut).
       requestAnimationFrame(() => { const top = el.getBoundingClientRect().top + scrollY - (document.querySelector('.n2top')?.offsetHeight || document.querySelector('.top')?.offsetHeight || 0) - 12; scrollTo({ top: Math.max(0, top), behavior: 'instant' }); });
       const bk = el.querySelector('#trBack'); if (bk) bk.onclick = () => { autoImp = null; history.replaceState(null, '', `#collection/${rk}/echanges`); vTrades(el, X); }; }
-    el.querySelectorAll('[data-trmsg]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); copyTradeMsg(out.find(x => x.p.id === b.dataset.trmsg)); });
+    el.querySelectorAll('[data-trmsg]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); copyText(b.dataset.trmsg); });
     el.querySelectorAll('[data-trr]').forEach(b => b.onclick = () => { try { localStorage.bf_trR = b.dataset.trr; } catch (e) { /* rien */ } vTrades(el, X); });
     el.querySelectorAll('[data-trw]').forEach(b => b.onclick = () => { try { localStorage.bf_trwin = b.dataset.trw; } catch (e) { /* rien */ } vTrades(el, X); });
     { const ta = el.querySelector('#trAll'); if (ta) ta.onclick = () => { const ds = [...el.querySelectorAll('details.trd')], open = !ds.every(d => d.open); ds.forEach(d => d.open = open); ta.textContent = open ? 'Tout replier' : 'Tout déplier'; }; }
@@ -2094,7 +2097,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=298'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=299'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
