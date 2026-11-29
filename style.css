@@ -842,3 +842,5 @@ html,body{overflow-x:clip}
 body:has(#bfvbar) #mxCall{bottom:96px}
 @media (max-width:720px){body:has(#bfvbar) #mxCall{bottom:calc(160px + env(safe-area-inset-bottom))}}
 #mxCall a.bfv-btn{text-decoration:none}
+
+/* Fluidité téléphone (29/11) : les cartes hors écran ne sont ni dessinées ni mises en page tant quon

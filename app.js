@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=304';
+import * as CFG from './config.js?v=305';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=304';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=304';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=305';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=305';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=304';
-import * as SCAN from './scan.js?v=304';
+import { duelRate } from './ranked.js?v=305';
+import * as SCAN from './scan.js?v=305';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -727,7 +727,7 @@ P.prix = m => {
   };
   m.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; dir = key === k ? -dir : (k === 'card' ? 1 : -1); key = k; draw(); });
   $('#wn').querySelectorAll('button').forEach(b => b.onclick = () => { win = b.dataset.w; $('#wn').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
-  $('#q').oninput = draw; draw();
+  { let qT = 0; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(draw, 140); }; } draw();
   S.timers.push(setInterval(async () => { await loadPrices(); if ($('#tb')) draw(); }, 60000));
 };
 
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=304'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=305'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=304'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=305'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1093,7 +1093,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=304'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=305'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1374,7 +1374,7 @@ function viewMine(el, U, PS) {
         open.add(u.s); await save(u); sum(); list(); });
       box.querySelectorAll('[data-all]').forEach(b => b.onclick = async () => { const r = uget(coll, u.s); r.owned = new Set(b.dataset.all === '1' ? u.c.map(c => c[0]) : []); if (b.dataset.all !== '1') r.dupes = new Set(); await save(u); sum(); list(); }); });
   };
-  $('#q').oninput = list; $('#fl').oninput = list; sum(); list();
+  { let qT = 0; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(list, 140); }; } $('#fl').oninput = list; sum(); list();
 }
 const tile = (c, own, dupe, extra = '') => `<button class="tile r${c[1]} ${own ? 'on' : ''}" data-c="${esc(c[0])}" title="${esc(c[0])} · ${RN[c[1]] || ''}">${c[2] ? `<img loading="lazy" decoding="async" src="${img(c[2])}" alt="">` : '<div class="noimg"></div>'}${dupe ? `<b class="dup">×${typeof dupe === 'number' && dupe > 1 ? dupe : 2}</b>` : ''}<span>${esc(c[0])}</span>${extra}</button>`;
 
@@ -1385,11 +1385,12 @@ function viewMembers(el, U) {
     <div class="card section"><h2>Qui cherche quoi</h2><input id="wq" placeholder="Tape une carte : qui la cherche, qui l'a en double ?"><div id="wr" style="margin-top:10px"></div></div>
     <div class="grid" id="ml">${sharing.map(p => { const s = memberStats(p.id, U); return `<a class="card" href="${memHref(p.id)}"><h3>${esc(p.discord)}</h3><div class="small mute">${s.done} univers complets · ${fmt(s.got)} cartes · ${s.du} doublon${s.du > 1 ? 's' : ''}</div></a>`; }).join('') || '<div class="empty">Personne ne partage encore sa collection. Active le partage dans ⚙️ Réglages pour lancer le mouvement.</div>'}</div>`;
   const rM = {}, rarsM = id => rM[id] || (rM[id] = (() => { const o = new Set(), cl = S.coll[id] || {}; for (const u of U) for (const c of u.c) if (cl[u.s]?.owned.has(c[0])) o.add(c[1]); return o; })());
-  $('#wq').oninput = () => { const q = $('#wq').value.toLowerCase().trim(); if (q.length < 2) { $('#wr').innerHTML = ''; return; }
+  let wqT = 0; const wqRun = () => { const q = $('#wq').value.toLowerCase().trim(); if (q.length < 2) { $('#wr').innerHTML = ''; return; }
     const hits = []; for (const u of U) for (const c of u.c) if (c[0].toLowerCase().includes(q)) hits.push([u, c]);
     $('#wr').innerHTML = hits.slice(0, 12).map(([u, c]) => { const need = [], has = [];
       for (const p of S.members) { if (!p.share && p.id !== S.user.id) continue; const r = S.coll[p.id]?.[u.s]; if (!r?.owned.has(c[0]) && rarsM(p.id).has(c[1])) need.push(p.discord); if (r?.dupes.has(c[0])) has.push(p.discord); }
       return `<div class="whorow">${c[2] ? `<img src="${img(c[2])}" alt="" loading="lazy">` : ''}<div><b>${esc(c[0])}</b> <span class="small mute">${esc(u.s)} · ${RN[c[1]]}</span><div class="small"><span class="up">En double chez :</span> ${has.map(esc).join(', ') || '<span class="mute">personne</span>'}</div><div class="small"><span class="red">Cherchée par :</span> ${need.map(esc).join(', ') || '<span class="mute">personne</span>'}</div></div></div>`; }).join('') || '<div class="mute small">Aucune carte trouvée.</div>'; };
+  $('#wq').oninput = () => { clearTimeout(wqT); wqT = setTimeout(wqRun, 140); };
 }
 function viewProfile(el, U, id) {
   const p = S.members.find(x => x.id === id); if (!p || (!p.share && id !== S.user.id)) { el.innerHTML = '<div class="empty">Ce membre ne partage pas sa collection.</div>'; return; }
@@ -1567,7 +1568,7 @@ P.collection = async (m, tab = '') => {
     const pickUni = v => { uni = v; el.querySelector('#cuf').value = full.some(u => u.s === v) ? v : ''; el.querySelector('#cup').value = part.some(u => u.s === v) ? v : ''; el.querySelector('#cux').style.display = v ? '' : 'none'; list(); };
     el.querySelector('#cuf').onchange = e => pickUni(e.target.value); el.querySelector('#cup').onchange = e => pickUni(e.target.value); el.querySelector('#cux').onclick = () => pickUni('');
     el.querySelectorAll('#cs button').forEach(b => b.onclick = () => { show = b.dataset.s; el.querySelectorAll('#cs button').forEach(x => x.classList.toggle('on', x === b)); list(); });
-    el.querySelector('#cq').oninput = e => { q = e.target.value.toLowerCase().trim(); list(); }; list();
+    let qT = 0; el.querySelector('#cq').oninput = e => { const v = e.target.value.toLowerCase().trim(); clearTimeout(qT); qT = setTimeout(() => { if (v !== q) { q = v; list(); } }, 140); }; list();
   }
   // Correction à la main, carte par carte : − / + règle le nombre d'exemplaires (SSR, UR), les étoiles règlent une LR.
   // Plus de correction à la main (consigne du Chef 26/11) : la collection ne change que par la mise à jour en 1 clic.
@@ -1579,11 +1580,12 @@ P.collection = async (m, tab = '') => {
   // Grille de cartes affichée par morceaux (27/11, fluidité sur téléphone) : les 160 premières tout de suite, le reste juste après, sans bloquer l'écran.
   let putTok = 0;
   const putMosaic = (box, M, empty, color, after) => { const tok = ++putTok, N = 160; box.innerHTML = mosaic(M.slice(0, N), empty, color); after && after(box);
-    const grid = box.querySelector('.mosaic'); let i = N; const step = () => { if (tok !== putTok || !box.isConnected || i >= M.length) return; const t = document.createElement('div'); t.innerHTML = mosaic(M.slice(i, i + 400), '', color); const g = t.querySelector('.mosaic'); if (g && grid) grid.append(...g.children); i += 400; after && after(box); (window.requestIdleCallback || setTimeout)(step); };
-    if (M.length > N) (window.requestIdleCallback || setTimeout)(step); };
+    const grid = box.querySelector('.mosaic'); let i = N; const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 30);
+    const step = () => { if (tok !== putTok || !box.isConnected || i >= M.length) return; const t = document.createElement('div'); t.innerHTML = mosaic(M.slice(i, i + 200), '', color); const g = t.querySelector('.mosaic'); if (g && grid) grid.append(...g.children); i += 200; idle(step); };
+    if (M.length > N) idle(step); };
   const searchList = (el, head, L, empty, after) => { let q = ''; el.innerHTML = `${head}<div class="cfilters"><input id="cq2" placeholder="Rechercher une carte ou un univers"></div><p class="small mute" id="cinfo2" style="margin:8px 0 0"></p><div id="cl2"></div>`;
     const draw = () => { const M = q ? L.filter(x => x[1][0].toLowerCase().includes(q) || x[0].s.toLowerCase().includes(q)) : L; M.sort((a, b) => (S.serial?.get(a[1][3]) || 9e9) - (S.serial?.get(b[1][3]) || 9e9)); el.querySelector('#cinfo2').textContent = q ? `${M.length} carte${M.length > 1 ? 's' : ''} trouvée${M.length > 1 ? 's' : ''}` : ''; putMosaic(el.querySelector('#cl2'), M, q ? 'Aucune carte ne correspond.' : empty, true, after); };
-    el.querySelector('#cq2').oninput = e => { q = e.target.value.toLowerCase().trim(); draw(); }; draw(); };
+    let qT = 0; el.querySelector('#cq2').oninput = e => { const v = e.target.value.toLowerCase().trim(); clearTimeout(qT); qT = setTimeout(() => { if (v !== q) { q = v; draw(); } }, 140); }; draw(); };
   function vDupes(el, X) { const L = X.U.flatMap(u => u.c.filter(c => dup(coll, u, c[0])).map(c => [u, c, coll[u.s]?.qty?.[c[0]] || 2, true])); const extra = L.reduce((a, x) => a + x[2] - 1, 0);
     searchList(el, `<p class="mute">${L.length} ${X.label} en double, soit ${extra} exemplaire${extra > 1 ? 's' : ''} à échanger (on garde toujours 1 exemplaire de chaque). Touche une carte pour voir qui la cherche.</p>`, L, 'Aucun doublon. Lance la mise à jour en 1 clic : tes cartes à ×2 et plus y sont ajoutées avec leur nombre.', box => bindWho(box, X)); }
   function vMiss(el, X) { const L = X.U.flatMap(u => u.c.filter(c => !has(coll, u, c[0])).map(c => [u, c, 0, false]));
@@ -1591,7 +1593,11 @@ P.collection = async (m, tab = '') => {
   }
   function bindWho(el, X) {
   // Touche N'IMPORTE QUELLE carte (possédée, en double ou manquante) : qui l'a en double, qui la possède (avec les étoiles pour une LR) et qui la cherche (27/11).
-    el.querySelectorAll('figure.mcard').forEach(f => { f.style.cursor = 'pointer'; f.onclick = async () => { const u = X.U.find(x => x.s === f.dataset.u), cn = f.dataset.c; if (!u) return;
+    // Un seul écouteur par grille (délégation, 29/11) : avant, chaque morceau de 400 cartes rebranchait TOUTES les cartes et leur posait un style, ce qui bloquait l'écran plusieurs secondes sur téléphone (barre de recherche lente à répondre).
+    el.__whoX = X; if (el.__who) return; el.__who = true;
+    el.addEventListener('click', ev => { const f = ev.target.closest && ev.target.closest('figure.mcard'); if (f && el.contains(f)) whoOpen(f, el.__whoX); });
+  }
+  async function whoOpen(f, X) { { const u = X.U.find(x => x.s === f.dataset.u), cn = f.dataset.c; if (!u) return;
       if (!allReady || !lrDone) { f.classList.add('wait'); await Promise.all([allP, lrP]); f.classList.remove('wait'); }
       const card = u.c.find(x => x[0] === cn) || [cn, '', '', 0], isLr = card[1] === 'S' || X.lr, R = card[1] || (X.lr ? 'S' : '');
       const dbl = [], own = [], want = [];
@@ -1611,7 +1617,7 @@ P.collection = async (m, tab = '') => {
         + sec(isLr ? '⭐ La possèdent (sans doublon)' : '✅ La possèdent (sans doublon)', own, w => row(w, ''), 'Personne d’autre.', isLr || !dbl.length)
         + sec('🔎 La cherchent', want, w => row(w, ''), 'Personne ne la cherche.', !!mineQ)
         + `<p class="small mute" style="margin-top:10px">Parmi les membres qui partagent leur collection${isLr ? ' et ont importé leurs LR' : ' et ont importé cette rareté'}. Contacte-les sur Discord pour proposer un échange.</p><div class="row" style="margin-top:12px"><button class="btn ghost" id="wx">Fermer</button></div></div>`;
-      d.querySelector('#wx').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); }; d.querySelectorAll('a').forEach(a => a.addEventListener('click', () => d.remove())); }; });
+      d.querySelector('#wx').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); }; d.querySelectorAll('a').forEach(a => a.addEventListener('click', () => d.remove())); }
   }
   function vTrades(el, X) {
     if ((X.lr || X.all) && !lrDone) { lrP.then(() => { if (el.isConnected) vTrades(el, X); }); }
@@ -2099,7 +2105,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=304'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=305'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -2378,7 +2384,7 @@ async function evoGuide(m) {
   const draw = () => { const q = $('#q').value.toLowerCase();
     $('#el').innerHTML = E.filter(e => !q || JSON.stringify(e).toLowerCase().includes(q)).map(e => `<div class="card evo"><div class="evhead">${cardT(e.from)}<span class="evarrow">→</span>${cardT(e.to, '<i class="evtag">Éveillée</i>')}</div>
       <div class="evreq"><div class="small mute" style="margin-bottom:6px">Il faut :</div>${e.ki ? `<div class="evki"><b>${fmt(e.ki)}</b> KI</div>` : ''}<div class="evcards">${(e.cards || []).map(c => cardT(c, `<b class="qty">×${c.q}</b>`)).join('')}</div>${e.items.map(itemT).join('')}</div></div>`).join('') || '<div class="empty">Aucun résultat.</div>'; };
-  $('#q').oninput = draw; draw();
+  { let qT = 0; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(draw, 140); }; } draw();
 }
 async function raidGuide(m) {
   const E = S.kb.evolutions?.list || []; const by = {}; const IT = await loadEvoItems();
