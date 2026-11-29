@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=296';
+import * as CFG from './config.js?v=297';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=296';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=296';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=297';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=297';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=296';
-import * as SCAN from './scan.js?v=296';
+import { duelRate } from './ranked.js?v=297';
+import * as SCAN from './scan.js?v=297';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -925,10 +925,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=296'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=297'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=296'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=297'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1091,7 +1091,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=296'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=297'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1171,12 +1171,12 @@ async function loadCollections() {
   // La base renvoie au plus 1 000 lignes par demande : avec tous les membres il y en a bien plus (≈ 9 000 le 25/11). Sans pagination, les collections
   // des membres arrivés en dernier (et leurs mises à jour) n'étaient pas lues : la page Collection montrait l'ancienne version.
   // Lecture page par page « après la dernière ligne lue » (pas de décalage ni de comptage : 10 demandes en parallèle avec décalage faisaient expirer la base, « statement timeout » chez zakiel28).
-  const sel = 'user_id,universe,owned,dupes,qty';
+  const sel = 'user_id,universe,owned,dupes,qty,updated_at';
   const allRows = async () => { const out = []; let last = null; for (let k = 0; k < 60; k++) { let q = sb.from('checklist').select(sel).order('user_id').order('universe').limit(1000); if (last) q = q.or(`user_id.gt.${last.u},and(user_id.eq.${last.u},universe.gt."${String(last.s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`); const { data, error } = await q; if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; last = { u: data[data.length - 1].user_id, s: data[data.length - 1].universe }; } return out; };
   const mineOnly = async () => { const { data } = await sb.from('checklist').select(sel).eq('user_id', S.user.id); return data || []; };
   const safeRows = async () => { try { return await allRows(); } catch (e) { console.warn('collections', e); try { toast('Collections des membres indisponibles pour l’instant : ta collection reste affichée.'); } catch (_) { } return mineOnly(); } };
-  const [rows, { data: profs }] = await Promise.all([safeRows(), sb.from('profiles').select('id,discord,share,status,nen,level,avatar').eq('status', 'approved')]);
-  const C = {}; for (const r of rows || []) { const u = (C[r.user_id] = C[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {} }; }
+  const [rows, { data: profs }] = await Promise.all([safeRows(), sb.from('profiles').select('id,discord,share,status,nen,level,avatar,keep,yuro_name').eq('status', 'approved').then(r => r.error ? sb.from('profiles').select('id,discord,share,status,nen,level,avatar').eq('status', 'approved') : r)]);
+  const C = {}; for (const r of rows || []) { const u = (C[r.user_id] = C[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; }
   S.coll = C; S.members = profs || []; return C;
 }
 const myColl = () => (S.coll[S.user.id] = S.coll[S.user.id] || {});
@@ -1186,10 +1186,28 @@ const myColl = () => (S.coll[S.user.id] = S.coll[S.user.id] || {});
 const collDB = () => new Promise((res, rej) => { const r = indexedDB.open('bfColl', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const collCacheGet = async () => { try { const db = await collDB(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('all:' + S.user.id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } };
 const collCachePut = async v => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'all:' + S.user.id); } catch (e) { /* rien */ } };
-const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {} }; } return C; };
+const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {}, upd: r[5] || null }; } return C; };
+// Date de la dernière mise à jour de la collection d'un membre (29/11) : la plus récente de ses lignes. 0 = inconnue (lignes d'avant l'ajout de la date).
+const collUpd = uid => { let m = 0; for (const r of Object.values(S.coll?.[uid] || {})) { const t = r?.upd ? Date.parse(r.upd) : 0; if (t > m) m = t; } return m; };
+// Liste « je la garde » (29/11) : ces cartes ne sont jamais proposées à l'échange, même en double.
+const keepOf = uid => new Set(((uid === S.user?.id ? S.profile?.keep : (S.members || []).find(p => p.id === uid)?.keep) || []).map(x => String(x).trim().toLowerCase()));
+// Doublons vendus au comptoir depuis la dernière mise à jour de la collection (29/11) : pseudo en jeu (profil) = vendeur relevé au comptoir (LR et UR évolution).
+let soldP = null; S.soldBy = S.soldBy || {};
+const soldLoad = () => soldP || (soldP = (async () => { const names = [...new Set([S.profile, ...(S.members || [])].map(p => (p?.yuro_name || '').trim()).filter(Boolean))]; const out = {}; if (!names.length) return (S.soldBy = out);
+  const esc2 = n => '"' + n.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[%_*]/g, '') + '"';
+  try { const { data } = await sb.from('tx').select('card,seller,sold_at').or(names.map(n => 'seller.ilike.' + esc2(n)).join(',')).gte('sold_at', new Date(Date.now() - 60 * 864e5).toISOString()).order('sold_at', { ascending: false }).limit(2000); for (const r of data || []) { const k = String(r.seller || '').trim().toLowerCase(); (out[k] = out[k] || []).push({ c: String(r.card || '').trim().toLowerCase(), t: Date.parse(r.sold_at) }); } } catch (e) { /* rien */ }
+  return (S.soldBy = out); })());
+// Nombre d'exemplaires de la carte vendus par ce membre depuis sa dernière mise à jour (date inconnue : 14 derniers jours).
+const soldSince = (uid, name) => { const p = uid === S.user?.id ? S.profile : (S.members || []).find(x => x.id === uid); const k = (p?.yuro_name || '').trim().toLowerCase(); if (!k || !S.soldBy[k]) return 0; const t0 = collUpd(uid) || Date.now() - 14 * 864e5, n = String(name).trim().toLowerCase(); return S.soldBy[k].filter(x => x.c === n && x.t > t0).length; };
+// Doublon parti : il a vendu au moins autant d'exemplaires qu'il en avait en trop.
+const soldGone = (uid, cl, c) => { const n = soldSince(uid, c[0]); if (!n) return false; let q = 0; for (const r of Object.values(cl || {})) { const v = r?.qty?.[c[0]]; if (v > q) q = v; } return q ? n >= q - 1 : true; };
+const updTxt = uid => { const t = collUpd(uid); if (!t) return { t: 'date de mise à jour inconnue', old: true }; const d = Math.floor((Date.now() - t) / 864e5); return { t: d < 1 ? 'mise à jour aujourd’hui' : `mise à jour il y a ${d} j`, old: d > 7 }; };
+const updBadge = uid => { const u = updTxt(uid); return `<span class="small mute">${u.t}</span>${u.old ? '<span class="chip" style="border-color:#f3c26b;color:#f3c26b" title="Collection pas mise à jour depuis plus de 7 jours : vérifie avec le membre avant de proposer l’échange.">à vérifier</span>' : ''}`; };
+const tradeMsg = o => `Salut ${o.p.discord} ! Sur le site de la Brigade je vois que tu as en double : ${o.get.map(c => c[0]).join(', ') || '—'}. De mon côté j'ai en double ${o.give.map(c => c[0]).join(', ') || '—'}, qui te manque${o.give.length > 1 ? 'nt' : ''}. Ça te dit d'échanger ?`;
+const copyTradeMsg = async o => { const txt = tradeMsg(o); try { await navigator.clipboard.writeText(txt); toast('Message copié : colle-le sur Discord'); } catch (e) { prompt('Copie ce message :', txt); } };
 let collInflight = null;
 function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; await loadCollections(); S.collAt = Date.now();
-    const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}]);
+    const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}, r.upd || null]);
     const sig = rows.length + ':' + rows.reduce((a, r) => a + r[2].length * 3 + r[3].length * 7, 0) + ':' + (S.members || []).length; S.collSig = sig; collCachePut({ t: Date.now(), rows, profs: S.members, sig });
     return before && before !== sig; })().finally(() => { collInflight = null; }); return collInflight; }
 // À utiliser partout à la place de « await loadCollections() ».
@@ -1382,22 +1400,24 @@ function viewProfile(el, U, id) {
   lrProfileFill(el.querySelector('[data-lrsec]'), id);
 }
 function viewTrades(el, U) {
+  if (!soldP) soldLoad().then(() => { if (el.isConnected) viewTrades(el, U); });
   if (!S.lrRows) { lrLoad().then(() => { if (el.isConnected) viewTrades(el, U); }); }
   const mine = myColl(), myLr = lrMemColl(S.user.id), LU = S.lrRows ? lrUnis() : []; const out = [];
   const rarsOf = cl => { const o = new Set(); for (const u of U) for (const c of u.c) if (!o.has(c[1]) && cl[u.s]?.owned.has(c[0])) o.add(c[1]); return o; }, myR = rarsOf(mine);
-  for (const p of S.members) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}; const give = [], get = [], thR = rarsOf(th);
+  for (const p of S.members) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}; const give = [], get = [], thR = rarsOf(th); const kMe = keepOf(S.user.id), kTh = keepOf(p.id), okGet = c => !kTh.has(c[0].toLowerCase()) && !soldGone(p.id, th, c), okGive = c => !kMe.has(c[0].toLowerCase()) && !soldGone(S.user.id, mine, c);
     for (const u of U) for (const c of u.c) { if (myR.has(c[1]) && th[u.s]?.dupes.has(c[0]) && !mine[u.s]?.owned.has(c[0])) get.push(c); if (thR.has(c[1]) && mine[u.s]?.dupes.has(c[0]) && !th[u.s]?.owned.has(c[0])) give.push(c); }
     // LR en double / LR manquantes (27/11)
     { const tl = lrMemColl(p.id); for (const u of LU) for (const c of u.c) { if (tl[u.s]?.dupes.has(c[0]) && !myLr[u.s]?.owned.has(c[0])) get.push(c); if (myLr[u.s]?.dupes.has(c[0]) && !tl[u.s]?.owned.has(c[0])) give.push(c); } }
+    { const g2 = get.filter(okGet), v2 = give.filter(okGive); get.length = 0; get.push(...g2); give.length = 0; give.push(...v2); }
     if (give.length || get.length) out.push({ p, give, get, score: Math.min(give.length, get.length) * 10 + give.length + get.length }); }
   out.sort((a, b) => b.score - a.score);
   const tg = out.reduce((a, o) => a + o.get.length, 0), tv = out.reduce((a, o) => a + o.give.length, 0);
   el.innerHTML = `<div class="card section"><span class="chip red">Match automatique</span><h2 style="margin-top:10px">${out.length} membre${out.length > 1 ? 's' : ''} avec qui échanger</h2><p class="mute" style="margin:0">Le site croise en un clic les doublons et les cartes recherchées de tous les membres qui partagent leur collection : <b>${tg}</b> carte${tg > 1 ? 's' : ''} qu'on peut te donner, <b>${tv}</b> que tu peux donner. Il ne reste qu'à les contacter sur le Discord.</p><p class="small mute" style="margin:8px 0 0">Doublons et manquantes viennent de « Ma collection » (import SSR / UR ou à la main).</p></div>
     ${S.profile.share ? '' : '<div class="msg">Ta collection n\'est pas partagée : les autres ne te voient pas dans leurs échanges.</div>'}
-    ${out.map(o => `<div class="card section"><div class="row"><h3 style="margin:0">${esc(o.p.discord)}</h3><span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span>' : ''}<button class="btn ghost" data-msg="${esc(o.p.id)}" style="min-height:36px">Copier un message</button><a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px">Profil</a></div>
+    ${out.map(o => `<div class="card section"><div class="row"><h3 style="margin:0">${esc(o.p.discord)}</h3>${updBadge(o.p.id)}<span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span>' : ''}<button class="btn ghost" data-msg="${esc(o.p.id)}" style="min-height:36px">Copier un message</button><a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px">Profil</a></div>
       <div class="small mute" style="margin-top:10px">Il peut te donner (${o.get.length})</div><div class="tiles">${o.get.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div>
       <div class="small mute" style="margin-top:10px">Tu peux lui donner (${o.give.length})</div><div class="tiles">${o.give.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div></div>`).join('') || '<div class="empty">Pas encore d\'échange possible. Plus il y a de membres qui partagent et déclarent leurs doublons, plus il y en aura.</div>'}`;
-  el.querySelectorAll('[data-msg]').forEach(b => b.onclick = async () => { const o = out.find(x => x.p.id === b.dataset.msg); const txt = `Salut ${o.p.discord} ! Sur le site de la Brigade je vois que tu as en double : ${o.get.map(c => c[0]).join(', ') || '—'}. De mon côté j'ai en double ${o.give.map(c => c[0]).join(', ') || '—'}, qui te manque${o.give.length > 1 ? 'nt' : ''}. Ça te dit d'échanger ?`; try { await navigator.clipboard.writeText(txt); toast('Message copié : colle-le sur Discord'); } catch (e) { prompt('Copie ce message :', txt); } });
+  el.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => copyTradeMsg(out.find(x => x.p.id === b.dataset.msg)));
 }
 
 /* ---------- Collection SSR / UR : toutes les cartes de ces raretés (pas seulement les univers Prestige) ---------- */
@@ -1590,11 +1610,13 @@ P.collection = async (m, tab = '') => {
   }
   function vTrades(el, X) {
     if ((X.lr || X.all) && !lrDone) { lrP.then(() => { if (el.isConnected) vTrades(el, X); }); }
+    if (!soldP) soldLoad().then(() => { if (el.isConnected) vTrades(el, X); });
     const out = [];
     // Raretés vraiment importées par chacun : une rareté où un membre n'a AUCUNE carte n'est pas « toute manquante », elle n'est juste pas importée (27/11).
     const rarsOf = cl => { const o = new Set(); for (const u of X.U) for (const c of u.c) if (!o.has(c[1]) && has(cl, u, c[0])) o.add(c[1]); return o; }, myR = rarsOf(coll);
     for (const p of S.members) { if (!p.share || p.id === S.user.id) continue; const th = X.lr ? lrOf(p.id) : X.all ? mergeColl(S.coll[p.id] || {}, lrOf(p.id)) : (S.coll[p.id] || {}); const give = [], get = [], thR = rarsOf(th);
-      for (const u of X.U) for (const c of u.c) { if (myR.has(c[1]) && dup(th, u, c[0]) && !has(coll, u, c[0])) get.push(c); if (thR.has(c[1]) && dup(coll, u, c[0]) && !has(th, u, c[0])) give.push(c); }
+      const kMe = keepOf(S.user.id), kTh = keepOf(p.id);
+      for (const u of X.U) for (const c of u.c) { const k = c[0].toLowerCase(); if (myR.has(c[1]) && dup(th, u, c[0]) && !has(coll, u, c[0]) && !kTh.has(k) && !soldGone(p.id, th, c)) get.push(c); if (thR.has(c[1]) && dup(coll, u, c[0]) && !has(th, u, c[0]) && !kMe.has(k) && !soldGone(S.user.id, coll, c)) give.push(c); }
       if (give.length || get.length) out.push({ p, give, get, score: Math.min(give.length, get.length) * 10 + give.length + get.length }); }
     // Filtre par rareté (onglet « Toutes ») : ne garder que les échanges de LR, UR, SSR… (27/11, choix gardé sur l'appareil).
     let rf = ''; try { rf = X.all ? (localStorage.bf_trR || '') : ''; } catch (e) { /* rien */ }
@@ -1609,13 +1631,14 @@ P.collection = async (m, tab = '') => {
     if (!fo && win) { const keep = out.filter(o => o.give.length && o.get.length); out.length = 0; out.push(...keep); }
     const trRar = fo || !X.all ? '' : `<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap"><span class="small mute" style="align-self:center">Rareté :</span>${[['', 'Toutes'], ['S', 'LR'], ['EVO', 'UR évo'], ['M', 'UR'], ['L', 'SSR'], ['E', 'SR'], ['R', 'R'], ['C', 'C']].map(([k, l]) => `<button class="btn ${rf === k ? 'primary' : 'ghost'}" data-trr="${k}" style="min-height:32px;padding:0 12px">${l}</button>`).join('')}</div>`;
     const trFilt = fo ? '' : trRar + `<div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn ${win ? 'ghost' : 'primary'}" data-trw="0" style="min-height:34px">Tous (${nAll})</button><button class="btn ${win ? 'primary' : 'ghost'}" data-trw="1" style="min-height:34px">🤝 Gagnant-gagnant (${nWin})</button></div>`;
-    el.innerHTML = (fo ? `<div class="row" style="margin-bottom:8px"><button class="btn ghost" id="trBack" style="min-height:34px">← Tous les échanges</button></div>` : '') + (fo ? '' : `<p class="mute">Le site croise tes doublons ${X.label} avec les ${X.label} qui manquent aux autres membres, et inversement.</p>` + trFilt + (out.length ? '<div class="row" style="margin:8px 0"><button class="btn ghost" id="trAll" style="min-height:34px">Tout déplier</button></div>' : '')) + (out.map(o => `<details class="card section trd"><summary class="row" style="cursor:pointer;list-style:none"><span class="trc">▸</span><h3 style="margin:0">${esc(o.p.discord)}</h3><span class="small mute">te donne ${o.get.length} · reçoit ${o.give.length}</span><span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span>' : ''}<a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px" onclick="event.stopPropagation()">Profil</a></summary>
+    el.innerHTML = (fo ? `<div class="row" style="margin-bottom:8px"><button class="btn ghost" id="trBack" style="min-height:34px">← Tous les échanges</button></div>` : '') + (fo ? '' : `<p class="mute">Le site croise tes doublons ${X.label} avec les ${X.label} qui manquent aux autres membres, et inversement.</p>` + trFilt + (out.length ? '<div class="row" style="margin:8px 0"><button class="btn ghost" id="trAll" style="min-height:34px">Tout déplier</button></div>' : '')) + (out.map(o => `<details class="card section trd"><summary class="row" style="cursor:pointer;list-style:none"><span class="trc">▸</span><h3 style="margin:0">${esc(o.p.discord)}</h3><span class="small mute">te donne ${o.get.length} · reçoit ${o.give.length}</span>${updBadge(o.p.id)}<span class="sp"></span>${o.give.length && o.get.length ? '<span class="chip ok">Échange gagnant-gagnant</span><button class="btn ghost" data-trmsg="${esc(o.p.id)}" style="min-height:36px">Copier le message</button>' : ''}<a class="btn ghost" href="${memHref(o.p.id)}" style="min-height:36px" onclick="event.stopPropagation()">Profil</a></summary>
       <div class="small mute" style="margin-top:10px">Il peut te donner (${o.get.length})</div><div class="tiles">${o.get.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div>
       <div class="small mute" style="margin-top:10px">Tu peux lui donner (${o.give.length})</div><div class="tiles">${o.give.map(c => tile(c, true, false)).join('') || '<span class="mute small">—</span>'}</div></details>`).join('') || '<div class="empty">Pas encore d\'échange possible sur les ' + X.label + '. Plus il y a de membres qui importent leur collection et la partagent, plus il y en aura.</div>');
     if (fo) { const d0 = el.querySelector('details.trd'); if (d0) d0.open = true;
       // Arrivée directe sur le membre (sous les menus fixés en haut).
       requestAnimationFrame(() => { const top = el.getBoundingClientRect().top + scrollY - (document.querySelector('.n2top')?.offsetHeight || document.querySelector('.top')?.offsetHeight || 0) - 12; scrollTo({ top: Math.max(0, top), behavior: 'instant' }); });
       const bk = el.querySelector('#trBack'); if (bk) bk.onclick = () => { autoImp = null; history.replaceState(null, '', `#collection/${rk}/echanges`); vTrades(el, X); }; }
+    el.querySelectorAll('[data-trmsg]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); copyTradeMsg(out.find(x => x.p.id === b.dataset.trmsg)); });
     el.querySelectorAll('[data-trr]').forEach(b => b.onclick = () => { try { localStorage.bf_trR = b.dataset.trr; } catch (e) { /* rien */ } vTrades(el, X); });
     el.querySelectorAll('[data-trw]').forEach(b => b.onclick = () => { try { localStorage.bf_trwin = b.dataset.trw; } catch (e) { /* rien */ } vTrades(el, X); });
     { const ta = el.querySelector('#trAll'); if (ta) ta.onclick = () => { const ds = [...el.querySelectorAll('details.trd')], open = !ds.every(d => d.open); ds.forEach(d => d.open = open); ta.textContent = open ? 'Tout replier' : 'Tout déplier'; }; }
@@ -2052,7 +2075,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=296'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=297'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -2504,9 +2527,17 @@ function npBanner() {
 P.reglages = async m => {
   m.innerHTML = `<h1>Réglages</h1><p class="mute">Ton profil sur le site de la Brigade.</p>
     <div class="card section"><div class="row" style="flex-wrap:nowrap;align-items:center"><div style="flex:1;min-width:0"><b>Partager ma collection avec la Brigade</b><div class="small mute">${SHARE_TXT}</div></div><label class="switch"><input type="checkbox" id="rsh" ${S.profile.share ? 'checked' : ''}><span></span></label></div></div>
+    <div class="card section"><b>Mon pseudo dans le jeu</b><div class="small mute" style="margin:4px 0 8px">Sert à retirer des échanges les doublons que tu as déjà vendus au comptoir du marché.</div><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="ryn" maxlength="40" placeholder="ex. OnlyWIZZOX" value="${esc(S.profile.yuro_name || '')}" style="flex:1;min-width:0"><button class="btn ghost" id="rynb">Enregistrer</button></div></div>
+    <div class="card section"><b>Je la garde</b><div class="small mute" style="margin:4px 0 8px">Ces cartes ne sont jamais proposées aux autres dans les échanges, même si tu les as en double.</div><div id="rkp" class="row" style="gap:6px;flex-wrap:wrap"></div><div class="row" style="gap:8px;flex-wrap:nowrap;margin-top:8px"><input id="rki" list="rkl" placeholder="Nom de la carte" style="flex:1;min-width:0"><datalist id="rkl">${[...new Set((S.feats?.rows || []).filter(r => r[1] === 'S' || r[1] === 'M').map(r => r[2]))].sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn ghost" id="rkb">Ajouter</button></div></div>
     <a class="card section rgl-np" href="#notifs" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit"><span style="width:26px;height:26px;flex:none;display:grid;place-items:center">${ico('bell')}</span><div style="flex:1;min-width:0"><b>Notifications</b><div class="small mute">Alertes marché, invitations Mercato, nouveautés : sur le site et en push.</div></div><span class="mute">›</span></a>
     <div class="card section"><b>Compte</b><p class="small mute" style="margin:4px 0 10px">Connecté avec Discord : ${esc(S.profile.discord)}</p><button class="btn ghost" id="rlo">Se déconnecter</button></div>`;
   $('#rsh').onchange = async e => { const { error } = await sb.rpc('set_share', { v: e.target.checked }); if (error) { toast(error.message); e.target.checked = !e.target.checked; return; } S.profile.share = e.target.checked; toast(e.target.checked ? 'Collection partagée avec la Brigade' : 'Collection privée'); };
+  $('#rynb').onclick = async () => { const v = $('#ryn').value.trim(); const { error } = await sb.rpc('set_yuro_name', { v }); if (error) { toast(error.message); return; } S.profile.yuro_name = v || null; soldP = null; toast('Pseudo enregistré'); };
+  const keepDraw = () => { const L = S.profile.keep || []; $('#rkp').innerHTML = L.length ? L.map((n, i) => `<span class="chip">${esc(n)} <button data-kx="${i}" aria-label="Retirer ${esc(n)}" style="background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 4px">×</button></span>`).join('') : '<span class="small mute">Aucune carte pour l’instant.</span>';
+    $('#rkp').querySelectorAll('[data-kx]').forEach(b => b.onclick = () => keepSave(L.filter((_, i) => i !== +b.dataset.kx))); };
+  const keepSave = async L => { const { error } = await sb.rpc('set_keep', { v: L }); if (error) { toast(error.message); return; } S.profile.keep = L; const me = (S.members || []).find(p => p.id === S.user.id); if (me) me.keep = L; keepDraw(); };
+  $('#rkb').onclick = () => { const v = $('#rki').value.trim(); if (!v) return; const L = S.profile.keep || []; if (L.some(x => x.toLowerCase() === v.toLowerCase())) { toast('Déjà dans la liste'); return; } $('#rki').value = ''; keepSave([...L, v]); };
+  keepDraw();
   $('#rlo').onclick = async () => { if (confirmBox('Te déconnecter ?')) { await sb.auth.signOut(); authView(); } };
 };
 
