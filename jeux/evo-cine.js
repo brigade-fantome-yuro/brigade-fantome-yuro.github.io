@@ -84,7 +84,7 @@ const crackSVG = () => `<svg class="evc-cracks" viewBox="0 0 100 100" preserveAs
 export function evoCine(host, steps, opts = {}) {
   css();
   const el = document.createElement('div'); el.className = 'evc';
-  el.innerHTML = `${opts.who ? `<div class="evc-who">${esc(opts.who)}</div>` : ''}<div class="evc-rays"></div><div class="evc-stage"><div class="evc-glow"></div><div class="evc-ring"></div><div class="evc-ring"></div><div class="evc-ring"></div><div class="evc-shock"></div><div class="evc-card"></div></div><div class="evc-flash"></div><div class="evc-cap"></div>`;
+  el.innerHTML = `${opts.who ? `<div class="evc-who">${esc(opts.who)}</div>` : ''}<div class="evc-rays"></div><div class="evc-stage"><div class="evc-glow"></div><div class="evc-ring"></div><div class="evc-ring"></div><div class="evc-ring"></div><div class="evc-shock"></div><div class="evc-card face"></div></div><div class="evc-flash"></div><div class="evc-cap"></div>`;
   host.appendChild(el);
   const $ = s => el.querySelector(s), card = $('.evc-card'), stage = $('.evc-stage'), timers = [];
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
