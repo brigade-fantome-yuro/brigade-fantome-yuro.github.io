@@ -38,9 +38,13 @@ const pts = c => ({ S: 5, A: 4, B: 3 }[Z.tier?.[c.id]] || 2);
 const vil = c => !!Z.vil?.has(c.id);
 const ruleTxt = r => !r ? 'Sans règle' : r.id === 'imposed' ? `Carte imposée : ${card(r.card)?.n || '?'} dans toutes les équipes.` : (RULES.find(x => x[0] === r.id)?.[1] || r.id);
 const unit = (c, st) => { const s = Z.ctx.statsAt(c, st); return { name: c.n, rarity: 'Secret', image: Z.ctx.lrImg(c), hp: s.hp, atk: s.atk }; };
-// Bans : visibles de tous dès qu'ils sont faits (Nicolas 29/11), une carte bannie est interdite aux deux joueurs.
+// Bans façon Brawl Stars classé (Nicolas 29/11) : tout le monde bannit en même temps, sans voir les bans adverses ;
+// on voit ceux de ses coéquipiers (et on ne peut pas bannir la même carte qu'eux). À la fin du temps (ou quand tout le monde
+// a banni), tous les bans sont révélés d'un coup, et une carte bannie est interdite à tous les joueurs.
 const allBans = G => [...new Set(Object.values(G.bansPub || {}).flat().map(Number))];
 const banN = G => G.rule?.id === 'ban2' ? 2 : 1;
+const mateOf = (G, a, b) => a === b || (G.fmt.mode === 'equipes' && G.members.find(x => x.uid === a)?.team === G.members.find(x => x.uid === b)?.team);
+const teamBans = (G, uid) => [...new Set(Object.entries(G.bans || {}).filter(([u]) => mateOf(G, u, uid)).flatMap(([, L]) => L).map(Number))];
 // Raison pour laquelle une carte est interdite pour tout le monde (règle ou ban), sinon ''.
 function forbid(G, c) {
   const r = G.rule, bans = allBans(G);
@@ -119,7 +123,15 @@ function ensureCss() {
   .mjd-rule{font-size:20px;font-weight:800;margin:6px 0;transition:opacity .15s}.mjd-rule.spin{opacity:.55}
   .mjd-tm{font-variant-numeric:tabular-nums;font-weight:700}.mjd-tm.hot{color:var(--blood2)}
   .mjd-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
-  .mjd-flt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mjd-flt input{flex:1;min-width:180px}`;
+  .mjd-flt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mjd-flt input{flex:1;min-width:180px}
+  .mjd-bans{margin:10px 0}.mjd-banrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .mjd-banrow figure{position:relative;margin:0;width:92px;text-align:center}.mjd-banrow img{width:92px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;filter:grayscale(1) brightness(.55);border:2px solid #c0392b}
+  .mjd-banrow i{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) rotate(-14deg);background:#c0392b;color:#fff;font:900 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.12em;padding:4px 8px;border-radius:4px;font-style:normal;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .mjd-banrow figcaption{font-size:12px;font-weight:700;margin-top:4px;line-height:1.2}.mjd-banrow small{display:block;font-weight:400;opacity:.7}
+  .mjd-bans.fresh figure{animation:mjdBan .5s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--k) * .35s)}
+  .mjd-bans.fresh i{animation:mjdStamp .35s ease-out both;animation-delay:calc(var(--k) * .35s + .3s)}
+  @keyframes mjdBan{from{opacity:0;transform:translateY(-14px) scale(.85)}to{opacity:1;transform:none}}
+  @keyframes mjdStamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2)}to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}`;
   document.head.appendChild(s);
 }
 
@@ -134,7 +146,7 @@ function hub(m) {
   <div class="card section"><h2>Rejoindre</h2><div class="row"><input id="dCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="dJoin">Rejoindre</button></div><p class="red small" id="dErr"></p></div>
   <div class="card section"><h2>Règles du jeu</h2><ul class="small">
     <li>Avec règle : une règle du tournoi tirée au hasard au lancement (${RULES.map(r => r[1].replace(/\.$/, '')).map(esc).join(' · ')}).</li>
-    <li>Chaque joueur bannit 1 carte (2 avec la règle « double ban »), en ${TIME.ban} s. Les bans sont visibles de tous et définitifs : une carte bannie est interdite aux deux joueurs.</li>
+    <li>Chaque joueur bannit 1 carte (2 avec la règle « double ban »), en ${TIME.ban} s. Bans à l’aveugle comme en classé Brawl Stars : on ne voit pas les bans adverses (on voit ceux de son équipe), puis tous les bans sont révélés en même temps. Une carte bannie est interdite à tout le monde.</li>
     <li>Choix de l’équipe (${TIME.pick / 60} min) : 3 cartes, 1 par rôle, toutes aux mêmes étoiles. Les cartes interdites par la règle ou les bans sont grisées. Puis « Prêt ».</li>
     <li>Écran scindé avec les pseudos et la révélation des équipes, puis combat. ${TIME.move} s par coup (sinon coup automatique).</li>
     <li>Équipes : duels 1 contre 1 en même temps, l’équipe qui a le plus de victoires gagne (égalité : PV restants). Royale : comme le Mercato royale.</li></ul></div>`;
@@ -217,8 +229,8 @@ function hAct(uid, t, p) {
     }
     case 'ban': {
       if (G.stage !== 'ban' || mi < 0) return; const c = card(p.card); if (!c || (G.rule?.id === 'imposed' && c.id === +G.rule.card) || forbid(G, c)) return;
-      const L = G.bansPub[uid] = G.bansPub[uid] || []; if (L.length >= banN(G)) return; L.push(c.id); G.bans = G.bansPub;
-      log(G, `${G.members[mi].name} bannit ${c.n}.`); G.banDone[uid] = L.length >= banN(G);
+      if (teamBans(G, uid).includes(c.id)) return;
+      const L = G.bans[uid] = G.bans[uid] || []; if (L.length >= banN(G)) return; L.push(c.id); G.banDone[uid] = L.length >= banN(G);
       if (G.members.every(x => G.banDone[x.uid])) return toPick(G); return commit();
     }
     case 'pick': {
@@ -238,7 +250,7 @@ function hAct(uid, t, p) {
   }
 }
 function toPick(G) {
-  G.stage = 'pick'; G.dl = Date.now() + TIME.pick * 1000;
+  G.bansPub = JSON.parse(JSON.stringify(G.bans || {})); G.banRevealAt = Date.now(); G.stage = 'pick'; G.dl = Date.now() + (TIME.pick + 4) * 1000;
   const L = allBans(G).map(id => card(id)?.n).filter(Boolean); log(G, L.length ? `Bannies : ${L.join(', ')}.` : 'Aucune carte bannie.'); commit();
 }
 function toFights(G) {
@@ -326,18 +338,21 @@ const fltHTML = () => `<div class="mjd-flt"><input id="dQ" placeholder="Chercher
 const shown = () => { const q = (Z.q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return pool().filter(c => (!Z.ro || c.c === Z.ro) && (!q || (c.n + ' ' + (c.a || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q))); };
 const ruleBox = G => `<p class="small mute" style="margin:0">${G.fmt.rules ? 'Règle tirée au hasard' : 'Partie sans règle'}</p><div class="mjd-rule" id="dRule">${esc(G.fmt.rules ? ruleTxt(G.rule) : '1 ban par joueur')}</div>`;
 function banHTML(G) {
-  const me = meIdx(G), mine = (G.bansPub || {})[Z.me] || [], n = banN(G), imp = G.rule?.id === 'imposed' ? +G.rule.card : null, all = allBans(G);
-  const who = G.members.map(x => { const L = (G.bansPub || {})[x.uid] || []; return `${esc(x.name)} : ${L.length ? L.map(id => '<b>' + esc(card(id)?.n || '?') + '</b>').join(', ') : '…'}`; }).join(' · ');
+  const me = meIdx(G), mine = (G.bans || {})[Z.me] || [], n = banN(G), imp = G.rule?.id === 'imposed' ? +G.rule.card : null, all = me < 0 ? [] : teamBans(G, Z.me);
+  const who = G.members.map(x => { const L = (G.bans || {})[x.uid] || [], see = me >= 0 && mateOf(G, x.uid, Z.me); return `${esc(x.name)} : ${see && L.length ? L.map(id => '<b>' + esc(card(id)?.n || '?') + '</b>').join(', ') : G.banDone[x.uid] ? '✅ a banni' : '…'}`; }).join(' · ');
   if (me < 0) return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>Phase de ban</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small">${who}</p></div>`;
-  return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>${n > 1 ? `Bannis ${n} cartes` : 'Bannis une carte'}</b> <span class="small mute">(visible de tous, interdite aux deux joueurs)</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
+  return `<div class="card section" id="dPhase">${ruleBox(G)}<p><b>${n > 1 ? `Bannis ${n} cartes` : 'Bannis une carte'}</b> <span class="small mute">(à l’aveugle : les bans adverses sont révélés à la fin${G.fmt.mode === 'equipes' ? ', tu vois ceux de ton équipe' : ''})</span> · <span class="mjd-tm" data-dl="${G.dl}"></span></p>
     <p class="small">${mine.length >= n ? 'Ban envoyé : en attente des autres.' : `Clique sur une carte pour la bannir${n > 1 ? ` (${mine.length}/${n})` : ''}. Le ban est définitif.`}</p><p class="small">Bans : ${who}</p></div>
-    ${fltHTML()}<div class="ar-grid" id="dGrid">${shown().map(c => tileHTML(G, c, (all.includes(c.id) ? 'ban off' : (forbid(G, c) || c.id === imp || mine.length >= n) ? 'off' : ''), all.includes(c.id) ? '<i class="ar-tag">Bannie</i>' : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : '')).join('')}</div>`;
+    ${fltHTML()}<div class="ar-grid" id="dGrid">${shown().map(c => tileHTML(G, c, (all.includes(c.id) ? 'ban off' : (forbid(G, c) || c.id === imp || mine.length >= n) ? 'off' : ''), all.includes(c.id) ? `<i class="ar-tag">${mine.includes(c.id) ? 'Ton ban' : 'Ban équipe'}</i>` : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : '')).join('')}</div>`;
 }
 function pickHTML(G) {
   const me = meIdx(G), mine = Z.my.pick || [], rd = !!G.ready[Z.me], err = mine.length === 3 ? teamErr(G, mine) : '';
   const bans = allBans(G).map(id => card(id)?.n).filter(Boolean), imp = G.rule?.id === 'imposed' ? +G.rule.card : null;
   const who = G.members.map(x => `${esc(x.name)} ${G.ready[x.uid] ? '✅ prêt' : '…'}`).join(' · ');
-  const head = `<div class="card section" id="dPhase">${ruleBox(G)}<p class="small">Bannies : <b>${bans.length ? bans.map(esc).join(', ') : 'aucune'}</b></p><p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
+  const fresh = Z.revSeen !== G.banRevealAt && Date.now() - (G.banRevealAt || 0) < 4000; Z.revSeen = G.banRevealAt;   // animation de révélation une seule fois
+  const rev = Object.entries(G.bansPub || {}).flatMap(([u, L]) => L.map(id => [u, +id])).filter(([, id]) => card(id));
+  const revHTML = `<div class="mjd-bans ${fresh ? 'fresh' : ''}"><b class="small">Bans révélés</b><div class="mjd-banrow">${rev.length ? rev.map(([u, id], k) => { const c = card(id); return `<figure style="--k:${k}"><img src="${esc(Z.ctx.lrImg(c))}" alt=""><i>BANNI</i><figcaption>${esc(c.n)}<small>${esc(G.members.find(x => x.uid === u)?.name || '?')}</small></figcaption></figure>`; }).join('') : '<span class="small mute">Aucun ban.</span>'}</div></div>`;
+  const head = `<div class="card section" id="dPhase">${ruleBox(G)}${revHTML}<p><b>Choix des équipes</b> · <span class="mjd-tm" data-dl="${G.dl}"></span></p><p class="small mute">${who}</p>`;
   if (me < 0) return head + '</div>';
   const used = mine.map(card).filter(Boolean).reduce((a, c) => a + pts(c), 0);
   const why = c => { const f = forbid(G, c); return f ? `<i class="ar-tag">${f}</i>` : c.id === imp ? '<i class="ar-tag" style="background:var(--warn);color:#000">Imposée</i>' : ''; };
@@ -488,7 +503,7 @@ function fightTick() {
 function botsTick(G) {
   const bots = G.members.filter(x => x.bot); if (!bots.length) return;
   const t0 = G.stage === 'ban' ? G.ruleAt + (G.rule ? 3000 : 0) : G.dl - TIME.pick * 1000;
-  if (G.stage === 'ban') for (const b of bots) { if (G.banDone[b.uid] || Date.now() < t0 + 2000 + (b.uid.charCodeAt(5) % 5) * 500) continue; const imp = G.rule?.id === 'imposed' ? +G.rule.card : null; const L = pool().filter(c => c.id !== imp && !forbid(G, c)); const c = L[Math.floor(Math.random() * L.length)]; if (c) return hAct(b.uid, 'ban', { card: c.id }); }
+  if (G.stage === 'ban') for (const b of bots) { if (G.banDone[b.uid] || Date.now() < t0 + 2000 + (b.uid.charCodeAt(5) % 5) * 500) continue; const imp = G.rule?.id === 'imposed' ? +G.rule.card : null; const tb = teamBans(G, b.uid), L = pool().filter(c => c.id !== imp && !forbid(G, c) && !tb.includes(c.id)); const c = L[Math.floor(Math.random() * L.length)]; if (c) return hAct(b.uid, 'ban', { card: c.id }); }
   if (G.stage === 'pick') for (const b of bots) { if (G.ready[b.uid] || Date.now() < t0 + 3000 + (b.uid.charCodeAt(5) % 5) * 700) continue; const t = autoTeam(G); if (t.length === 3) return hAct(b.uid, 'pick', { team: t, ready: true }); }
   if (G.stage === 'fights') for (const m of G.matches) { if (m.round !== G.round || m.w != null || m.sim || !G.members[m.a].bot || !G.members[m.b].bot) continue; m.sim = 1; simBots(G, m); }
 }
