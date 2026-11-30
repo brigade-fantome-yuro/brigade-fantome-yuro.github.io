@@ -303,7 +303,7 @@ const sel = document.getElementById('cardSel'); CARDS.forEach((c, i) => sel.inse
 sel.onchange = () => { CARD = CARDS[+sel.value]; setFace(); document.getElementById('replay').click(); };
 document.fonts?.ready.then(() => backTex.userData.redraw());
 if (!EMB) play('mono');
-else { setFace(); const k = Q.get('k'); if (CINE[k]) { play(k); setTimeout(() => { try { parent.postMessage({ cine: 'done' }, '*'); } catch (e) { /* rien */ } }, 6300); } }
+else { setFace(); const k = Q.get('k'); if (CINE[k]) { play(k); try { parent.postMessage({ cine: 'start' }, '*'); } catch (e) { /* rien */ } setTimeout(() => { try { parent.postMessage({ cine: 'done' }, '*'); } catch (e) { /* rien */ } }, 6300); } }
 requestAnimationFrame(loop);
 </script>
 </body>

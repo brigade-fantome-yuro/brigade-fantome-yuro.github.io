@@ -6,7 +6,8 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
-import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=8';
+import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=9';
+import { vortexSfx } from './cine-sfx.js?v=1';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PER = 5, BATCH = 10;
@@ -557,6 +558,7 @@ const sfx = (() => {
   const swish = (d, f0, f1, v, q = 1.2) => { const a = A(); if (!a) return; const t = a.currentTime, s = noise(a, d), bp = a.createBiquadFilter(), g = a.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d); env(a, g, t, v, d); s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d); };
   const NOTES = { E: [659], L: [784, 988], M: [784, 988, 1319], S: [523, 784, 1047, 1568], T: [523, 784, 1047, 1319, 1760] };
   return {
+    ac: A,
     whoosh: v => swish(.35, 300, 1400, v || .15, .8),
     tear: () => { swish(.32, 900, 5200, .22, 2.5); const a = A(); if (a) for (let i = 0; i < 9; i++) tone(2400 + Math.random() * 1600, i * .032, .02, .03, 'square'); },
     pop: () => { tone(180, 0, .16, .22, 'sine'); swish(.12, 2500, 900, .1); },
@@ -574,7 +576,11 @@ function vxSrc(c, k) { const v = Z?.ctx?.APP_V || '1', m = innerWidth < 900 ? '&
 function vortexHit(host, c, who) {
   host.querySelector('.pk-vx')?.remove();
   host.insertAdjacentHTML('beforeend', `<div class="pk-vx" data-r="${c.r}"><iframe src="${vxSrc(c, 'vortex')}" title="" tabindex="-1"></iframe><div class="cap"><small>${RLAB[c.r].toUpperCase()}${who ? ' · ' + esc(who) : ''}</small>${esc(c.n)}</div></div>`);
-  const el = host.querySelector('.pk-vx'); try { sfx.rise?.(c.r); } catch (e) { /* rien */ }
+  const el = host.querySelector('.pk-vx'), fr = el.querySelector('iframe');
+  // Bruitages calés sur la scène 3D (Nicolas 30/11) : cine.html prévient quand l'animation démarre ; sinon on part après 1,5 s.
+  let go = false; const start = () => { if (go) return; go = true; removeEventListener('message', onMsg); try { vortexSfx(sfx.ac, c.r); } catch (e) { /* rien */ } };
+  const onMsg = e => { if (e.source === fr.contentWindow && e.data?.cine === 'start') start(); };
+  addEventListener('message', onMsg); setTimeout(start, 1500);
   setTimeout(() => el?.remove(), VX_MS);
 }
 // Charge la scène 3D une fois en avance (three.js mis en cache) pour que le premier Vortex parte sans attente.
@@ -590,7 +596,7 @@ function vxWarm() { if (Z?.vxWarm) return; Z.vxWarm = 1; const f = document.crea
 function showHit(host, c, who) {
   if (!host) return; host.querySelector('.pk-hit')?.remove(); host.querySelector('.evc')?.remove();
   // Évolution (SSR → UR, UR → UR évoluée, UR → LR) : cinématique d'évolution du jeu, jouée dans le booster.
-  if (bigEvo(c)) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '' }); return; }
+  if (bigEvo(c)) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '', audio: sfx.ac }); return; }
   if (RANK[c.r] >= 3) { vortexHit(host, c, who); return; }   // LR et plus : cinématique 3D « Vortex » (Nicolas 30/11)
   const lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
   evoCss();   // vraie face de carte du jeu (PV, rareté, anime, étoiles)

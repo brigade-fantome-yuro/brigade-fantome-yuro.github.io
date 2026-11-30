@@ -19,6 +19,7 @@ const KANJI = { E: '傑', L: '伝', M: '神', S: '秘', T: '超' };
 const FX = { L: ['#f5ce65', '#fff3c4'], M: ['#a96bff', '#e6d4ff'], S: ['#ff2d55', '#ffd0d8'], T: ['#bfe9ff', '#ffffff'], E: ['#a657ff', '#e6d4ff'] };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+import { evoStepSfx } from './cine-sfx.js?v=1';
 export const STEP_MS = 4300, HOLD_MS = 1300;
 export const evoMs = n => n * STEP_MS + HOLD_MS;
 
@@ -94,6 +95,7 @@ export function evoCine(host, steps, opts = {}) {
     const t0 = i * STEP_MS;
     at(t0, () => {
       fx(s.to); $('.evc-cap').classList.remove('on');
+      if (opts.audio) evoStepSfx(opts.audio, s.to.r);   // bruitages (Nicolas 30/11)
       if (i === 0) { setCard(s.from); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); }
       $('.evc-rays').style.transition = 'opacity .6s'; $('.evc-rays').style.opacity = i ? '.55' : '0'; $('.evc-glow').style.opacity = '.35';
     });
