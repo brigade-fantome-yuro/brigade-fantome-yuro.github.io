@@ -572,7 +572,7 @@ const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? VX_M
 // Cinématique 3D « Vortex » de cine.html (particules rouges en spirale qui forment la carte), jouée dans un cadre
 // posé sur la moitié du joueur (duel) ou sur le multiplex (3 joueurs et plus).
 const VX_MS = 6800;
-function vxSrc(c, k) { const v = Z?.ctx?.APP_V || '1', m = innerWidth < 900 ? '&m=1' : ''; return c ? `cine.html?v=${v}&embed=1&k=${k}${m}&n=${encodeURIComponent(c.n)}&img=${encodeURIComponent(c.img)}&a=${encodeURIComponent(c.a || '')}&id=${c.id}&hp=${c.hp || 0}` : `cine.html?v=${v}&embed=1&k=none${m}`; }
+function vxSrc(c, k) { const v = Z?.ctx?.APP_V || '1', m = innerWidth < 900 ? '&m=1' : ''; return c ? `cine.html?v=${v}&embed=1&k=${k}${m}&n=${encodeURIComponent(c.n)}&img=${encodeURIComponent(c.img)}&a=${encodeURIComponent(c.a || '')}&id=${c.id}&hp=${c.hp || 0}&st=${c.st ?? 5}` : `cine.html?v=${v}&embed=1&k=none${m}`; }
 function vortexHit(host, c, who) {
   host.querySelector('.pk-vx')?.remove();
   host.insertAdjacentHTML('beforeend', `<div class="pk-vx" data-r="${c.r}"><iframe src="${vxSrc(c, 'vortex')}" title="" tabindex="-1"></iframe><div class="cap"><small>${RLAB[c.r].toUpperCase()}${who ? ' · ' + esc(who) : ''}</small>${esc(c.n)}</div></div>`);
