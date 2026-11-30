@@ -121,8 +121,8 @@ function ensureCss() {
   @media(max-width:899px){.pk-arena{gap:6px}.pk-arena.duo .pk-clock{order:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px;flex-wrap:wrap}
     .pk-arena.duo .pk-clock #pStartIn{flex-basis:100%}.pk-arena.duo #pMe{order:1}.pk-arena.duo .pk-opp{order:2}.pk-arena.duo .pk-best{order:3}
     .pk-side{padding:8px;border-radius:12px}.pk-grid{gap:4px}.pk-bar{margin:4px 0 6px}.pk-hd{font-size:12px}.pk-hd b{font-size:13px}
-    .pk-arena.duo .pk-opp .pk-grid{max-width:300px;margin:0 auto}.pk-best>p,#pMe>p.small{display:none}
-    .pk-arena.duo .pk-clock{position:sticky;top:0;z-index:6;background:rgba(8,6,9,.92);backdrop-filter:blur(6px);padding:4px 0;margin:0 -4px;border-radius:0 0 12px 12px}.pk-arena.duo .pk-ki{margin-top:0;font-size:15px;padding:4px 11px}}
+    .pk-arena.duo .pk-opp .pk-grid{max-width:300px;margin:0 auto}.pk-best>p,#pMe>p.small{display:none}.pk-arena.duo .pk-ki{margin-top:0;font-size:15px;padding:4px 11px}}
+  .pk-arena>.pk-side{margin:0}.pk-arena.duo .pk-clock{position:sticky;top:0;z-index:6;background:rgba(8,6,9,.92);backdrop-filter:blur(6px);padding:4px 0;border-radius:0 0 12px 12px}
   .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
   .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
   .pk-side.me{border-color:#5a1222}
