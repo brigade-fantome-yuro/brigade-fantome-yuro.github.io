@@ -176,7 +176,7 @@ function ensureCss() {
   .pk-best p{margin:4px 0 10px}
   .pk-best .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
   .pk-best .it{min-width:0}.pk-best .it>span{display:block;font:700 11px/1.2 Outfit,sans-serif;color:#e8dcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
-  .pk-best .it.me>span{color:#ff8fa0}
+  .pk-best .it.mine>span{color:#ff8fa0}
   .pk-best .face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size}.pk-best .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-best .face img{width:100%;height:100%;aspect-ratio:auto;border:0}
   .pk-best .it.new .face{animation:pkoIn .45s cubic-bezier(.2,.9,.25,1.15) both}
   .pk-flash{animation:pkFlash 1.2s ease-out}@keyframes pkFlash{0%{box-shadow:0 0 0 0 rgba(255,45,85,.9) inset}100%{box-shadow:0 0 0 30px rgba(255,45,85,0) inset}}
@@ -516,7 +516,7 @@ function paintShared(G, animate) {
     const all = []; for (const x of G.members) { const P = pulls(G, x.uid); const seen = new Set(); P.ids.slice(0, n * PER).forEach(id => { if (!seen.has(id)) { seen.add(id); all.push({ c: card(id), x }); } }); }
     const top = all.filter(e => e.c).sort((a, b) => RANK[b.c.r] - RANK[a.c.r] || b.c.p - a.c.p).slice(0, 12);
     const prev = new Set(Z.bestIds || []); Z.bestIds = top.map(e => e.x.uid + ':' + e.c.id);
-    g.innerHTML = top.map(e => `<div class="it ${e.x.uid === Z.me ? 'me' : ''} ${animate && !prev.has(e.x.uid + ':' + e.c.id) ? 'new' : ''}"><span>@${esc(e.x.name)}</span><div class="face">${faceHTML(e.c)}</div></div>`).join('');
+    g.innerHTML = top.map(e => `<div class="it ${e.x.uid === Z.me ? 'mine' : ''} ${animate && !prev.has(e.x.uid + ':' + e.c.id) ? 'new' : ''}"><span>${esc(String(e.x.name).startsWith('@') ? e.x.name : '@' + e.x.name)}</span><div class="face">${faceHTML(e.c)}</div></div>`).join('');
   };
   if (animate) setTimeout(paint, REVEAL - 300); else paint();
 }
