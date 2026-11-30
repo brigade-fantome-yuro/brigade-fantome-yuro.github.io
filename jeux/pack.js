@@ -439,7 +439,8 @@ function openHTML(G) {
 // Ouverture comme dans le jeu (Nicolas 30/11) : le sachet Éclipse apparaît, la fermeture éclair court sur la bande du haut,
 // le haut s'arrache, puis les cartes se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
 const PACK_MS = 1650;
-const REVEAL = PACK_MS + 250 + 10 * 160 + 300;   // sachet, retournement des 10 cartes, puis la grosse carte
+const FLIP = 250;   // une carte retournée toutes les 0,25 s (Nicolas 30/11)
+const REVEAL = PACK_MS + 250 + 10 * FLIP + 300;   // sachet, retournement des 10 cartes, puis la grosse carte
 const PACK_IMG = 'https://yurocollection.fr/assets/ui/pack-eclipse.webp', YLOGO = 'https://yurocollection.fr/assets/yuro-logo.png';
 const BACK = `<span class="pk-back"><i></i><img src="${YLOGO}" alt=""></span>`;
 const CODE = { E: 'SR', L: 'SSR', M: 'UR', S: 'LR', T: 'TRS' }, LC = { E: '#c08bff', L: '#ffd56a', M: '#ff9bd6', S: '#ff4b68', T: '#ffffff' };
@@ -506,7 +507,7 @@ function takeover(x, n, withReveal) {
   document.getElementById('pkTake')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, !withReveal, k)).join('')}</div></div></div>`);
   const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side');
-  if (withReveal) { packFx(host, top, true); flipRTL(T.querySelector('.pk-grid'), 160, true); }
+  if (withReveal) { packFx(host, top, true); flipRTL(T.querySelector('.pk-grid'), FLIP, true); }
   const d = withReveal ? REVEAL : 0;
   setTimeout(() => showHit(host, top, x.name), d);
   setTimeout(() => T.remove(), d + hitMs(top) + 200);
@@ -514,7 +515,7 @@ function takeover(x, n, withReveal) {
 // Ouverture synchronisée (Nicolas 29/11) : tout le monde ouvre ses 10 boosters au même instant, toutes les SLOT ms.
 // Quand quelqu'un sort une LR ou une évolution, l'ouverture suivante de TOUS les joueurs attend la fin de sa cinématique.
 // Le calendrier se déduit des tirages (identiques chez tout le monde) : aucun joueur ne peut aller plus vite qu'un autre.
-const SLOT = 5400, LEAD = 3000;
+const SLOT = 6200, LEAD = 3000;   // 6,2 s par ouverture : sachet + 10 cartes à 0,25 s + la Mythique visible
 function schedule(G) {
   if (Z.sch && Z.sch.game === G.game) return Z.sch;
   const t0 = G.game + LEAD, starts = [], bigs = []; let t = t0;
@@ -534,7 +535,7 @@ function paintMe(G, animate) {
   $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
   const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10) : [];   // la meilleure à gauche, retournée en dernier (droite → gauche)
   el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
-  if (animate) { packFx($('#pMe'), top[0], true); flipRTL(el, 160, true); }
+  if (animate) { packFx($('#pMe'), top[0], true); flipRTL(el, FLIP, true); }
 }
 // Compteur de KI au centre (−10 000 KI à chaque ouverture de 10 boosters) et grille commune « Meilleurs tirages » (Nicolas 30/11).
 function paintShared(G, animate) {
@@ -580,7 +581,7 @@ function updateOthers(G, animate) {
     $('#pOppCnt').innerHTML = cntHTML(counts(G, x.uid, n));
     const top = n ? best(batchCards(G, x.uid, n)).slice(0, 10) : [];
     $('#pOppGrid').innerHTML = Array.from({ length: 10 }, (_, k) => tile(top[k], !animate, k)).join('');
-    if (animate) { packFx($('#pOpp'), top[0]); flipRTL($('#pOppGrid'), 160); }
+    if (animate) { packFx($('#pOpp'), top[0]); flipRTL($("#pOppGrid"), FLIP); }
     const b = n ? best(batchCards(G, x.uid, n))[0] : null;
     if (animate && b && RANK[b.r] === 2 && !b.from) setTimeout(() => { const o = $('#pOpp'); if (!o) return; o.classList.remove('pk-flash'); void o.offsetWidth; o.classList.add('pk-flash'); showHit(o, b, x.name); }, REVEAL);
     return;
