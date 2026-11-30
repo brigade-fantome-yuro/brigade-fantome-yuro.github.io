@@ -6,7 +6,7 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
-import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=6';
+import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=7';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PER = 5, BATCH = 10;
@@ -44,8 +44,18 @@ async function loadDB() {
   // UR d'évolution (Nicolas 29/11) : une carte de base tirée évolue tout de suite dans le booster (Boros → Boros Second Form…).
   const byName = new Map([...cards.values()].map(c => [c.n, c.id])), evo = new Map();
   for (const e of Z.ctx.S.kb?.evolutions?.list || []) { const a = byName.get(e.from?.n), b = byName.get(e.to?.n); if (a && b && a !== b) evo.set(a, b); }
+  // Les formes évoluées ne sortent JAMAIS directement d'un booster (Nicolas 30/11 : Aizen ( Hōgyoku ) LR n'est pas packable,
+  // il faut tirer Aizen UR puis le voir évoluer). On les retire des tirages, quelle que soit leur rareté.
+  const tgt = new Set(evo.values()); for (const r of Object.keys(by)) by[r] = by[r].filter(id => !tgt.has(id));
   const W = j.pack.eclipse, RW = [['E', W['Épique']], ['L', W['Légendaire']], ['M', W['Mythique']], ['S', W['Secret']], ['T', W['Transcendant']]];
-  DB = { cards, by, RW, evo, tot: RW.reduce((s, x) => s + x[1], 0) };
+  // Probabilité qu'une carte de base tirée évolue : la forme évoluée sort aussi souvent qu'une carte normale de sa rareté
+  // (chance par carte de la rareté d'arrivée ÷ chance par carte de la rareté de départ). Sans ça, une SSR banale évoluait à
+  // chaque tirage et les mêmes UR d'évolution tombaient plusieurs fois par partie (Nicolas 30/11).
+  const per = Object.fromEntries(RW.map(([r, w]) => [r, w / Math.max(1, by[r].length)])), evoP = new Map();
+  for (const [a, b] of evo) { const A = cards.get(a), B = cards.get(b); evoP.set(a, Math.min(1, (per[B.r] || 0) / (per[A.r] || 1))); }
+  // Boros → Boros Second Form : seulement si le joueur a déjà tiré Saitama dans la partie (Nicolas 30/11).
+  const need = new Map(); { const bo = byName.get('Boros'), sa = byName.get('Saitama'); if (bo && sa && evo.has(bo)) need.set(bo, sa); }
+  DB = { cards, by, RW, evo, evoP, need, tot: RW.reduce((s, x) => s + x[1], 0) };
 }
 const card = id => DB?.cards.get(+id);
 function hashStr(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return (h ^ h >>> 16) >>> 0; }
@@ -55,11 +65,12 @@ const PULLS = new Map();
 function pulls(G, uid) {
   const key = G.code + ':' + G.game + ':' + uid; let P = PULLS.get(key); if (P) return P;
   const R = rng(hashStr(key)), ids = new Array(NP(G) * PER), cum = [], ev = {};
-  const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 };
+  const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 }, got = new Set();
   for (let i = 0; i < ids.length; i++) {
     let x = R() * DB.tot, r = 'E'; for (const [k, w] of DB.RW) { if (x < w) { r = k; break; } x -= w; }
     const L = DB.by[r].length ? DB.by[r] : DB.by.E; let id = L[Math.floor(R() * L.length)];
-    if (DB.evo.has(id)) { const ch = []; for (let g = 0; g < 3 && DB.evo.has(id); g++) { ch.push(id); id = DB.evo.get(id); } ev[i] = ch; }   // chaîne : SSR → UR → UR évoluée…
+    got.add(id);
+    if (DB.evo.has(id)) { const ch = []; for (let g = 0; g < 3 && DB.evo.has(id); g++) { const nd = DB.need.get(id); if (nd ? !got.has(nd) : R() >= DB.evoP.get(id)) break; ch.push(id); id = DB.evo.get(id); } if (ch.length) ev[i] = ch; }   // chaîne : SSR → UR → UR évoluée…, avec sa probabilité à chaque étape
     ids[i] = id;
     cnt[card(ids[i]).r]++; if ((i + 1) % PER === 0) cum.push({ ...cnt });
   }
@@ -94,7 +105,7 @@ export async function page(m, arg, ctx) {
   Z = { ctx, root: m, timers: [], me: ctx.S.user.id, name: ctx.S.profile?.discord || 'Membre', moves: {}, mx: [], seen: {} };
   // iPhone / Safari : le son ne marche qu'après un geste de l'utilisateur. Au premier toucher (n'importe où), on débloque
   // le son du Pack Battle, sinon les bruitages des ouvertures (lancées par minuterie) resteraient muets.
-  { const un = () => { try { const a = Z && (Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)()); if (!a) return; if (a.state === 'suspended') a.resume(); const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); if (a.state === 'running') ['pointerdown', 'touchend', 'keydown'].forEach(e => document.removeEventListener(e, un, true)); } catch (e) { /* rien */ } };
+  { const un = () => { try { if (Z?.G && !['lobby', 'open'].includes(Z.G.stage)) return; const a = Z && (Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)()); if (!a) return; if (a.state === 'suspended') a.resume(); const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); if (a.state === 'running') ['pointerdown', 'touchend', 'keydown'].forEach(e => document.removeEventListener(e, un, true)); } catch (e) { /* rien */ } };
     ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, un, true)); }
   ensureCss();
   try { await loadDB(); } catch (e) { m.innerHTML = '<p class="red">Impossible de charger les cartes du Pack Battle.</p>'; return; }
@@ -103,6 +114,12 @@ export async function page(m, arg, ctx) {
   // #jeux/pack/vortex = la cinématique LR « Vortex » rejouable sur une LR au hasard.
   if (admin && parts[1] === 'ia') { const c = mkCode(5); try { sessionStorage.setItem('mjp-new-' + c, JSON.stringify({ mode: 'duel', size: 2, packs: 500, auto: 'ia' })); } catch (e) { /* rien */ } location.replace('#jeux/pack/' + c); return; }
   if (admin && parts[1] === 'vortex') return vxDemo(m);
+  if (admin) window.__pkSim = (N = 200, packs = 500) => {   // contrôle des taux (admin) : moyenne par joueur sur N parties simulées
+    const tot = { E: 0, L: 0, M: 0, S: 0, T: 0 }, evo = {}; let ev = 0, maxSame = 0;
+    for (let i = 0; i < N; i++) { const P = pulls({ code: 'SIM' + i, game: 1, packs }, 'u'); const c = P.cum[P.cum.length - 1]; for (const k in tot) tot[k] += c[k] / N;
+      const per = {}; for (const j in P.ev) { ev++; const n = card(P.ids[j]).n; evo[n] = (evo[n] || 0) + 1 / N; per[n] = (per[n] || 0) + 1; } maxSame = Math.max(maxSame, ...Object.values(per), 0); }
+    return { cartes: packs * PER, moyenne: tot, evolutionsParJoueur: ev / N, memeEvoMaxDansUnePartie: maxSame, topEvo: Object.entries(evo).sort((a, b) => b[1] - a[1]).slice(0, 8), hogyokuDirect: DB.by.S.some(id => /Hōgyoku/.test(card(id).n)) };
+  };
   if (!/^[A-Z]{5}$/.test(code)) return hub(m);
   return room(m, code);
 }
@@ -235,6 +252,20 @@ function ensureCss() {
   body:has(#pBody .pk-arena, #pBody #pTeam, #pBody iframe) #bfvbar{display:none!important}   /* le bandeau « Nouvelle version » ne cache pas la partie (il s'installe après) */
   .pk-vx{position:absolute;inset:0;z-index:8;background:#050305;animation:pkIn .25s ease-out;overflow:hidden}.pk-vx iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
   .pk-vx .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-weight:800;font-size:clamp(14px,3.4vw,22px);text-shadow:0 0 18px rgba(255,51,85,.7);opacity:0;animation:pkIn .5s ease-out 4.6s forwards}.pk-vx .cap small{display:block;color:#ff6b86;letter-spacing:3px;font-size:11px}
+  .pk-fs{position:absolute;right:8px;bottom:8px;z-index:9;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid #3a2c3e;background:rgba(10,7,12,.85);color:#fff;cursor:pointer;backdrop-filter:blur(4px)}
+  .pk-fs:hover{border-color:var(--blood2)}
+  .pk-arena.duo.fs-me .pk-opp,.pk-arena.duo.fs-opp #pMe{display:none}
+  .pk-arena.duo.fs-me,.pk-arena.duo.fs-opp{grid-template-columns:1fr!important}
+  .pk-arena.duo.fs-me #pMe,.pk-arena.duo.fs-opp .pk-opp{min-height:calc(100dvh - 260px);display:flex;flex-direction:column;justify-content:center}
+  .pk-arena.duo.fs-me #pMe .pk-grid,.pk-arena.duo.fs-opp .pk-opp .pk-grid{max-width:min(100%,calc((100dvh - 330px) * .3587 * 5 + 24px))!important;width:100%;margin:0 auto}
+  .pk-banner{position:sticky;top:120px;z-index:31;grid-column:1/-1;order:-1;margin:0 auto;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#5a0f22,#ff2d55,#5a0f22);color:#fff;font-weight:800;letter-spacing:1px;text-align:center;box-shadow:0 0 24px rgba(255,45,85,.6);animation:pkBan 3s ease both}
+  @keyframes pkBan{0%{opacity:0;transform:translateY(-12px) scale(.9)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+  .pk-side .pk-grid .cf3-top{display:none}
+  .pk-hit{container-type:size}.pk-hit figure{width:min(46cqw,220px,calc((100cqh - 70px) * .717))!important}
+  .pk-pick button{position:relative}.pk-tq{position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(10,7,12,.85);border:1px solid #ffd56a;color:#ffd56a;font-style:normal;font-size:13px;cursor:pointer}
+  .pk-techm{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px}.pk-techm .in{position:relative;max-width:460px;width:100%;max-height:85vh;overflow:auto;background:#120d14;border:1px solid #3a2c3e;border-radius:16px;padding:16px}
+  .pk-techm .x{position:absolute;top:8px;right:8px;all:unset;cursor:pointer;padding:6px 10px;font-size:18px}.pk-techm .hd{display:flex;gap:12px;align-items:center;margin-bottom:10px}.pk-techm .hd .face{width:84px;flex:none;aspect-ratio:330/460;position:relative;container-type:inline-size}.pk-techm .hd .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important}
+  .pk-techm .tech{border-top:1px solid #2a2030;padding:10px 0}
   .pk-pick span{display:block;padding:4px 5px;font-size:11px;line-height:1.25}.pk-pick button.on{outline:3px solid #fff}.pk-pick button.off{opacity:.3;cursor:not-allowed}
   .pk-pick em{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:5px}
 `;
@@ -428,7 +459,7 @@ function render() {
   else if (G.stage === 'over') body = overHTML(G);
   B.innerHTML = head + body + `<details class="card section"><summary class="small">Journal</summary><p class="small">${G.log.map(esc).join('<br>')}</p></details>`;
   wire(G);
-  if (G.stage === 'open') { Z.built = G.game; Z.slot = null; openTick(); }
+  if (G.stage === 'open') { Z.built = G.game; Z.slot = null; fsBind(); fsApply(); openTick(); }
   if (Z.lastStage !== G.stage) { Z.lastStage = G.stage; if (G.stage === 'open' || G.stage === 'pick') requestAnimationFrame(() => { const el = $('#pPhase'); if (el) { const hd = document.querySelector('header.n2top'); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - (hd ? hd.getBoundingClientRect().height : 70) - 6), behavior: 'smooth' }); } }); }
 }
 const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${!x.bot && Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : x.bot ? '🤖 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
@@ -452,11 +483,32 @@ function invHTML(G) {
 /* ---------- ouverture ---------- */
 const cntHTML = c => `<div class="pk-cnt">${c.T ? `<span class="T">Trans ${c.T}</span>` : ''}<span class="S">LR ${c.S}</span><span class="M">Myth ${c.M}</span><span class="L">Lég ${c.L}</span></div>`;
 const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">${BACK}</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div></div>`;
+// Plein écran d'une moitié (Nicolas 30/11) : bouton en bas à droite de chaque moitié, on agrandit l'une ou on revient à l'écran scindé.
+const FSB = side => `<button class="pk-fs" data-fs="${side}" title="Plein écran / écran scindé" aria-label="Plein écran"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>`;
+function fsApply() { const a = $('#pPhase'); if (!a || !a.classList.contains('duo')) return; const v = Z.fsTmp || Z.fs || ''; a.classList.toggle('fs-me', v === 'me'); a.classList.toggle('fs-opp', v === 'opp'); }
+function fsBind() { if (Z.fsBound) return; Z.fsBound = 1; Z.root.addEventListener('click', e => { const b = e.target.closest?.('.pk-fs'); if (!b) return; const s = b.dataset.fs; Z.fs = Z.fs === s ? '' : (Z.fs ? (s === 'me' ? 'opp' : 'me') === Z.fs ? '' : s : s); if (Z.fs && Z.fs !== s) Z.fs = ''; Z.fsTmp = ''; fsApply(); }); }
+// Si on regarde une seule moitié et qu'une LR ou une évolution tombe de l'autre côté : bandeau, puis on bascule sur sa cinématique
+// et on revient ensuite (Nicolas 30/11).
+function focusSide(side, c, who) {
+  const a = $('#pPhase'); if (!a || !a.classList.contains('duo') || side === 'me' && !Z.fs || Z.fs === side) return;
+  if (!Z.fs) {   // écran scindé : bandeau + on fait défiler jusqu'à sa moitié sur téléphone
+    a.querySelector('.pk-banner')?.remove(); a.insertAdjacentHTML('afterbegin', `<div class="pk-banner">⚡ ${bigEvo(c) ? 'ÉVOLUTION' : RLAB[c.r].toUpperCase()} chez ${esc(who)}</div>`);
+    const bn = a.querySelector('.pk-banner'); setTimeout(() => bn?.remove(), 3000); try { chime(); } catch (e) { /* rien */ }
+    const el = $(side === 'me' ? '#pMe' : '#pOpp'), hd = document.querySelector('header.n2top'), ck = a.querySelector('.pk-clock');
+    if (el && innerWidth < 900) { const r = el.getBoundingClientRect(), top = (hd?.getBoundingClientRect().height || 0) + (ck?.offsetHeight || 0); if (r.top < top || r.bottom > innerHeight) window.scrollTo({ top: window.scrollY + r.top - top - 6, behavior: 'smooth' }); }
+    return;
+  }
+  try { chime(); } catch (e) { /* rien */ }
+  a.querySelector('.pk-banner')?.remove();
+  a.insertAdjacentHTML('afterbegin', `<div class="pk-banner">⚡ ${bigEvo(c) ? 'ÉVOLUTION' : RLAB[c.r].toUpperCase()} chez ${esc(who)}</div>`);
+  const bn = a.querySelector('.pk-banner'); setTimeout(() => bn?.remove(), 3000);
+  Z.fsTmp = side; fsApply(); clearTimeout(Z.fsT); Z.fsT = setTimeout(() => { Z.fsTmp = ''; fsApply(); }, hitMs(c) + 1300);
+}
 function openHTML(G) {
   const me = meIdx(G), duo = G.members.length === 2, opp = duo ? G.members.find(x => x.uid !== Z.me) || G.members[1] : null;
   const mine = me < 0 ? '' : `<div class="pk-side me" id="pMe"><div class="pk-hd"><b>Toi</b><span id="pMeN"></span></div><div class="pk-bar"><i id="pMeBar"></i></div><div class="pk-grid" id="pMeGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pMeCnt"></div>
-    <p class="small mute" style="margin:10px 0 0;text-align:center">⚙️ Ouverture automatique, au même rythme pour tout le monde.</p></div>`;
-  const top = duo ? `<div class="pk-side pk-opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
+    <p class="small mute" style="margin:10px 0 0;text-align:center">⚙️ Ouverture automatique, au même rythme pour tout le monde.</p>${duo ? FSB('me') : ''}</div>`;
+  const top = duo ? `<div class="pk-side pk-opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div>${FSB('opp')}</div>`
     : `<div class="pk-side pk-mx" id="pMx"><div class="pk-hd"><b>📺 Multiplex</b><span class="small mute">les plus gros tirages en direct</span></div><div id="pMxStage"><p class="small mute" style="margin:30px 0;text-align:center">En attente d’un coup d’éclat…</p></div><div class="pk-tick" id="pTick"></div></div>`;
   return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span><div><span class="pk-ki" id="pKi">💰 <b>${(NP(G) * 1000).toLocaleString('fr-FR')}</b> KI<span class="d">−10 000</span></span></div><div class="small mute" id="pStartIn"></div></div>${duo ? top : ''}${mine}<div class="pk-best" id="pBest"><h4>Meilleurs tirages<em>新着</em></h4><p class="small mute">Les meilleures cartes sorties pendant ce Pack Battle, tous joueurs confondus.</p><div class="g" id="pBestG"><p class="small mute">En attente des premières ouvertures…</p></div></div></div>`;
 }
@@ -465,6 +517,11 @@ function openHTML(G) {
 const PACK_MS = 1650;
 const FLIP = 250;   // une carte retournée toutes les 0,25 s (Nicolas 30/11)
 const REVEAL = PACK_MS + 250 + 10 * FLIP + 300;   // sachet, retournement des 10 cartes, puis la grosse carte
+const BEST_AT = PACK_MS - 150 + 9 * FLIP + 260;   // moment où la meilleure carte (à gauche) devait se retourner
+// Grosses cartes d'une ouverture (LR, évolutions) : leur cinématique FAIT le reveal (Nicolas 30/11). Elle part au moment où la
+// carte devait se retourner, et la carte ne se retourne qu'après. Une à la fois, dans l'ordre du calendrier.
+function bigTimes(S, k) { const m = {}; let at = BEST_AT; for (const e of S.bigs[k - 1] || []) { m[e.x.uid] = { d: at, c: e.c, x: e.x }; at += hitMs(e.c) + 400; } m.end = Math.max(REVEAL, at); return m; }
+const holdFor = uid => { const b = Z.bt?.[uid]; return b ? b.d + hitMs(b.c) - BEST_AT : 0; };
 const PACK_IMG = 'https://yurocollection.fr/assets/ui/pack-eclipse.webp', YLOGO = 'https://yurocollection.fr/assets/yuro-logo.png';
 const BACK = `<span class="pk-back"><i></i><img src="${YLOGO}" alt=""></span>`;
 const CODE = { E: 'SR', L: 'SSR', M: 'UR', S: 'LR', T: 'TRS' }, LC = { E: '#c08bff', L: '#ffd56a', M: '#ff9bd6', S: '#ff4b68', T: '#ffffff' };
@@ -483,12 +540,12 @@ function packFx(host, top, snd) {
   const p = host.querySelector('.pko'); requestAnimationFrame(() => requestAnimationFrame(() => p?.classList.add('go')));
   setTimeout(() => p?.remove(), PACK_MS + 120);
 }
-const flipRTL = (el, step, snd) => { if (!el) return; const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length;
-  L.forEach((c, k) => { if (k < n) setTimeout(() => { c.classList.add('up'); if (k === 0) { c.classList.add('best'); if (snd) sfx.best(c.dataset.r); } else if (snd) sfx.flip(c.dataset.r); }, PACK_MS - 150 + (n - 1 - k) * step + (k === 0 ? 260 : 0)); }); };
+const flipRTL = (el, step, snd, hold = 0) => { if (!el) return; const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length;
+  L.forEach((c, k) => { if (k < n) setTimeout(() => { c.classList.add('up'); if (k === 0) { c.classList.add('best'); if (snd && !hold) sfx.best(c.dataset.r); } else if (snd) sfx.flip(c.dataset.r); }, PACK_MS - 150 + (n - 1 - k) * step + (k === 0 ? 260 + hold : 0)); }); };
 // Bruitages (Nicolas 30/11) : synthétisés ici (le jeu ne fournit pas de fichiers son) : souffle du sachet, déchirure de la bande,
 // « pop » du haut arraché, montée de lumière selon la rareté, petit clic par carte retournée, et une fanfare pour la meilleure carte.
 const sfx = (() => {
-  const A = () => { try { const a = Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)(); if (a.state === 'suspended') a.resume(); return a; } catch (e) { return null; } };
+  const A = () => { try { if (Z?.G && Z.G.stage !== 'open') return null; const a = Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)(); if (a.state === 'suspended') a.resume(); return a; } catch (e) { return null; } };
   const noise = (a, d) => { const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = b; return s; };
   const env = (a, g, t, v, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
   const tone = (f, at, d, v, type = 'triangle') => { const a = A(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); env(a, g, t, v, d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05); };
@@ -549,12 +606,13 @@ function takeover(x, n, withReveal) {
   chime();
   const G = Z.G, cs = best(batchCards(G, x.uid, n)), top = cs[0], ten = cs.slice(0, 10);
   document.getElementById('pkTake')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, !withReveal, k)).join('')}</div></div></div>`);
-  const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side');
-  if (withReveal) { packFx(host, top, true); flipRTL(T.querySelector('.pk-grid'), FLIP, true); }
-  const d = withReveal ? REVEAL : 0;
+  document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, !withReveal && k > 0, k)).join('')}</div></div></div>`);
+  const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side'), H = hitMs(top);
+  if (withReveal) { packFx(host, top, true); flipRTL(T.querySelector('.pk-grid'), FLIP, true, H); }
+  else setTimeout(() => T.querySelector('.pk-c')?.classList.add('up', 'best'), H);
+  const d = withReveal ? BEST_AT : 0;
   setTimeout(() => showHit(host, top, x.name), d);
-  setTimeout(() => T.remove(), d + hitMs(top) + 200);
+  setTimeout(() => T.remove(), d + H + 1100);
 }
 // Ouverture synchronisée (Nicolas 29/11) : tout le monde ouvre ses 10 boosters au même instant, toutes les SLOT ms.
 // Quand quelqu'un sort une LR ou une évolution, l'ouverture suivante de TOUS les joueurs attend la fin de sa cinématique.
@@ -576,10 +634,11 @@ const openedNow = G => G.stage === 'open' ? slotNow(G) * BATCH : NP(G);
 function paintMe(G, animate) {
   const n = Math.min(NP(G), (Z.slot || 0) * BATCH), el = $('#pMeGrid'); if (!el) return;
   $('#pMeN').textContent = `${n / BATCH} / ${NP(G) / BATCH} ouvertures`; $('#pMeBar').style.width = (n / NP(G) * 100) + '%';
-  $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
+  const cnt = () => { const e = $('#pMeCnt'); if (e) e.innerHTML = cntHTML(counts(G, Z.me, n)); };   // compteurs mis à jour après le reveal (pas de spoil)
+  if (animate) setTimeout(cnt, Z.bt?.end || REVEAL); else cnt();
   const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10) : [];   // la meilleure à gauche, retournée en dernier (droite → gauche)
   el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
-  if (animate) { packFx($('#pMe'), top[0], true); flipRTL(el, FLIP, true); }
+  if (animate) { packFx($('#pMe'), top[0], true); flipRTL(el, FLIP, true, holdFor(Z.me)); }
 }
 // Compteur de KI au centre (−10 000 KI à chaque ouverture de 10 boosters) et grille commune « Meilleurs tirages » (Nicolas 30/11).
 function paintShared(G, animate) {
@@ -592,7 +651,7 @@ function paintShared(G, animate) {
     const prev = new Set(Z.bestIds || []); Z.bestIds = top.map(e => e.x.uid + ':' + e.c.id);
     g.innerHTML = top.map(e => `<div class="it ${e.x.uid === Z.me ? 'mine' : ''} ${animate && !prev.has(e.x.uid + ':' + e.c.id) ? 'new' : ''}"><span>${esc(String(e.x.name).startsWith('@') ? e.x.name : '@' + e.x.name)}</span><div class="face">${faceHTML(e.c)}</div></div>`).join('');
   };
-  if (animate) setTimeout(paint, REVEAL - 300); else paint();
+  if (animate) setTimeout(paint, (Z.bt?.end || REVEAL) + 200); else paint();   // après tous les reveals de l'ouverture (pas de spoil)
 }
 // Horloge de l'ouverture (appelée toutes les 100 ms) : lance l'ouverture k chez moi et chez les autres, au même moment pour tous.
 function openTick() {
@@ -603,7 +662,7 @@ function openTick() {
   vxWarm();
   if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); paintShared(G, false); }   // arrivée en cours de partie : pas d'animation en retard
   if (k <= Z.slot) return;
-  Z.slot = k; const late = Date.now() - S.starts[k - 1] > 1500;
+  Z.slot = k; const late = Date.now() - S.starts[k - 1] > 1500; Z.bt = late ? null : bigTimes(S, k);
   if (meIdx(G) >= 0) paintMe(G, !late);
   updateOthers(G, !late);
   paintShared(G, !late);
@@ -611,12 +670,11 @@ function openTick() {
   // Grosses cartes de cette ouverture : la mienne dans mon panneau, celles des autres en plein écran (multiplex), l'une après l'autre.
   const mineM = best(batchCards(G, Z.me, k * BATCH))[0];
   if (meIdx(G) >= 0 && mineM && RANK[mineM.r] === 2 && !mineM.from) setTimeout(() => showHit($('#pMe'), mineM, 'Toi'), REVEAL);
-  let at = REVEAL;
   for (const e of S.bigs[k - 1]) {
-    const d = at; at += hitMs(e.c) + 400;
-    if (e.x.uid === Z.me) setTimeout(() => showHit($('#pMe'), e.c, 'Toi'), d);
-    else if (G.members.length === 2) setTimeout(() => showHit($('#pOpp'), e.c, e.x.name), d);   // duel : son écran est déjà visible, pas de multiplex (Nicolas 30/11)
-    else setTimeout(() => takeover(e.x, k * BATCH, d === REVEAL), d - (d === REVEAL ? REVEAL : 0));
+    const d = Z.bt[e.x.uid].d;
+    if (e.x.uid === Z.me) setTimeout(() => { focusSide('me', e.c, 'Toi'); showHit($('#pMe'), e.c, 'Toi'); }, d);
+    else if (G.members.length === 2) setTimeout(() => { focusSide('opp', e.c, e.x.name); showHit($('#pOpp'), e.c, e.x.name); }, d);   // duel : sur sa moitié d'écran, pas de multiplex (Nicolas 30/11)
+    else setTimeout(() => takeover(e.x, k * BATCH, d === BEST_AT), d === BEST_AT ? 0 : d);
   }
 }
 // Les autres : écran partagé (duel) ou multiplex (3 joueurs et plus).
@@ -625,10 +683,11 @@ function updateOthers(G, animate) {
   if (G.members.length === 2) {
     const x = others[0]; if (!x || !$('#pOpp')) return;
     $('#pOppN').textContent = `${n / BATCH} / ${NP(G) / BATCH}`; $('#pOppBar').style.width = (n / NP(G) * 100) + '%';
-    $('#pOppCnt').innerHTML = cntHTML(counts(G, x.uid, n));
+    const cnt = () => { const e = $('#pOppCnt'); if (e) e.innerHTML = cntHTML(counts(G, x.uid, n)); };
+    if (animate) setTimeout(cnt, Z.bt?.end || REVEAL); else cnt();
     const top = n ? best(batchCards(G, x.uid, n)).slice(0, 10) : [];
     $('#pOppGrid').innerHTML = Array.from({ length: 10 }, (_, k) => tile(top[k], !animate, k)).join('');
-    if (animate) { packFx($('#pOpp'), top[0]); flipRTL($("#pOppGrid"), FLIP); }
+    if (animate) { packFx($('#pOpp'), top[0]); flipRTL($("#pOppGrid"), FLIP, false, holdFor(x.uid)); }
     const b = n ? best(batchCards(G, x.uid, n))[0] : null;
     if (animate && b && RANK[b.r] === 2 && !b.from) setTimeout(() => { const o = $('#pOpp'); if (!o) return; o.classList.remove('pk-flash'); void o.offsetWidth; o.classList.add('pk-flash'); showHit(o, b, x.name); }, REVEAL);
     return;
@@ -637,7 +696,8 @@ function updateOthers(G, animate) {
   const rows = G.members.map(x => ({ x, c: counts(G, x.uid, n) })).sort((a, b) => score(b.c) - score(a.c));
   const lit = new Set();
   if (animate && n) for (const x of others) { const b = best(batchCards(G, x.uid, n))[0]; if (b && RANK[b.r] === 2 && !b.from) { lit.add(x.uid); Z.mx.push({ x, c: b, at: Date.now() }); } }
-  T.innerHTML = rows.map((r, i) => `<div class="${lit.has(r.x.uid) ? 'lit' : ''}"><b>${i + 1}</b><span>${esc(r.x.name)}${r.x.uid === Z.me ? ' (toi)' : ''} <span class="small mute">${n / BATCH}/${NP(G) / BATCH}</span></span>${cntHTML(r.c)}</div>`).join('');
+  const tk = () => { if (T.isConnected) T.innerHTML = rows.map((r, i) => `<div class="${lit.has(r.x.uid) ? 'lit' : ''}"><b>${i + 1}</b><span>${esc(r.x.name)}${r.x.uid === Z.me ? ' (toi)' : ''} <span class="small mute">${n / BATCH}/${NP(G) / BATCH}</span></span>${cntHTML(r.c)}</div>`).join(''); };
+  if (animate) setTimeout(tk, Z.bt?.end || REVEAL); else tk();
   if (lit.size) setTimeout(() => { if (Z && !Z.mxBusy) nextMx(); }, REVEAL);
 }
 function nextMx() {
@@ -648,6 +708,21 @@ function nextMx() {
   setTimeout(() => { if (Z) nextMx(); }, 1700);
 }
 /* ---------- choix de l'équipe ---------- */
+const pickCls = (c, mine, roles, rd) => mine.includes(c.id) ? 'on' : (mine.length >= 3 || (c.c && roles.has(c.c))) || rd ? 'off' : '';
+function pickRefresh(G) {
+  const mine = Z.my.pick || [], rd = !!G.ready[Z.me], roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
+  Z.root.querySelectorAll('#pGrid [data-c]').forEach(b => { b.className = pickCls(card(+b.dataset.c), mine, roles, rd); });
+  const T = Z.root.querySelector('#pTeam'); if (T) { const tmp = document.createElement('div'); tmp.innerHTML = pickHTML(G); const nT = tmp.querySelector('#pTeam'); if (nT) T.innerHTML = nT.innerHTML; const er = tmp.querySelector('#pTeam + .red'), old = T.nextElementSibling?.classList.contains('red') ? T.nextElementSibling : null; if (old) old.remove(); if (er) T.insertAdjacentElement('afterend', er); }
+  const rb = Z.root.querySelector('#pReady'); if (rb) rb.disabled = !rd && (mine.length !== 3 || !!teamErr(G, Z.me, mine));
+}
+// Techniques des cartes (fiches de la base du site : LR, Transcendants, EX) : petit ✦ sur la carte, on touche pour les lire (Nicolas 30/11).
+let TECH = null;
+function techOf(c) { if (!TECH) { TECH = new Map(); for (const k of [...(Z.ctx.S.kb?.cards || []), ...(Z.ctx.S.kb?.ex_cards || [])]) if (k?.n && k.t?.length) TECH.set(k.n, k.t); } return TECH.get(c.n); }
+function techModal(id) {
+  const c = card(id), T = c && techOf(c); if (!T) return; document.getElementById('pkTech')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="pkTech" class="pk-techm" role="dialog"><div class="in"><button class="x" aria-label="Fermer">✕</button><div class="hd"><div class="face">${faceHTML(c)}</div><div><b>${esc(c.n)}</b><div class="small mute">${esc(c.a)} · ${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ (5★)</div></div></div>${T.map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('')}</div></div>`);
+  const M = document.getElementById('pkTech'); M.onclick = e => { if (e.target === M || e.target.closest('.x')) M.remove(); };
+}
 function pickHTML(G) {
   const me = meIdx(G), rd = !!G.ready[Z.me];
   const who = G.members.map(x => { const c = counts(G, x.uid, NP(G)); return `${esc(x.name)} (${c.S + c.T} LR, ${c.M} Myth) ${G.ready[x.uid] ? '✅' : '…'}`; }).join(' · ');
@@ -655,7 +730,7 @@ function pickHTML(G) {
   if (me < 0) return head + '</div>';
   const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
   const L = best(owned(G, Z.me)), lim = Z.more ? L.length : 60;
-  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${mine.includes(c.id) ? 'on' : (!mine.includes(c.id) && (mine.length >= 3 || (c.c && roles.has(c.c)))) || rd ? 'off' : ''}"><div class="face">${faceHTML(c)}</div><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span></button>`;
+  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${pickCls(c, mine, roles, rd)}"><div class="face">${faceHTML(c)}</div><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span>${techOf(c) ? `<i class="pk-tq" data-tech="${c.id}" title="Voir les techniques">✦</i>` : ''}</button>`;
   return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="aspect-ratio:auto;min-height:120px"></div>'; }).join('')}</div>
     ${err ? `<p class="small red">${esc(err)}</p>` : ''}
     <div class="row section"><button class="btn primary" id="pReady" ${mine.length === 3 && !err ? '' : 'disabled'}>${rd ? '✅ Prêt (annuler)' : 'Prêt'}</button><button class="btn ghost" id="pBest" ${rd ? 'disabled' : ''}>Meilleure équipe</button><span class="small mute">1 carte par rôle, les cartes sans rôle sont neutres. Équipe secrète jusqu’au combat.</span></div></div>
@@ -696,7 +771,10 @@ function wire(G) {
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
   if (G.stage === 'pick') {
     const send = rdy => act('pick', { team: Z.my.pick, ready: rdy });
-    R.querySelectorAll('#pGrid [data-c], #pTeam [data-c]').forEach(b => b.onclick = () => { if (G.ready[Z.me] || b.classList.contains('off') && !Z.my.pick.includes(+b.dataset.c)) return; const id = +b.dataset.c, P = Z.my.pick; Z.my.pick = P.includes(id) ? P.filter(x => x !== id) : [...P, id].slice(0, 3); saveMy(); render(); clearTimeout(Z.pT); Z.pT = setTimeout(() => send(false), 300); });
+    // Sélection sans tout redessiner (Nicolas 30/11 : toutes les cartes clignotaient à chaque clic) : seules les classes changent.
+    R.onclick = e => { const t = e.target.closest?.('[data-tech]'); if (t) { e.stopPropagation(); techModal(+t.dataset.tech); return; }
+      const b = e.target.closest?.('#pGrid [data-c], #pTeam [data-c]'); if (!b || G.stage !== 'pick') return;
+      if (G.ready[Z.me] || b.classList.contains('off') && !Z.my.pick.includes(+b.dataset.c)) return; const id = +b.dataset.c, P = Z.my.pick; Z.my.pick = P.includes(id) ? P.filter(x => x !== id) : [...P, id].slice(0, 3); saveMy(); pickRefresh(G); clearTimeout(Z.pT); Z.pT = setTimeout(() => send(false), 300); };
     on('#pReady', () => { clearTimeout(Z.pT); send(!G.ready[Z.me]); });
     on('#pBest', () => { Z.my.pick = autoTeam(G, Z.me); saveMy(); render(); send(false); });
     on('#pMore', () => { Z.more = true; render(); });
@@ -715,6 +793,9 @@ function onMove(p) {
 function resendMoves() { const G = Z.G; (G.matches || []).forEach(m => { if (m.w == null) (m.moves || []).forEach((mv, k) => { if (mv) Z.net.send('mv', { mid: m.id, seed: m.seed, k, mv, s: mv.s }); }); }); }
 function stopDuel() { try { Z.duel?.stop(); } catch (e) { /* rien */ } Z.duel = null; Z.view = ''; Z.keepEnd = false; }
 async function openFight(mid) {
+  // Un seul son à la fois sur iPhone : le contexte audio du Pack Battle est fermé avant le combat (deux contextes en même
+  // temps provoquaient des « pops » et des crépitements, Nicolas 30/11).
+  try { Z.ac?.close(); } catch (e) { /* rien */ } if (Z) Z.ac = null;
   const G = Z.G, m = G.matches[mid]; if (!m) return; stopDuel();
   const me = meIdx(G), side = me === m.a ? 0 : me === m.b ? 1 : null;
   Z.view = 'fight:' + mid; Z.keepEnd = false;

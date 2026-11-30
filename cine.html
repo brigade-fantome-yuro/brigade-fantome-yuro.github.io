@@ -289,6 +289,7 @@ function loop(now) {
   requestAnimationFrame(loop); if (!cur) return;
   const t = Math.min(6.5, (now - t0) / 1000), dt = Math.min(.05, (now - last) / 1000); last = now;
   cur.tick(t, dt);
+  if (EMB) body.visible = false;   // intégré au Pack Battle : la tranche 3D dépassait sous la carte (Nicolas 30/11)
   halo.material.opacity = Math.min(halo.material.opacity, t > 4.8 ? .14 : .45); bloom.strength = Math.min(bloom.strength, t > 4.8 ? .75 : 2.2);
   cam.position.multiplyScalar(ZK);
   faceObj.position.copy(cardG.position); faceObj.quaternion.copy(cardG.quaternion); faceObj.scale.setScalar(CW / 440 * cardG.scale.x); faceObj.translateZ(CT / 2 + .004); { const ry = Math.atan2(Math.sin(cardG.rotation.y), Math.cos(cardG.rotation.y)), rx = cardG.rotation.x; faceEl.style.setProperty('--lx', (50 - ry * 110).toFixed(1) + '%'); faceEl.style.setProperty('--ly', (32 + rx * 110).toFixed(1) + '%'); faceEl.style.setProperty('--lo', Math.min(1, .45 + Math.abs(ry) * .9 + Math.abs(rx) * .6).toFixed(2)); }

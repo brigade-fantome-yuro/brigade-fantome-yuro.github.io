@@ -36,7 +36,7 @@ export function css() {
   s.textContent = `
 .evc{position:absolute;inset:0;overflow:hidden;container-type:size;display:grid;place-items:center;background:radial-gradient(circle at 50% 46%,#1c1424 0%,#0b080f 55%,#050307 100%);z-index:6;font-family:Outfit,system-ui,sans-serif;--fx:#a96bff;--fx2:#e6d4ff}
 .evc *{box-sizing:border-box}
-.evc-stage{position:relative;width:min(58cqw,260px,calc(60cqh * .717));aspect-ratio:330/460;margin-top:-12cqh}
+.evc-stage{position:relative;width:min(58cqw,260px,calc(46cqh * .717));aspect-ratio:330/460;margin-top:-20cqh}
 .evc-rays{position:absolute;left:50%;top:50%;width:340%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--fx) 34%,transparent) 0deg 4deg,transparent 4deg 13deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%);animation:evcSpin 24s linear infinite;pointer-events:none}
 .evc-glow{position:absolute;left:50%;top:50%;width:230%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--fx) 40%,transparent) 0%,transparent 60%);opacity:.0;transition:opacity .5s;pointer-events:none}
 .evc-ring{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--fx);box-shadow:0 0 18px var(--fx),inset 0 0 18px color-mix(in srgb,var(--fx) 60%,transparent);opacity:0;pointer-events:none}
