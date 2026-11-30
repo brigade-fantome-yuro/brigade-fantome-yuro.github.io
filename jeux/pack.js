@@ -236,7 +236,7 @@ function ensureCss() {
 
 function hub(m) {
   const admin = Z.ctx.S.profile?.role === 'admin';
-  m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p><span class="pk-test">Version de test : page non publiée</span>
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux" style="min-height:36px">← Mini-jeux</a></p>
   <section class="hero mx-hero"><span class="chip red">Mini-jeux</span><h1 style="margin-top:12px">Pack Battle</h1><p class="mute">500 000 KI (500 boosters Éclipse, 5 minutes) ou 1 000 000 KI (1 000 boosters, 10 minutes), toutes les cartes à 5★. Ton équipe de 3 sort de tes tirages, puis combat en 3 contre 3.</p></section>
   <div class="card section"><h2>Créer un salon</h2><div class="pk-opts">
     <div><label>KI d’ouverture</label><select id="pB"><option value="500">500 000 KI (5 minutes)</option><option value="1000">1 000 000 KI (10 minutes)</option></select></div>
@@ -262,7 +262,7 @@ function hub(m) {
 /* ===================== Salon ===================== */
 async function room(m, code) {
   Z.code = code;
-  m.innerHTML = `<p><a class="btn ghost" href="#jeux/pack" style="min-height:36px">← Pack Battle</a></p><span class="pk-test">Version de test : page non publiée</span><div id="pBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux/pack" style="min-height:36px">← Pack Battle</a></p><div id="pBody"><div class="empty">Connexion au salon ${esc(code)}…</div></div>`;
   { const S = Z.ctx.S; if (!S.members?.length) { const { data } = await Z.ctx.sb.from('profiles').select('id,discord,share,status').eq('status', 'approved'); S.members = data || []; } }
   Z.onOnl = () => { if (Z?.G?.stage === 'lobby' && !Z.invFocus) render(); }; window.addEventListener('bf-online', Z.onOnl);
   let fresh = null, saved = null;
