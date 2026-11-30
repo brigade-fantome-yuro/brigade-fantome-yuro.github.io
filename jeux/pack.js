@@ -113,6 +113,8 @@ function ensureCss() {
   .pk-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
   .pk-arena{display:grid;gap:10px}
   @media(min-width:900px){.pk-arena.duo{grid-template-columns:1fr 1fr}.pk-arena.duo .pk-clock{grid-column:1/-1}}
+  /* Grand écran (Nicolas 30/11) : les Meilleurs tirages au milieu, entre les deux écrans */
+  @media(min-width:1100px){.pk-arena.duo{grid-template-columns:1fr minmax(200px,250px) 1fr}.pk-arena.duo .pk-opp{grid-column:1;grid-row:2}.pk-arena.duo .pk-side.me{grid-column:3;grid-row:2}.pk-arena.duo .pk-best{grid-column:2;grid-row:2;align-self:stretch;max-height:640px;overflow:auto;padding:10px}.pk-arena.duo .pk-best h4{font-size:14px}.pk-arena.duo .pk-best .g{grid-template-columns:1fr 1fr;gap:8px}}
   .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
   .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
   .pk-side.me{border-color:#5a1222}
