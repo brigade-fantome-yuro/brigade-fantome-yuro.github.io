@@ -68,7 +68,7 @@ function pulls(G, uid) {
 const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, NP(G)) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
 const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k][0]), chain: P.ev[a + k].map(card) } : card(id)); };   // ouverture qui finit au booster n
 // Multiplex + sonnerie (Nicolas 29/11) : SSR qui évolue, UR qui évolue, LR et Transcendant. Une SR qui évolue (Reiner → Titan) n'en fait pas partie.
-const bigEvo = c => !!(c && c.from && RANK[c.from.r] >= 1);
+const bigEvo = c => !!(c && c.from && (RANK[c.from.r] >= 1 || RANK[c.r] >= 2));   // toute évolution qui donne une UR ou mieux (Okarun → Turbo) a sa cinématique
 const isBig = c => c && (RANK[c.r] >= 3 || bigEvo(c));
 const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
 const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? NP(G)); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
@@ -122,7 +122,7 @@ function ensureCss() {
   .pk-c{aspect-ratio:330/460;border-radius:9px;position:relative;perspective:600px}
   .pk-c .in{position:absolute;inset:0;border-radius:9px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
   .pk-c .bk,.pk-c .fr{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;overflow:hidden}
-  .pk-c .bk{background:radial-gradient(circle at 50% 40%,#5b2a8a,#1a0e2a 70%);border:1px solid #6b3ca0;display:grid;place-items:center;color:#c291ff;font-size:22px;font-weight:800}
+  .pk-c .bk{background:none;border:0;display:grid;place-items:center;color:#c291ff;font-size:22px;font-weight:800}
   .pk-c .fr{transform:rotateY(180deg);background:transparent;border-radius:5.3%;overflow:visible}.pk-c .fr>.face,.pk-pick .face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size}.pk-c .fr>.face>.portrait-card,.pk-pick .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-c .fr .face img,.pk-pick .face img{width:100%;height:100%;aspect-ratio:auto;border:0}
   .pk-c .fr img{width:100%;height:100%;object-fit:cover;display:block}
   .pk-c .fr b{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 3px;font-size:10px;line-height:1.1;background:linear-gradient(transparent,rgba(0,0,0,.92));text-align:center;font-weight:700}
@@ -135,30 +135,50 @@ function ensureCss() {
   .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
   .pk-btns .btn.on{background:var(--blood2);color:#fff}
   .pk-side.pk-opp{display:block}
-  .pk-pack{position:absolute;left:50%;top:50%;width:min(150px,32%);aspect-ratio:.64;transform:translate(-50%,-50%);z-index:6;pointer-events:none;animation:pkPackIn .35s cubic-bezier(.2,.9,.3,1.2) both}
-  .pk-pack .pb{position:absolute;inset:0;border-radius:6px;background:linear-gradient(160deg,#4a2387 0%,#2a1250 45%,#160a2b 100%);box-shadow:0 18px 40px #000a,0 0 30px #8d5cf655;overflow:hidden;font-family:Outfit,sans-serif;color:#fff;text-align:center}
-  .pk-pack .cr{position:absolute;left:0;right:0;height:9%;background:repeating-linear-gradient(90deg,#6c3cc0 0 3px,#3a1d70 3px 6px);box-shadow:inset 0 -1px 0 #0006}
-  .pk-pack .cr.b{bottom:0}
-  .pk-pack .top{position:absolute;left:0;right:0;top:0;height:14%;border-radius:6px 6px 0 0;overflow:hidden;z-index:2;transform-origin:100% 100%}
-  .pk-pack .top .cr{top:0;height:64%}
-  .pk-pack .top i{position:absolute;left:5%;top:66%;font:700 5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;opacity:.8;font-style:normal}
-  .pk-pack .top i+i{left:auto;right:5%}
-  .pk-pack .zip{position:absolute;left:0;top:13.5%;height:2px;width:0;background:linear-gradient(90deg,#fff0,#fff,#ffd6ff);box-shadow:0 0 8px #fff,0 0 16px #c291ff;z-index:3}
-  .pk-pack .logo{position:absolute;left:8%;top:17%;width:13%;aspect-ratio:1;border-radius:3px;background:#e8283c;font:900 9px/1 Outfit,sans-serif;display:grid;place-items:center;transform:rotate(-8deg);z-index:1}
-  .pk-pack .art{position:absolute;left:18%;right:18%;top:20%;aspect-ratio:1;border-radius:50%;border:3px solid #d8b25a;box-shadow:0 0 0 2px #2a1250,0 0 18px #8d5cf6aa;background:#1a0e2a center/cover no-repeat}
-  .pk-pack .kj{position:absolute;right:15%;top:51%;width:15%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#f2d38a,#b8862f);color:#3a2408;font:900 9px/1 'Noto Sans JP',sans-serif;display:grid;place-items:center;border:1px solid #3a2408}
-  .pk-pack .sb{position:absolute;left:0;right:0;top:66%;font:700 5px/1 'JetBrains Mono',monospace;letter-spacing:.2em;color:#d7c3ff}
-  .pk-pack .tt{position:absolute;left:0;right:0;top:71%;font:900 clamp(12px,2.6vw,19px)/1 Outfit,sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #1a0b33,0 0 12px #b58cff}
-  .pk-pack .pl{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:800 5px/1 Outfit,sans-serif;background:#f3e9ff;color:#2a1250;border-radius:9px;padding:2px 5px;white-space:nowrap}
-  .pk-pack.tear .zip{animation:pkZip .38s .05s linear forwards}
-  .pk-pack.tear .top{animation:pkTop .5s .42s cubic-bezier(.5,0,.7,.4) forwards}
-  .pk-pack.tear{animation:pkPackIn .35s cubic-bezier(.2,.9,.3,1.2) both,pkPackOut .35s .8s ease-in forwards}
-  .pk-pack.tear .pb::after{content:'';position:absolute;left:0;right:0;top:12%;height:30%;background:radial-gradient(ellipse at 50% 0,#fff,#e6d2ff88 30%,transparent 70%);opacity:0;animation:pkGlow .5s .42s ease-out forwards}
-  @keyframes pkPackIn{from{opacity:0;transform:translate(-50%,-38%) scale(.8) rotate(-4deg)}to{opacity:1;transform:translate(-50%,-50%)}}
-  @keyframes pkZip{to{width:100%}}
-  @keyframes pkTop{to{transform:translate(70%,-140%) rotate(28deg);opacity:0}}
-  @keyframes pkGlow{40%{opacity:1}100%{opacity:.6}}
-  @keyframes pkPackOut{to{opacity:0;transform:translate(-50%,-50%) scale(1.15);filter:brightness(2.2)}}
+  .pko{position:absolute;left:50%;top:50%;width:min(170px,30%);aspect-ratio:238/381;transform:translate(-50%,-46%);z-index:7;pointer-events:none;container-type:inline-size}
+  .pko .sch{position:absolute;inset:0;width:100%!important;height:100%!important}
+  .pko-in{position:absolute;inset:0;animation:pkoIn .38s cubic-bezier(.2,.9,.25,1.15) both}
+  .pko-body{position:absolute;left:0;right:0;top:7.1%;bottom:0;overflow:hidden;z-index:2;box-shadow:0 6cqw 12cqw #000c}
+  .pko-body>.sch{top:-7.6%;height:107.6%!important}
+  .pko-cap{position:absolute;left:0;right:0;top:0;height:7.4%;overflow:hidden;z-index:4;transform-origin:0 100%}
+  .pko-cap>.sch{height:1351%!important}
+  .pko-zip{position:absolute;left:4%;top:6.6%;height:3px;width:0;border-radius:2px;z-index:5;background:linear-gradient(90deg,#fff0,#fffdf6 40%,#fff);box-shadow:0 0 10px 3px #fff6dc,0 0 22px 6px var(--lc,#f5c84b88)}
+  .pko-light{position:absolute;left:-40%;right:-40%;bottom:92.9%;height:110%;z-index:0;opacity:0;transform-origin:50% 100%;transform:scaleY(0);background:radial-gradient(ellipse 50% 100% at 50% 100%,#fff 0,var(--lc,#fff7e8) 9%,color-mix(in srgb,var(--lc,#fff7e8) 45%,transparent) 30%,transparent 68%)}
+  .pko-seal{position:absolute;left:50%;bottom:calc(100% + 28cqw);z-index:8;transform:translateX(-50%) scale(.6);opacity:0;padding:3cqw 6cqw 2.6cqw;border:.9cqw solid var(--lc);border-radius:2.6cqw;background:#0b0a0ce6;color:var(--lc);font:900 7.5cqw/1 Archivo,'Arial Black',sans-serif;letter-spacing:.14em;white-space:nowrap;box-shadow:0 0 0 1.2cqw #0b0a0c,0 0 10cqw color-mix(in srgb,var(--lc) 45%,transparent)}
+  .pko-back{position:absolute;left:12.5%;width:75%;aspect-ratio:330/460;bottom:62%;z-index:1;opacity:0;transform:translateY(40%)}
+  .pko-back:nth-of-type(1){transform:translate(-14%,40%) rotate(-8deg)}.pko-back:nth-of-type(3){transform:translate(14%,40%) rotate(8deg)}
+  .pko.go .pko-zip{animation:pkoZip .32s .32s linear forwards}
+  .pko.go .pko-cap{animation:pkoCap .55s .62s cubic-bezier(.4,0,.7,.5) forwards}
+  .pko.go .pko-light{animation:pkoLight .5s .66s cubic-bezier(.2,.8,.3,1) forwards}
+  .pko.go .pko-seal{animation:pkoSeal .5s .72s cubic-bezier(.2,1.3,.4,1) forwards}
+  .pko.go .pko-back{animation:pkoBack .5s .86s cubic-bezier(.2,.8,.3,1) forwards}
+  .pko.go .pko-back:nth-of-type(1){animation-name:pkoBackL}.pko.go .pko-back:nth-of-type(3){animation-name:pkoBackR}
+  .pko.go{animation:pkoOut .32s 1.32s ease-in forwards}
+  @keyframes pkoIn{from{opacity:0;transform:translateY(14%) scale(.82) rotate(-5deg)}to{opacity:1;transform:none}}
+  @keyframes pkoZip{to{width:92%}}
+  @keyframes pkoCap{0%{transform:none}25%{transform:translate(4%,-30%) rotate(-4deg)}100%{transform:translate(60%,-260%) rotate(24deg);opacity:0}}
+  @keyframes pkoLight{to{opacity:1;transform:scaleY(1)}}
+  @keyframes pkoSeal{to{opacity:1;transform:translateX(-50%) scale(1)}}
+  @keyframes pkoBack{to{opacity:1;transform:translateY(-6%)}}
+  @keyframes pkoBackL{to{opacity:1;transform:translate(-22%,0) rotate(-9deg)}}
+  @keyframes pkoBackR{to{opacity:1;transform:translate(22%,0) rotate(9deg)}}
+  @keyframes pkoOut{to{opacity:0;transform:translate(-50%,-30%) scale(.96)}}
+  .pk-back{position:absolute;inset:0;border-radius:5.3%;background:radial-gradient(circle at 50% 50%,#1d1a21,#0e0c10 75%);box-shadow:inset 0 0 0 2px #0b0a0c,inset 0 0 0 3px #d23a3a,inset 0 0 0 5px #0b0a0c,inset 0 0 0 6px #b58b45;overflow:hidden;container-type:inline-size}
+  .pk-back::before{content:'';position:absolute;inset:0;opacity:.35;background:repeating-linear-gradient(60deg,#ffffff08 0 1px,transparent 1px 7px),repeating-linear-gradient(-60deg,#ffffff08 0 1px,transparent 1px 7px)}
+  .pk-back i{position:absolute;left:50%;top:50%;width:50%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #c49a52;box-shadow:inset 0 0 0 3cqw transparent,inset 0 0 0 calc(3cqw + 1px) #c49a5280;background:radial-gradient(circle,#00000055,transparent 70%)}
+  .pk-back img{position:absolute;left:50%;top:50%;width:24%;transform:translate(-50%,-50%);border-radius:18%;box-shadow:0 2cqw 5cqw #000a}
+  .pk-ki{display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:5px 14px;border-radius:999px;background:#1a1410;border:1px solid #f5c84b55;color:#ffe39a;font:800 17px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;position:relative}
+  .pk-ki .d{position:absolute;right:-6px;top:-4px;color:#ff6b6b;font-size:13px;font-weight:900;opacity:0}
+  .pk-ki .d.go{animation:pkKiD 1.3s ease-out}
+  @keyframes pkKiD{0%{opacity:0;transform:translateY(4px)}15%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+  .pk-best{grid-column:1/-1;border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0a0e}
+  .pk-best h4{margin:0;font:900 italic 18px/1 Archivo,'Arial Black',sans-serif;letter-spacing:.01em;text-transform:uppercase}.pk-best h4 em{font-style:normal;color:#ff3b4f;font-size:12px;margin-left:6px}
+  .pk-best p{margin:4px 0 10px}
+  .pk-best .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+  .pk-best .it{min-width:0}.pk-best .it>span{display:block;font:700 11px/1.2 Outfit,sans-serif;color:#e8dcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+  .pk-best .it.me>span{color:#ff8fa0}
+  .pk-best .face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size}.pk-best .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-best .face img{width:100%;height:100%;aspect-ratio:auto;border:0}
+  .pk-best .it.new .face{animation:pkoIn .45s cubic-bezier(.2,.9,.25,1.15) both}
   .pk-flash{animation:pkFlash 1.2s ease-out}@keyframes pkFlash{0%{box-shadow:0 0 0 0 rgba(255,45,85,.9) inset}100%{box-shadow:0 0 0 30px rgba(255,45,85,0) inset}}
   .pk-hit{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,2,8,.82);animation:pkIn .25s ease-out}
   .pk-hit figure{margin:0;width:min(46%,220px);text-align:center;animation:pkPop .6s cubic-bezier(.2,1.4,.3,1)}
@@ -399,27 +419,36 @@ function invHTML(G) {
 
 /* ---------- ouverture ---------- */
 const cntHTML = c => `<div class="pk-cnt">${c.T ? `<span class="T">Trans ${c.T}</span>` : ''}<span class="S">LR ${c.S}</span><span class="M">Myth ${c.M}</span><span class="L">Lég ${c.L}</span></div>`;
-const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">月</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div></div>`;
+const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">${BACK}</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div></div>`;
 function openHTML(G) {
   const me = meIdx(G), duo = G.members.length === 2, opp = duo ? G.members.find(x => x.uid !== Z.me) || G.members[1] : null;
   const mine = me < 0 ? '' : `<div class="pk-side me" id="pMe"><div class="pk-hd"><b>Toi</b><span id="pMeN"></span></div><div class="pk-bar"><i id="pMeBar"></i></div><div class="pk-grid" id="pMeGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pMeCnt"></div>
     <p class="small mute" style="margin:10px 0 0;text-align:center">⚙️ Ouverture automatique, au même rythme pour tout le monde.</p></div>`;
-  const top = duo ? `<div class="pk-side pk-opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 5 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
+  const top = duo ? `<div class="pk-side pk-opp" id="pOpp"><div class="pk-hd"><b>${esc(opp.name)}</b><span id="pOppN"></span></div><div class="pk-bar"><i id="pOppBar"></i></div><div class="pk-grid" id="pOppGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pOppCnt"></div></div>`
     : `<div class="pk-side pk-mx" id="pMx"><div class="pk-hd"><b>📺 Multiplex</b><span class="small mute">les plus gros tirages en direct</span></div><div id="pMxStage"><p class="small mute" style="margin:30px 0;text-align:center">En attente d’un coup d’éclat…</p></div><div class="pk-tick" id="pTick"></div></div>`;
-  return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span><div class="small mute" id="pStartIn"></div></div>${duo ? top : ''}${mine}</div>`;
+  return `<div id="pPhase" class="pk-arena ${duo ? 'duo' : ''}">${duo ? '' : top}<div class="pk-clock"><span class="pk-tm" data-dl="${G.dl}"></span><div><span class="pk-ki" id="pKi">💰 <b>${(NP(G) * 1000).toLocaleString('fr-FR')}</b> KI<span class="d">−10 000</span></span></div><div class="small mute" id="pStartIn"></div></div>${duo ? top : ''}${mine}<div class="pk-best" id="pBest"><h4>Meilleurs tirages<em>新着</em></h4><p class="small mute">Les meilleures cartes sorties pendant ce Pack Battle, tous joueurs confondus.</p><div class="g" id="pBestG"><p class="small mute">En attente des premières ouvertures…</p></div></div></div>`;
 }
 // Ouverture comme dans le jeu (Nicolas 30/11) : le sachet Éclipse apparaît, la fermeture éclair court sur la bande du haut,
 // le haut s'arrache, puis les cartes se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
-const PACK_MS = 1150;
+const PACK_MS = 1650;
 const REVEAL = PACK_MS + 250 + 10 * 160 + 300;   // sachet, retournement des 10 cartes, puis la grosse carte
-const PACK_IMG = 'https://yurocollection.fr/assets/ui/pack-eclipse.webp';
-function packFx(host) {
-  if (!host) return; host.querySelector('.pk-pack')?.remove();
-  host.insertAdjacentHTML('beforeend', `<div class="pk-pack"><div class="pb"><div class="cr b"></div><div class="logo">Y.</div><div class="art" style="background-image:url('${PACK_IMG}')"></div><div class="kj">月</div><div class="sb">BOOSTER · YURO</div><div class="tt">ÉCLIPSE</div><div class="pl">5 CARTES · SR OU MIEUX</div></div><div class="top"><div class="cr"></div><i>YURO</i><i>OUVRIR ICI ▸</i></div><div class="zip"></div></div>`);
-  const p = host.querySelector('.pk-pack'); requestAnimationFrame(() => p && setTimeout(() => p.classList.add('tear'), 300));
-  setTimeout(() => p?.remove(), PACK_MS + 100);
+const PACK_IMG = 'https://yurocollection.fr/assets/ui/pack-eclipse.webp', YLOGO = 'https://yurocollection.fr/assets/yuro-logo.png';
+const BACK = `<span class="pk-back"><i></i><img src="${YLOGO}" alt=""></span>`;
+const CODE = { E: 'SR', L: 'SSR', M: 'UR', S: 'LR', T: 'TRS' }, LC = { E: '#c08bff', L: '#ffd56a', M: '#ff9bd6', S: '#ff4b68', T: '#ffffff' };
+const SCH = `<span class="sch sch-eclipse"><span class="sch-crimp is-top"><b>YURO</b><span class="sch-tear">OUVRIR ICI ▸</span></span><span class="sch-face"><span class="sch-bg"></span><span class="sch-frame"><span class="sch-art"><img src="${PACK_IMG}" alt=""></span></span><img class="sch-mark" src="${YLOGO}" alt=""><span class="sch-seal">月</span><span class="sch-kicker">BOOSTER · YURO</span><span class="sch-name">ÉCLIPSE</span><span class="sch-meta"><b class="sch-count">5 CARTES</b><span>SR OU MIEUX</span></span><span class="sch-band"></span><span class="sch-bulge"></span><span class="sch-gloss"></span></span><span class="sch-crimp is-bottom"></span></span>`;
+let schCss = false;
+// Ouverture comme dans le jeu (Nicolas 30/11, relevé sur une vraie ouverture Éclipse) : le sachet arrive, la fente s'allume le long de la bande,
+// le haut s'arrache et s'envole, un faisceau sort avec la rareté de la meilleure carte, les dos de cartes montent, puis les cartes
+// se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
+function packFx(host, top) {
+  if (!host) return; host.querySelector('.pko')?.remove();
+  if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=1'; document.head.appendChild(l); }
+  const r = top?.r || 'E';
+  host.insertAdjacentHTML('beforeend', `<div class="pko" style="--lc:${LC[r]}"><div class="pko-light"></div><div class="pko-seal">${CODE[r]}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-in"><div class="pko-body">${SCH}</div><div class="pko-cap">${SCH}</div><div class="pko-zip"></div></div></div>`);
+  const p = host.querySelector('.pko'); requestAnimationFrame(() => requestAnimationFrame(() => p?.classList.add('go')));
+  setTimeout(() => p?.remove(), PACK_MS + 120);
 }
-const flipRTL = (el, step) => { const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length; L.forEach((c, k) => { if (k < n) setTimeout(() => c.classList.add('up'), PACK_MS + 250 + (n - 1 - k) * step); }); };
+const flipRTL = (el, step) => { const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length; L.forEach((c, k) => { if (k < n) setTimeout(() => c.classList.add('up'), PACK_MS - 150 + (n - 1 - k) * step); }); };
 const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
 const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1700;
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
@@ -448,7 +477,7 @@ function takeover(x, n, withReveal) {
   document.getElementById('pkTake')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, !withReveal, k)).join('')}</div></div></div>`);
   const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side');
-  if (withReveal) { packFx(host); flipRTL(T.querySelector('.pk-grid'), 160); }
+  if (withReveal) { packFx(host, top); flipRTL(T.querySelector('.pk-grid'), 160); }
   const d = withReveal ? REVEAL : 0;
   setTimeout(() => showHit(host, top, x.name), d);
   setTimeout(() => T.remove(), d + hitMs(top) + 200);
@@ -476,18 +505,32 @@ function paintMe(G, animate) {
   $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
   const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10) : [];   // la meilleure à gauche, retournée en dernier (droite → gauche)
   el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
-  if (animate) { packFx($('#pMe')); flipRTL(el, 160); }
+  if (animate) { packFx($('#pMe'), top[0]); flipRTL(el, 160); }
+}
+// Compteur de KI au centre (−10 000 KI à chaque ouverture de 10 boosters) et grille commune « Meilleurs tirages » (Nicolas 30/11).
+function paintShared(G, animate) {
+  const n = Math.min(NP(G), (Z.slot || 0) * BATCH), k = $('#pKi');
+  if (k) { k.querySelector('b').textContent = ((NP(G) - n) * 1000).toLocaleString('fr-FR'); if (animate && n) { const d = k.querySelector('.d'); d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); } }
+  const paint = () => {
+    const g = $('#pBestG'); if (!g || !n) return;
+    const all = []; for (const x of G.members) { const P = pulls(G, x.uid); const seen = new Set(); P.ids.slice(0, n * PER).forEach(id => { if (!seen.has(id)) { seen.add(id); all.push({ c: card(id), x }); } }); }
+    const top = all.filter(e => e.c).sort((a, b) => RANK[b.c.r] - RANK[a.c.r] || b.c.p - a.c.p).slice(0, 12);
+    const prev = new Set(Z.bestIds || []); Z.bestIds = top.map(e => e.x.uid + ':' + e.c.id);
+    g.innerHTML = top.map(e => `<div class="it ${e.x.uid === Z.me ? 'me' : ''} ${animate && !prev.has(e.x.uid + ':' + e.c.id) ? 'new' : ''}"><span>@${esc(e.x.name)}</span><div class="face">${faceHTML(e.c)}</div></div>`).join('');
+  };
+  if (animate) setTimeout(paint, REVEAL - 300); else paint();
 }
 // Horloge de l'ouverture (appelée toutes les 100 ms) : lance l'ouverture k chez moi et chez les autres, au même moment pour tous.
 function openTick() {
   const G = Z?.G; if (!G || G.stage !== 'open' || Z.built !== G.game) return;
   const S = schedule(G), k = slotNow(G), si = $('#pStartIn');
   if (si) si.textContent = k === 0 ? `Départ dans ${Math.max(0, Math.ceil((S.starts[0] - Date.now()) / 1000))} s` : '';
-  if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); }   // arrivée en cours de partie : pas d'animation en retard
+  if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); paintShared(G, false); }   // arrivée en cours de partie : pas d'animation en retard
   if (k <= Z.slot) return;
   Z.slot = k; const late = Date.now() - S.starts[k - 1] > 1500;
   if (meIdx(G) >= 0) paintMe(G, !late);
   updateOthers(G, !late);
+  paintShared(G, !late);
   if (late) return;
   // Grosses cartes de cette ouverture : la mienne dans mon panneau, celles des autres en plein écran (multiplex), l'une après l'autre.
   const mineM = best(batchCards(G, Z.me, k * BATCH))[0];
@@ -506,9 +549,9 @@ function updateOthers(G, animate) {
     const x = others[0]; if (!x || !$('#pOpp')) return;
     $('#pOppN').textContent = `${n / BATCH} / ${NP(G) / BATCH}`; $('#pOppBar').style.width = (n / NP(G) * 100) + '%';
     $('#pOppCnt').innerHTML = cntHTML(counts(G, x.uid, n));
-    const top = n ? best(batchCards(G, x.uid, n)).slice(0, 5) : [];
-    $('#pOppGrid').innerHTML = Array.from({ length: 5 }, (_, k) => tile(top[k], !animate, k)).join('');
-    if (animate) { packFx($('#pOpp')); flipRTL($('#pOppGrid'), 320); }
+    const top = n ? best(batchCards(G, x.uid, n)).slice(0, 10) : [];
+    $('#pOppGrid').innerHTML = Array.from({ length: 10 }, (_, k) => tile(top[k], !animate, k)).join('');
+    if (animate) { packFx($('#pOpp'), top[0]); flipRTL($('#pOppGrid'), 160); }
     const b = n ? best(batchCards(G, x.uid, n))[0] : null;
     if (animate && b && RANK[b.r] === 2 && !b.from) setTimeout(() => { const o = $('#pOpp'); if (!o) return; o.classList.remove('pk-flash'); void o.offsetWidth; o.classList.add('pk-flash'); showHit(o, b, x.name); }, REVEAL);
     return;
