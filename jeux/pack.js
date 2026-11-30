@@ -260,7 +260,7 @@ function ensureCss() {
   .pk-arena.duo.fs-me #pMe .pk-grid,.pk-arena.duo.fs-opp .pk-opp .pk-grid{max-width:min(100%,calc((100dvh - 330px) * .3587 * 5 + 24px))!important;width:100%;margin:0 auto}
   .pk-banner{position:sticky;top:120px;z-index:31;grid-column:1/-1;order:-1;margin:0 auto;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#5a0f22,#ff2d55,#5a0f22);color:#fff;font-weight:800;letter-spacing:1px;text-align:center;box-shadow:0 0 24px rgba(255,45,85,.6);animation:pkBan 3s ease both}
   @keyframes pkBan{0%{opacity:0;transform:translateY(-12px) scale(.9)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
-  .pk-side .pk-grid .cf3-top{display:none}
+  .pk-side .pk-grid .cf3-top,.pk-take .pk-grid .cf3-top{display:none!important}
   .pk-hit{container-type:size}.pk-hit figure{width:min(46cqw,220px,calc((100cqh - 70px) * .717))!important}
   .pk-pick button{position:relative}.pk-tq{position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(10,7,12,.85);border:1px solid #ffd56a;color:#ffd56a;font-style:normal;font-size:13px;cursor:pointer}
   .pk-techm{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px}.pk-techm .in{position:relative;max-width:460px;width:100%;max-height:85vh;overflow:auto;background:#120d14;border:1px solid #3a2c3e;border-radius:16px;padding:16px}
@@ -486,7 +486,7 @@ const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="
 // Plein écran d'une moitié (Nicolas 30/11) : bouton en bas à droite de chaque moitié, on agrandit l'une ou on revient à l'écran scindé.
 const FSB = side => `<button class="pk-fs" data-fs="${side}" title="Plein écran / écran scindé" aria-label="Plein écran"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>`;
 function fsApply() { const a = $('#pPhase'); if (!a || !a.classList.contains('duo')) return; const v = Z.fsTmp || Z.fs || ''; a.classList.toggle('fs-me', v === 'me'); a.classList.toggle('fs-opp', v === 'opp'); }
-function fsBind() { if (Z.fsBound) return; Z.fsBound = 1; Z.root.addEventListener('click', e => { const b = e.target.closest?.('.pk-fs'); if (!b) return; const s = b.dataset.fs; Z.fs = Z.fs === s ? '' : (Z.fs ? (s === 'me' ? 'opp' : 'me') === Z.fs ? '' : s : s); if (Z.fs && Z.fs !== s) Z.fs = ''; Z.fsTmp = ''; fsApply(); }); }
+function fsBind() { if (Z.fsBound) return; Z.fsBound = 1; Z.root.addEventListener('click', e => { const b = e.target.closest?.('.pk-fs'); if (!b) return; const s = b.dataset.fs; Z.fs = Z.fs ? '' : s; Z.fsTmp = ''; fsApply(); }); }
 // Si on regarde une seule moitié et qu'une LR ou une évolution tombe de l'autre côté : bandeau, puis on bascule sur sa cinématique
 // et on revient ensuite (Nicolas 30/11).
 function focusSide(side, c, who) {
