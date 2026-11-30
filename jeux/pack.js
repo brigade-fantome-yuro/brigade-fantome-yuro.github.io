@@ -560,6 +560,7 @@ function paintShared(G, animate) {
 function openTick() {
   const G = Z?.G; if (!G || G.stage !== 'open' || Z.built !== G.game) return;
   const S = schedule(G), k = slotNow(G), si = $('#pStartIn');
+  const ck = document.querySelector('.pk-arena.duo .pk-clock'), hd = document.querySelector('header.n2top'); if (ck && hd) ck.style.top = hd.getBoundingClientRect().height + 'px';   // chrono collé sous la barre du site (téléphone)
   if (si) si.textContent = k === 0 ? `Départ dans ${Math.max(0, Math.ceil((S.starts[0] - Date.now()) / 1000))} s` : '';
   if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); paintShared(G, false); }   // arrivée en cours de partie : pas d'animation en retard
   if (k <= Z.slot) return;
