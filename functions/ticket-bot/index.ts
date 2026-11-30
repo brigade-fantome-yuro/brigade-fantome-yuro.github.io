@@ -73,17 +73,24 @@ Deno.serve(async (req) => {
       if (body.stat && names.length) {
         const { data: sc } = await admin.from('content').select('data').eq('key', 'discord_statchan').maybeSingle();
         let id = sc?.data?.id as string | undefined; const nm = `👥・Membres : ${names.length}`;
-        if (id) { const g = await D(`/channels/${id}`); if (!g.ok) id = undefined; }
+        // Correctif 30/11 : l'id n'était pas retrouvé → un nouveau salon chaque heure. On cherche d'abord les salons « 👥・Membres » existants,
+        // on garde le plus ancien et on supprime les doublons créés par erreur.
+        const all = await D(`/guilds/${GUILD}/channels`);
+        // deno-lint-ignore no-explicit-any
+        const dup = all.ok ? (all.j as any[]).filter((x: any) => x.type === 2 && String(x.name).startsWith('👥・Membres')).sort((a: any, b: any) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1)) : [];
+        if (dup.length) { id = dup[0].id; for (const x of dup.slice(1)) await D(`/channels/${x.id}`, { method: 'DELETE' }); }
+        else if (id) { const g = await D(`/channels/${id}`); if (!g.ok) id = undefined; }
+        const curName = dup.length ? dup[0].name : sc?.data?.name;
         if (!id) {
           const c = await D(`/guilds/${GUILD}/channels`, { method: 'POST', body: JSON.stringify({ name: nm, type: 2, position: 0, permission_overwrites: [{ id: GUILD, type: 0, deny: String(1 << 20), allow: String(1 << 10) }] }) });
           if (!c.ok) return out({ count: names.length, statError: c }, 502);
           // deno-lint-ignore no-explicit-any
-          id = (c.j as any).id; await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } }); stat = { created: id, name: nm };
-        } else if (sc?.data?.name !== nm) {
+          id = (c.j as any).id; await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } }, { onConflict: 'key' }); stat = { created: id, name: nm };
+        } else if (curName !== nm) {
           const r = await D(`/channels/${id}`, { method: 'PATCH', body: JSON.stringify({ name: nm }) });
-          if (r.ok) await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } });
-          stat = { renamed: r.ok, name: nm };
-        } else stat = { same: nm };
+          if (r.ok) await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } }, { onConflict: 'key' });
+          stat = { renamed: r.ok, name: nm, removedDup: Math.max(0, dup.length - 1) };
+        } else { await admin.from('content').upsert({ key: 'discord_statchan', data: { id, name: nm, at: Date.now() } }, { onConflict: 'key' }); stat = { same: nm, removedDup: Math.max(0, dup.length - 1) }; }
       }
       return out({ count: names.length, list: names, saved: !!body.save, stat });
     }

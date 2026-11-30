@@ -6,7 +6,7 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
-import { evoCine, evoMs } from './evo-cine.js?v=3';
+import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=5';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PER = 5, BATCH = 10;
@@ -67,7 +67,9 @@ function pulls(G, uid) {
 }
 const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, NP(G)) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
 const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k][0]), chain: P.ev[a + k].map(card) } : card(id)); };   // ouverture qui finit au booster n
-const isBig = c => c && (RANK[c.r] >= 3 || c.from);   // LR, Transcendant ou évolution : multiplex + sonnerie
+// Multiplex + sonnerie (Nicolas 29/11) : SSR qui évolue, UR qui évolue, LR et Transcendant. Une SR qui évolue (Reiner → Titan) n'en fait pas partie.
+const bigEvo = c => !!(c && c.from && RANK[c.from.r] >= 1);
+const isBig = c => c && (RANK[c.r] >= 3 || bigEvo(c));
 const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
 const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? NP(G)); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
 const score = c => (c.T || 0) * 1e6 + (c.S || 0) * 1e4 + (c.M || 0) * 100 + (c.L || 0) / 100;
@@ -137,6 +139,7 @@ function ensureCss() {
   .pk-hit{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,2,8,.82);animation:pkIn .25s ease-out}
   .pk-hit figure{margin:0;width:min(46%,220px);text-align:center;animation:pkPop .6s cubic-bezier(.2,1.4,.3,1)}
   .pk-hit img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:3px solid var(--rc);box-shadow:0 0 40px var(--rc)}
+  .pk-face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size;border-radius:5.3%;box-shadow:0 0 40px var(--rc)}.pk-face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-hit .pk-face img{border:0;box-shadow:none;aspect-ratio:auto;border-radius:0}
   .pk-hit figcaption{margin-top:8px;font-weight:800}.pk-hit small{display:block;color:var(--rc);font-size:13px;letter-spacing:2px}
   .pk-hit[data-r=M]{--rc:#f5b301}.pk-hit[data-r=S]{--rc:#ff2d55}.pk-hit[data-r=T]{--rc:#fff}
   .pk-hit[data-r=S]::before,.pk-hit[data-r=T]::before{content:'';position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent,rgba(255,45,85,.35),transparent 30%);animation:pkSpin 2.4s linear infinite}
@@ -382,14 +385,15 @@ function openHTML(G) {
 }
 const REVEAL = 250 + 10 * 160 + 300;   // retournement des 10 cartes, puis la grosse carte
 const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
-const hitMs = c => c.from ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1700;
+const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1700;
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
 function showHit(host, c, who) {
   if (!host) return; host.querySelector('.pk-hit')?.remove(); host.querySelector('.evc')?.remove();
   // Évolution (SSR → UR, UR → UR évoluée, UR → LR) : cinématique d'évolution du jeu, jouée dans le booster.
-  if (c.from) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '' }); return; }
+  if (bigEvo(c)) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '' }); return; }
   const lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
-  host.insertAdjacentHTML('beforeend', `<div class="pk-hit" data-r="${c.r}"><figure><img src="${esc(c.img)}" alt=""><figcaption>${lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
+  evoCss();   // vraie face de carte du jeu (PV, rareté, anime, étoiles)
+  host.insertAdjacentHTML('beforeend', `<div class="pk-hit" data-r="${c.r}"><figure><div class="face pk-face">${faceHTML(c)}</div><figcaption>${lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
   const el = host.querySelector('.pk-hit');
   setTimeout(() => el?.remove(), hitMs(c));
 }
