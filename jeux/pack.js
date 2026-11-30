@@ -65,12 +65,14 @@ const PULLS = new Map();
 function pulls(G, uid) {
   const key = G.code + ':' + G.game + ':' + uid; let P = PULLS.get(key); if (P) return P;
   const R = rng(hashStr(key)), ids = new Array(NP(G) * PER), cum = [], ev = {};
-  const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 }, got = new Set();
+  const cnt = { E: 0, L: 0, M: 0, S: 0, T: 0 }, got = new Set(), done = new Set();
   for (let i = 0; i < ids.length; i++) {
     let x = R() * DB.tot, r = 'E'; for (const [k, w] of DB.RW) { if (x < w) { r = k; break; } x -= w; }
     const L = DB.by[r].length ? DB.by[r] : DB.by.E; let id = L[Math.floor(R() * L.length)];
     got.add(id);
-    if (DB.evo.has(id)) { const ch = []; for (let g = 0; g < 3 && DB.evo.has(id); g++) { const nd = DB.need.get(id); if (nd ? !got.has(nd) : R() >= DB.evoP.get(id)) break; ch.push(id); id = DB.evo.get(id); } if (ch.length) ev[i] = ch; }   // chaîne : SSR → UR → UR évoluée…, avec sa probabilité à chaque étape
+    // Évolution (Nicolas 30/11) : la PREMIÈRE fois qu'un joueur tire une carte de base, elle évolue tout de suite ; les suivantes
+    // restent normales (1er Sanji SSR → Sanji Blue Flame UR, le 2e reste SSR). Boros n'évolue que si Saitama a déjà été tiré.
+    if (DB.evo.has(id)) { const ch = []; for (let g = 0; g < 3 && DB.evo.has(id) && !done.has(id); g++) { const nd = DB.need.get(id); if (nd && !got.has(nd)) break; done.add(id); ch.push(id); id = DB.evo.get(id); } if (ch.length) ev[i] = ch; }
     ids[i] = id;
     cnt[card(ids[i]).r]++; if ((i + 1) % PER === 0) cum.push({ ...cnt });
   }
