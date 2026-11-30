@@ -92,6 +92,10 @@ export async function page(m, arg, ctx) {
   cleanup();
   const parts = String(arg || '').split('/').filter(Boolean), code = (parts[1] || '').toUpperCase();
   Z = { ctx, root: m, timers: [], me: ctx.S.user.id, name: ctx.S.profile?.discord || 'Membre', moves: {}, mx: [], seen: {} };
+  // iPhone / Safari : le son ne marche qu'après un geste de l'utilisateur. Au premier toucher (n'importe où), on débloque
+  // le son du Pack Battle, sinon les bruitages des ouvertures (lancées par minuterie) resteraient muets.
+  { const un = () => { try { const a = Z && (Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)()); if (!a) return; if (a.state === 'suspended') a.resume(); const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); if (a.state === 'running') ['pointerdown', 'touchend', 'keydown'].forEach(e => document.removeEventListener(e, un, true)); } catch (e) { /* rien */ } };
+    ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, un, true)); }
   ensureCss();
   try { await loadDB(); } catch (e) { m.innerHTML = '<p class="red">Impossible de charger les cartes du Pack Battle.</p>'; return; }
   if (!/^[A-Z]{5}$/.test(code)) return hub(m);
@@ -118,11 +122,15 @@ function ensureCss() {
   @media(min-width:900px){.pk-arena.duo .pk-side{min-height:calc(100vh - 330px);display:flex;flex-direction:column}
     .pk-arena.duo .pk-grid{width:100%;max-width:calc((100vh - 400px) * .3587 * 5 + 24px);margin:0 auto}}
   /* Téléphone (Nicolas 30/11) : ma moitié d'abord, juste sous le chrono, puis l'adversaire plus petit ; tout tient sur un écran. */
-  @media(max-width:899px){.pk-arena{gap:6px}.pk-arena.duo .pk-clock{order:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px;flex-wrap:wrap}
+  @media(max-width:899px){.pk-arena{gap:6px}body .pk-arena.duo .pk-clock{order:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px;flex-wrap:wrap}
     .pk-arena.duo #pMe{order:1}.pk-arena.duo .pk-opp{order:2}.pk-arena.duo .pk-best{order:3}
     .pk-side{padding:8px;border-radius:12px}.pk-grid{gap:4px}.pk-bar{margin:4px 0 6px}.pk-hd{font-size:12px}.pk-hd b{font-size:13px}
     .pk-arena.duo .pk-opp .pk-grid{max-width:300px;margin:0 auto}.pk-best>p,#pMe>p.small{display:none}.pk-arena.duo .pk-ki{margin-top:0;font-size:15px;padding:4px 11px}}
   .pk-arena>.pk-side{margin:0}.pk-arena.duo .pk-clock{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:26px;position:sticky;top:0;z-index:30;background:rgba(8,6,9,.92);backdrop-filter:blur(6px);padding:4px 0;border-radius:0 0 12px 12px}.pk-arena.duo .pk-clock #pStartIn{flex-basis:100%}.pk-arena.duo .pk-clock #pStartIn:empty{display:none}.pk-arena.duo .pk-ki{margin-top:0}
+  /* iPhone avec les barres de Safari (écran utile ≈ 660 px) : les deux moitiés tiennent sans défiler. */
+  @media(max-width:899px) and (max-height:800px){.pk-arena.duo #pMe .pk-grid{max-width:318px;margin:0 auto}.pk-arena.duo .pk-opp .pk-grid{max-width:262px}
+    .pk-arena.duo #pOppCnt{display:none}.pk-arena.duo .pk-side{padding:6px 8px}.pk-arena.duo .pk-bar{margin:3px 0 5px}body .pk-arena.duo .pk-clock{font-size:22px;padding:2px 0}body .pk-arena.duo .pk-ki{font-size:14px;padding:3px 10px}
+    .pk-arena.duo .pk-cnt{margin-top:4px;font-size:11px}}
   .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
   .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
   .pk-side.me{border-color:#5a1222}
