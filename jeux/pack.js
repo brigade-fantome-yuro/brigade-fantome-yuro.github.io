@@ -98,6 +98,11 @@ export async function page(m, arg, ctx) {
     ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, un, true)); }
   ensureCss();
   try { await loadDB(); } catch (e) { m.innerHTML = '<p class="red">Impossible de charger les cartes du Pack Battle.</p>'; return; }
+  const admin = ctx.S.profile?.role === 'admin';
+  // Pages de test (admin) : #jeux/pack/ia = partie express contre l'IA (salon créé et lancé tout seul, duel 500 000 KI),
+  // #jeux/pack/vortex = la cinématique LR « Vortex » rejouable sur une LR au hasard.
+  if (admin && parts[1] === 'ia') { const c = mkCode(5); try { sessionStorage.setItem('mjp-new-' + c, JSON.stringify({ mode: 'duel', size: 2, packs: 500, auto: 'ia' })); } catch (e) { /* rien */ } location.replace('#jeux/pack/' + c); return; }
+  if (admin && parts[1] === 'vortex') return vxDemo(m);
   if (!/^[A-Z]{5}$/.test(code)) return hub(m);
   return room(m, code);
 }
@@ -258,7 +263,7 @@ function hub(m) {
   };
   const join = () => { const c = m.querySelector('#pCode').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) { m.querySelector('#pErr').textContent = 'Le code fait 5 lettres.'; return; } location.hash = '#jeux/pack/' + c; };
   m.querySelector('#pJoin').onclick = join; m.querySelector('#pCode').onkeydown = e => { if (e.key === 'Enter') join(); };
-  void admin;
+  if (admin) m.querySelector('.hero')?.insertAdjacentHTML('afterend', '<div class="card section"><b>Tests (admin)</b><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn primary" href="#jeux/pack/ia">🤖 Partie express contre l’IA</a><a class="btn" href="#jeux/pack/vortex">🌀 Voir la cinématique LR Vortex</a></div></div>');
 }
 
 /* ===================== Salon ===================== */
@@ -271,6 +276,7 @@ async function room(m, code) {
   try { fresh = JSON.parse(sessionStorage.getItem('mjp-new-' + code) || 'null'); saved = JSON.parse(localStorage.getItem('mjp-' + code) || 'null'); } catch (e) { /* rien */ }
   if (saved && saved.host === Z.me) { Z.host = true; Z.G = saved; }
   else if (fresh) { Z.host = true; Z.G = newGame(code, fresh); }
+  Z.autoIa = !!(fresh && fresh.auto === 'ia');
   try { Z.my = JSON.parse(sessionStorage.getItem('mjp-my-' + code) || 'null') || {}; } catch (e) { Z.my = {}; }
   Z.my.pick = Z.my.pick || [];
   const net = Z.net = channel(code);
@@ -510,6 +516,13 @@ function vortexHit(host, c, who) {
   setTimeout(() => el?.remove(), VX_MS);
 }
 // Charge la scène 3D une fois en avance (three.js mis en cache) pour que le premier Vortex parte sans attente.
+function vxDemo(m) {
+  const L = [...DB.cards.values()].filter(c => c.r === 'S' && c.img); let c = L[Math.floor(Math.random() * L.length)];
+  m.innerHTML = `<p><a class="btn ghost" href="#jeux/pack" style="min-height:36px">← Pack Battle</a></p><div class="card section"><h2>Test · cinématique LR Vortex</h2><p class="small mute">Comme dans une partie : la cinématique se joue dans la moitié d'écran du joueur (en duel) ou en plein écran (multiplex).</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="vxPlay">↻ Rejouer</button><button class="btn" id="vxNext">Autre LR</button><a class="btn" href="#jeux/pack/ia">Partie express contre l'IA</a></div></div><div class="pk-side me" id="vxBox" style="height:min(62vh,560px);padding:0"></div>`;
+  const go = () => vortexHit(m.querySelector('#vxBox'), c, 'Toi');
+  m.querySelector('#vxPlay').onclick = go; m.querySelector('#vxNext').onclick = () => { c = L[Math.floor(Math.random() * L.length)]; go(); };
+  go();
+}
 function vxWarm() { if (Z?.vxWarm) return; Z.vxWarm = 1; const f = document.createElement('iframe'); f.src = vxSrc(null); f.style.cssText = 'position:fixed;width:2px;height:2px;left:-10px;top:-10px;opacity:0;pointer-events:none'; f.tabIndex = -1; document.body.appendChild(f); setTimeout(() => f.remove(), 15000); }
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
 function showHit(host, c, who) {
@@ -675,6 +688,10 @@ function wire(G) {
     S.presCh.send({ type: 'broadcast', event: 'colinv', payload: { to, code: G.code, game: 'pack', from: S.profile?.discord || 'Un membre', fmt: 'Pack Battle · ' + fmtTxt(G.fmt) + ' · ' + BUDGETS[NP(G)], at: Date.now() } });
     (Z.invSent || (Z.invSent = new Set())).add(to); Z.ctx.toast?.('Invitation envoyée à ' + ((S.members || []).find(x => x.id === to)?.discord || 'ce membre')); render(); });
   on('#pStart', () => act('start')); on('#pBot', () => act('bot')); on('#pAgain', () => act('again'));
+  if (Z.autoIa && Z.host && G.stage === 'lobby') {   // partie express contre l'IA : ajoute l'IA puis lance
+    if (G.members.length < G.fmt.size && !Z.autoBot) { Z.autoBot = 1; setTimeout(() => act('bot'), 400); }
+    else if (G.members.length >= G.fmt.size && !Z.autoGo) { Z.autoGo = 1; setTimeout(() => act('start'), 600); }
+  }
   R.querySelectorAll('[data-team]').forEach(b => b.onclick = () => act('team', { i: +b.dataset.team }));
   R.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act('kick', { i: +b.dataset.kick }));
   if (G.stage === 'pick') {
