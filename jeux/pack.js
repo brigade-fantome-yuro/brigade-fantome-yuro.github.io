@@ -218,6 +218,7 @@ function ensureCss() {
   .pk-pick button{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;background:#0b0910;position:relative}
   .pk-pick button[data-r=E]{--rc:#8d5cf6}.pk-pick button[data-r=L]{--rc:#3b82f6}.pk-pick button[data-r=M]{--rc:#f5b301}.pk-pick button[data-r=S]{--rc:#ff2d55}.pk-pick button[data-r=T]{--rc:#fff}
   
+  @media(max-width:899px){#pTeam,#pGrid{grid-template-columns:repeat(3,1fr);gap:6px}#pTeam .pk-c.empty{min-height:0!important;aspect-ratio:330/460!important}.pk-pick span{font-size:10px;padding:3px 4px}}   /* téléphone : 3 cartes par ligne au choix d'équipe */
   .pk-pick span{display:block;padding:4px 5px;font-size:11px;line-height:1.25}.pk-pick button.on{outline:3px solid #fff}.pk-pick button.off{opacity:.3;cursor:not-allowed}
   .pk-pick em{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:5px}
 `;
