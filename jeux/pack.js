@@ -6,7 +6,7 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
-import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=5';
+import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=6';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PER = 5, BATCH = 10;
@@ -119,17 +119,17 @@ function ensureCss() {
   .pk-hd{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}.pk-hd b{font-size:15px}
   .pk-bar{height:5px;border-radius:9px;background:#221a24;margin:6px 0 10px;overflow:hidden}.pk-bar i{display:block;height:100%;background:var(--blood2);transition:width .4s}
   .pk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-  .pk-c{aspect-ratio:3/4;border-radius:9px;position:relative;perspective:600px}
+  .pk-c{aspect-ratio:330/460;border-radius:9px;position:relative;perspective:600px}
   .pk-c .in{position:absolute;inset:0;border-radius:9px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
   .pk-c .bk,.pk-c .fr{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;overflow:hidden}
   .pk-c .bk{background:radial-gradient(circle at 50% 40%,#5b2a8a,#1a0e2a 70%);border:1px solid #6b3ca0;display:grid;place-items:center;color:#c291ff;font-size:22px;font-weight:800}
-  .pk-c .fr{transform:rotateY(180deg);background:#000;border:2px solid var(--rc,#6b3ca0)}
+  .pk-c .fr{transform:rotateY(180deg);background:transparent;border-radius:5.3%;overflow:visible}.pk-c .fr>.face,.pk-pick .face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size}.pk-c .fr>.face>.portrait-card,.pk-pick .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-c .fr .face img,.pk-pick .face img{width:100%;height:100%;aspect-ratio:auto;border:0}
   .pk-c .fr img{width:100%;height:100%;object-fit:cover;display:block}
   .pk-c .fr b{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 3px;font-size:10px;line-height:1.1;background:linear-gradient(transparent,rgba(0,0,0,.92));text-align:center;font-weight:700}
   .pk-c.up .in{transform:rotateY(180deg)}
   .pk-c.empty{border:1px dashed #3a2c3e}
   .pk-c[data-r=E]{--rc:#8d5cf6}.pk-c[data-r=L]{--rc:#3b82f6}.pk-c[data-r=M]{--rc:#f5b301}.pk-c[data-r=S]{--rc:#ff2d55}.pk-c[data-r=T]{--rc:#fff}
-  .pk-c.up[data-r=M] .fr,.pk-c.up[data-r=S] .fr,.pk-c.up[data-r=T] .fr{box-shadow:0 0 16px var(--rc)}
+  .pk-c.up[data-r=M] .fr,.pk-c.up[data-r=S] .fr,.pk-c.up[data-r=T] .fr{box-shadow:0 0 16px var(--rc)}.pk-c .bk{border-radius:5.3%}
   .pk-cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px}.pk-cnt span{padding:3px 8px;border-radius:7px;font-weight:700;white-space:nowrap}
   .pk-cnt .S{background:#3b0d18;color:#ff6b86}.pk-cnt .M{background:#3a2a05;color:#f5c542}.pk-cnt .L{background:#0d2140;color:#79a8ff}.pk-cnt .T{background:#333;color:#fff}
   .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
@@ -157,9 +157,9 @@ function ensureCss() {
   .pk-tick div.lit{animation:pkFlash 1.2s ease-out}.pk-tick div.sel{outline:1px solid var(--blood2)}
   .pk-tick .pk-cnt{margin:0}
   .pk-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
-  .pk-pick button{all:unset;cursor:pointer;border:2px solid var(--rc,#333);border-radius:10px;overflow:hidden;background:#000;position:relative}
+  .pk-pick button{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;background:#0b0910;position:relative}
   .pk-pick button[data-r=E]{--rc:#8d5cf6}.pk-pick button[data-r=L]{--rc:#3b82f6}.pk-pick button[data-r=M]{--rc:#f5b301}.pk-pick button[data-r=S]{--rc:#ff2d55}.pk-pick button[data-r=T]{--rc:#fff}
-  .pk-pick img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+  
   .pk-pick span{display:block;padding:4px 5px;font-size:11px;line-height:1.25}.pk-pick button.on{outline:3px solid #fff}.pk-pick button.off{opacity:.3;cursor:not-allowed}
   .pk-pick em{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:5px}
 `;
@@ -333,6 +333,7 @@ function onState() {
 }
 function saveMy() { try { sessionStorage.setItem('mjp-my-' + Z.code, JSON.stringify(Z.my)); } catch (e) { /* rien */ } }
 function render() {
+  evoCss();   // face de carte du jeu pour toutes les cartes tirées
   const G = Z?.G, B = $('#pBody'); if (!G || !B) return;
   if (G.stage === 'fights' && Z.view?.startsWith('fight')) {
     const m = G.matches[+Z.view.split(':')[1]];
@@ -374,7 +375,7 @@ function invHTML(G) {
 
 /* ---------- ouverture ---------- */
 const cntHTML = c => `<div class="pk-cnt">${c.T ? `<span class="T">Trans ${c.T}</span>` : ''}<span class="S">LR ${c.S}</span><span class="M">Myth ${c.M}</span><span class="L">Lég ${c.L}</span></div>`;
-const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">月</div><div class="fr"><img src="${esc(c.img)}" alt="" loading="lazy"><b>${esc(c.n)}</b></div></div></div>`;
+const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">月</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div></div>`;
 function openHTML(G) {
   const me = meIdx(G), duo = G.members.length === 2, opp = duo ? G.members.find(x => x.uid !== Z.me) || G.members[1] : null;
   const mine = me < 0 ? '' : `<div class="pk-side me" id="pMe"><div class="pk-hd"><b>Toi</b><span id="pMeN"></span></div><div class="pk-bar"><i id="pMeBar"></i></div><div class="pk-grid" id="pMeGrid">${Array.from({ length: 10 }, () => tile(null)).join('')}</div><div id="pMeCnt"></div>
@@ -499,7 +500,7 @@ function pickHTML(G) {
   if (me < 0) return head + '</div>';
   const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
   const L = best(owned(G, Z.me)), lim = Z.more ? L.length : 60;
-  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${mine.includes(c.id) ? 'on' : (!mine.includes(c.id) && (mine.length >= 3 || (c.c && roles.has(c.c)))) || rd ? 'off' : ''}"><em>${RLAB[c.r]}</em><img src="${esc(c.img)}" alt="" loading="lazy"><span><b>${esc(c.n)}</b><br>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span></button>`;
+  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${mine.includes(c.id) ? 'on' : (!mine.includes(c.id) && (mine.length >= 3 || (c.c && roles.has(c.c)))) || rd ? 'off' : ''}"><div class="face">${faceHTML(c)}</div><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span></button>`;
   return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="aspect-ratio:auto;min-height:120px"></div>'; }).join('')}</div>
     ${err ? `<p class="small red">${esc(err)}</p>` : ''}
     <div class="row section"><button class="btn primary" id="pReady" ${mine.length === 3 && !err ? '' : 'disabled'}>${rd ? '✅ Prêt (annuler)' : 'Prêt'}</button><button class="btn ghost" id="pBest" ${rd ? 'disabled' : ''}>Meilleure équipe</button><span class="small mute">1 carte par rôle, les cartes sans rôle sont neutres. Équipe secrète jusqu’au combat.</span></div></div>
