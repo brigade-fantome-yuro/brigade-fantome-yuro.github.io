@@ -35,7 +35,12 @@ header p{color:var(--mute);margin:6px 0 0;line-height:1.5;max-width:72ch}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
 .desc{max-width:980px;margin:10px auto 40px;padding:0 18px;color:var(--mute);font-size:14px;line-height:1.5}
 .desc b{color:var(--ink)}
+/* Mode intégré (Pack Battle) : seule la scène, plein cadre */
+html.emb,html.emb body{height:100%;overflow:hidden;background:#050305}
+html.emb header,html.emb .desc{display:none}
+html.emb #view{max-width:none;max-height:none;aspect-ratio:auto;height:100%;margin:0;border:0;border-radius:0}
 </style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('emb');</script>
 </head>
 <body>
 <header>
@@ -59,14 +64,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // Cartes à 5★ comme dans le Pack Battle : nom, image, anime, numéro, PV (stats du jeu à 5★)
 const CARDS = [['Shanks', 'b80999bca5bca21d', 'One Piece', '#3161', 1501], ['Boros', 'e9af94f1d239156b', 'One-Punch Man', '#1485', 1544], ['Makima', 'f4f46d5a3e2fc448', 'Chainsaw Man', '#1808', 1532], ['Itachi Uchiha', '8dbd5986fe24e63c', 'Naruto', '#2833', 1555]];
-const ART = h => 'https://yurocollection.fr/card-art/' + h + '.webp';
+const ART = h => /^https?:/.test(h) ? h : 'https://yurocollection.fr/card-art/' + h + '.webp';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Face de carte identique au jeu (cadre, badge LR 秘, numéro, PV, nom, anime, étoiles)
 function gameFaceHTML(c, src) {
   return `<div class="portrait-card anime-card-frame" style="--r:#ff414e"><span class="tcg-card-border" data-rarity="Secret" style="background:#ff414e" aria-hidden="true"></span><span class="tcg-card-portrait"><img src="${src}" alt="" draggable="false" width="300" height="430"></span><span class="tcg-card-shade" aria-hidden="true"></span><span class="cf3"><span class="cf3-tag" data-rarity="Secret" data-rarity-plain style="--tag:#ff414e;--tag-c:#ff414e"><b lang="ja" aria-hidden="true">秘</b><i>LR</i></span><span class="cf3-top"><small class="cf3-serial">${esc(c[3])}</small><span class="tcg-card-hp cf3-hp"><small>PV</small><b>${c[4]}</b></span></span><span class="tcg-card-header cf3-cap"><strong class="tcg-card-name cf3-name">${esc(c[0])}</strong><i class="cf3-rule" aria-hidden="true"></i><span class="cf3-row"><span class="tcg-card-series cf3-series">${esc(c[2])}</span><span class="card-evolution-stars">${'<i class="lit">★</i>'.repeat(5)}</span></span></span></span><span class="yuro-card-material" data-material-rarity="Secret" aria-hidden="true"><span class="yuro-material-shine"></span><span class="yuro-material-relief"></span><span class="yuro-material-glare"></span></span></div><div class="lit"></div><div class="foil"></div>`;
 }
+const Q = new URLSearchParams(location.search), EMB = Q.get('embed') === '1';
 let CARD = CARDS[0];
-const view = document.getElementById('view'), mobile = matchMedia('(max-width:700px)').matches;
+if (EMB && Q.get('n')) CARD = [Q.get('n'), Q.get('img') || '', Q.get('a') || '', '#' + (Q.get('id') || ''), +Q.get('hp') || 0];
+const view = document.getElementById('view'), mobile = matchMedia('(max-width:700px)').matches || (EMB && Q.get('m') === '1');
 const W = () => view.clientWidth, H = () => view.clientHeight;
 
 /* ---------- moteur ---------- */
@@ -294,7 +301,9 @@ document.getElementById('replay').onclick = () => play(document.querySelector('[
 const sel = document.getElementById('cardSel'); CARDS.forEach((c, i) => sel.insertAdjacentHTML('beforeend', `<option value="${i}">${c[0]}</option>`));
 sel.onchange = () => { CARD = CARDS[+sel.value]; setFace(); document.getElementById('replay').click(); };
 document.fonts?.ready.then(() => backTex.userData.redraw());
-play('mono'); requestAnimationFrame(loop);
+if (!EMB) play('mono');
+else { setFace(); const k = Q.get('k'); if (CINE[k]) { play(k); setTimeout(() => { try { parent.postMessage({ cine: 'done' }, '*'); } catch (e) { /* rien */ } }, 6300); } }
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>

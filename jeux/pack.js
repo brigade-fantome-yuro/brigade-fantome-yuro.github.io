@@ -228,6 +228,8 @@ function ensureCss() {
   
   @media(max-width:899px){#pTeam,#pGrid{grid-template-columns:repeat(3,1fr);gap:6px}#pTeam .pk-c.empty{min-height:0!important;aspect-ratio:330/460!important}.pk-pick span{font-size:10px;padding:3px 4px}}   /* téléphone : 3 cartes par ligne au choix d'équipe */
   body:has(#pBody .pk-arena, #pBody #pTeam, #pBody iframe) #bfvbar{display:none!important}   /* le bandeau « Nouvelle version » ne cache pas la partie (il s'installe après) */
+  .pk-vx{position:absolute;inset:0;z-index:8;background:#050305;animation:pkIn .25s ease-out;overflow:hidden}.pk-vx iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+  .pk-vx .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-weight:800;font-size:clamp(14px,3.4vw,22px);text-shadow:0 0 18px rgba(255,51,85,.7);opacity:0;animation:pkIn .5s ease-out 4.6s forwards}.pk-vx .cap small{display:block;color:#ff6b86;letter-spacing:3px;font-size:11px}
   .pk-pick span{display:block;padding:4px 5px;font-size:11px;line-height:1.25}.pk-pick button.on{outline:3px solid #fff}.pk-pick button.off{opacity:.3;cursor:not-allowed}
   .pk-pick em{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:5px}
 `;
@@ -496,12 +498,25 @@ const sfx = (() => {
   };
 })();
 const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
-const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1500;
+const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? VX_MS : 1500;
+// Cinématique 3D « Vortex » de cine.html (particules rouges en spirale qui forment la carte), jouée dans un cadre
+// posé sur la moitié du joueur (duel) ou sur le multiplex (3 joueurs et plus).
+const VX_MS = 6800;
+function vxSrc(c, k) { const v = Z?.ctx?.APP_V || '1', m = innerWidth < 900 ? '&m=1' : ''; return c ? `cine.html?v=${v}&embed=1&k=${k}${m}&n=${encodeURIComponent(c.n)}&img=${encodeURIComponent(c.img)}&a=${encodeURIComponent(c.a || '')}&id=${c.id}&hp=${c.hp || 0}` : `cine.html?v=${v}&embed=1&k=none${m}`; }
+function vortexHit(host, c, who) {
+  host.querySelector('.pk-vx')?.remove();
+  host.insertAdjacentHTML('beforeend', `<div class="pk-vx" data-r="${c.r}"><iframe src="${vxSrc(c, 'vortex')}" title="" tabindex="-1"></iframe><div class="cap"><small>${RLAB[c.r].toUpperCase()}${who ? ' · ' + esc(who) : ''}</small>${esc(c.n)}</div></div>`);
+  const el = host.querySelector('.pk-vx'); try { sfx.rise?.(c.r); } catch (e) { /* rien */ }
+  setTimeout(() => el?.remove(), VX_MS);
+}
+// Charge la scène 3D une fois en avance (three.js mis en cache) pour que le premier Vortex parte sans attente.
+function vxWarm() { if (Z?.vxWarm) return; Z.vxWarm = 1; const f = document.createElement('iframe'); f.src = vxSrc(null); f.style.cssText = 'position:fixed;width:2px;height:2px;left:-10px;top:-10px;opacity:0;pointer-events:none'; f.tabIndex = -1; document.body.appendChild(f); setTimeout(() => f.remove(), 15000); }
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
 function showHit(host, c, who) {
   if (!host) return; host.querySelector('.pk-hit')?.remove(); host.querySelector('.evc')?.remove();
   // Évolution (SSR → UR, UR → UR évoluée, UR → LR) : cinématique d'évolution du jeu, jouée dans le booster.
   if (bigEvo(c)) { evoCine(host, evoSteps(c), { who: who ? '⚡ ÉVOLUTION · ' + who : '' }); return; }
+  if (RANK[c.r] >= 3) { vortexHit(host, c, who); return; }   // LR et plus : cinématique 3D « Vortex » (Nicolas 30/11)
   const lab = (x, k) => `<small>${k}${who ? ' · ' + esc(who) : ''}</small>${esc(x.n)}`;
   evoCss();   // vraie face de carte du jeu (PV, rareté, anime, étoiles)
   host.insertAdjacentHTML('beforeend', `<div class="pk-hit" data-r="${c.r}"><figure><div class="face pk-face">${faceHTML(c)}</div><figcaption>${lab(c, RLAB[c.r].toUpperCase())}</figcaption></figure></div>`);
@@ -572,6 +587,7 @@ function openTick() {
   const S = schedule(G), k = slotNow(G), si = $('#pStartIn');
   const ck = document.querySelector('.pk-arena.duo .pk-clock'), hb = Math.max(0, ...['header.n2top', 'nav.n2subs', 'nav.n2tabs'].map(q => document.querySelector(q)).filter(e => e && /sticky|fixed/.test(getComputedStyle(e).position) && e.getBoundingClientRect().top < 200).map(e => e.getBoundingClientRect().bottom)); if (ck) ck.style.top = hb + 'px';   // chrono collé sous la barre du site (téléphone)
   if (si) si.textContent = k === 0 ? `Départ dans ${Math.max(0, Math.ceil((S.starts[0] - Date.now()) / 1000))} s` : '';
+  vxWarm();
   if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); paintShared(G, false); }   // arrivée en cours de partie : pas d'animation en retard
   if (k <= Z.slot) return;
   Z.slot = k; const late = Date.now() - S.starts[k - 1] > 1500;
