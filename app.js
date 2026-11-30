@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=361';
+import * as CFG from './config.js?v=362';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=361';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=361';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=362';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=362';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=361';
-import * as SCAN from './scan.js?v=361';
+import { duelRate } from './ranked.js?v=362';
+import * as SCAN from './scan.js?v=362';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -61,18 +61,24 @@ const APP_V = new URL(import.meta.url).searchParams.get('v') || '241';
 // automatique après 30 s, sauf pendant une saisie ou une mise à jour en 1 clic (on attend la fin). La page rouvre au même endroit (même lien #...).
 const bfReload = v => { try { sessionStorage.setItem('bfv' + v, '1'); } catch (e) { } location.replace(location.pathname + '?v=' + v + location.hash); };
 // En plein combat (Mercato, arène de tournoi, simulateurs ranked et château) : jamais de rechargement automatique, même onglet caché.
-const bfInGame = () => /^#(jeux|arene|simulateur|chateausim)(\/|$)/.test(location.hash) || !!document.querySelector('.cs-frame');
+// 30/11 (Nicolas) : seulement PENDANT une partie. Dès que la partie est finie (salon, résultats, écran de fin), la mise à jour s'installe,
+// y compris dans l'appli « écran d'accueil ». Les jeux (Pack Battle, Mercato, Duel) tiennent window.__bfLive à jour ; pour les
+// simulateurs, on regarde le combat affiché dans le cadre : en cours tant qu'il n'a pas de résultat.
+const bfFrameLive = () => [...document.querySelectorAll('iframe.cs-frame')].some(f => { try { if (!f.offsetParent) return false; const b = f.contentWindow.eval("typeof infinityUI!=='undefined'&&infinityUI.data&&infinityUI.data.me&&infinityUI.data.me.battle"); return !!b && !b.result; } catch (e) { return false; } });
+const bfInGame = () => (/^#(jeux|arene)(\/|$)/.test(location.hash) && !!window.__bfLive) || bfFrameLive();
 const bfBusy = () => { const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) || location.hash.startsWith('#clic') || document.querySelector('.modal') || bfInGame(); };
 let bfNewV = null, bfBarT = null;
-const bfCheckV = async (first) => { try { const v = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!v || v === APP_V) return;
+const bfCheckV = async (first, resume) => { try { const v = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!v || v === APP_V) return;
   if (first) { if (!sessionStorage.getItem('bfv' + v)) bfReload(v); return; }
-  bfNewV = v; if (document.hidden && !bfBusy()) return bfReload(v);
+  bfNewV = v; if ((document.hidden || resume) && !bfBusy()) return bfReload(v);
   let b = document.getElementById('bfvbar');
   if (!b) { b = document.createElement('div'); b.id = 'bfvbar'; b.innerHTML = '<span class="bfv-ic" aria-hidden="true">✦</span><span class="bfv-t"><b>Nouvelle version du site</b><small></small></span><button class="bfv-btn"><span>Mettre à jour</span></button><button class="bfv-x" aria-label="Masquer">×</button>'; b.querySelector('.bfv-btn').onclick = () => bfReload(v); b.querySelector('.bfv-x').onclick = () => b.remove(); document.body.appendChild(b); requestAnimationFrame(() => b.classList.add('in')); }
   b.querySelector('small').textContent = bfInGame() ? 'Elle s’installera à la fin de ton combat.' : 'Mise à jour automatique dans 30 s.';
   clearTimeout(bfBarT); const tryGo = () => { if (bfBusy()) { const sm = document.querySelector('#bfvbar small'); if (sm && bfInGame()) sm.textContent = 'Elle s’installera à la fin de ton combat.'; bfBarT = setTimeout(tryGo, 10000); return; } bfReload(v); }; bfBarT = setTimeout(tryGo, 30000); } catch (e) { } };
 bfCheckV(true); setInterval(() => bfCheckV(false), 120000);
-document.addEventListener('visibilitychange', () => { if (bfNewV && document.hidden && !bfBusy()) bfReload(bfNewV); else if (!document.hidden) bfCheckV(false); });
+// Retour sur l'onglet ou réouverture de l'appli écran d'accueil (iPhone/Android la gardent en pause en arrière-plan) : nouvelle version → rechargement tout de suite.
+document.addEventListener('visibilitychange', () => { if (bfNewV && document.hidden && !bfBusy()) bfReload(bfNewV); else if (!document.hidden) bfCheckV(false, true); });
+addEventListener('pageshow', e => { if (e.persisted) bfCheckV(false, true); });
 addEventListener('focus', () => bfCheckV(false));
 // Installation comme une app (Android, ordinateur) : le navigateur propose l'installation, on garde l'événement pour le bouton.
 let INSTALL = null;
@@ -931,10 +937,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=361'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=362'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=361'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=362'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1101,7 +1107,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=361'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=362'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2123,7 +2129,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=361'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=362'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };

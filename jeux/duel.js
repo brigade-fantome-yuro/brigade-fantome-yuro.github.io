@@ -299,6 +299,7 @@ function onState() {
 function saveMy() { try { sessionStorage.setItem('mjd-my-' + Z.code, JSON.stringify(Z.my)); } catch (e) { /* rien */ } }
 function render() {
   const G = Z?.G, B = $('#dBody'); if (!G || !B) return;
+  window.__bfLive = !!G && !['lobby','over'].includes(G.stage);   // partie en cours : pas de mise à jour du site pendant ce temps (app.js)
   if (G.stage === 'fights' && Z.view?.startsWith('fight')) {
     const m = G.matches[+Z.view.split(':')[1]];
     if (m && Z.duel && m.w == null && Z.duel.key !== m.id + ':' + m.seed) { openFight(m.id); return; }   // égalité : combat rejoué

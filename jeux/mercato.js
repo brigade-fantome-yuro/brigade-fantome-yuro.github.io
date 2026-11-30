@@ -688,6 +688,7 @@ const fmtN = n => Math.round(n || 0).toLocaleString('fr-FR').replace(/[  ]/g,
 function render() {
   if (!X || !X.root) return;
   const G = X.G, R = X.root, $ = s => R.querySelector(s);
+  window.__bfLive = !!G && !['lobby','over'].includes(G.stage);   // partie en cours : pas de mise à jour du site pendant ce temps (app.js)
   if (!$('#mx')) return;
   if (!G) {
     const link = location.origin + location.pathname + '#jeux/mercato/' + X.code;

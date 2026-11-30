@@ -448,6 +448,7 @@ function saveMy() { try { sessionStorage.setItem('mjp-my-' + Z.code, JSON.string
 function render() {
   evoCss();   // face de carte du jeu pour toutes les cartes tirées
   const G = Z?.G, B = $('#pBody'); if (!G || !B) return;
+  window.__bfLive = !!G && !['lobby','over'].includes(G.stage);   // partie en cours : pas de mise à jour du site pendant ce temps (app.js)
   if (G.stage === 'fights' && Z.view?.startsWith('fight')) {
     const m = G.matches[+Z.view.split(':')[1]];
     if (m && Z.duel && m.w == null && Z.duel.key !== m.id + ':' + m.seed) { openFight(m.id); return; }

@@ -1,7 +1,7 @@
 // Cinématiques des techniques du jeu YURO (modules d'effets du jeu, repris avec l'accord du développeur).
 // 29/11 : en combat en ligne, l'écran est redessiné à chaque état reçu : le même coup revenait comme un nouvel objet
 // et sa voix repartait en boucle (transformation de Broly). On reconnaît le coup à son contenu, 12 s.
-globalThis.__SigSet=globalThis.__SigSet||class{constructor(){this.w=new globalThis.__SigSet();this.m=new Map();}
+globalThis.__SigSet=globalThis.__SigSet||class{constructor(){this.w=new WeakSet();this.m=new Map();}
  sig(o){return o&&typeof o==='object'&&'action' in o?[o.action,o.player,o.enemy,o.damage,o.side,o.round,o.turn].join('|'):null;}
  has(o){if(o&&typeof o==='object'&&this.w.has(o))return true;const k=this.sig(o),t=k&&this.m.get(k);return !!t&&Date.now()-t<12000;}
  add(o){if(o&&typeof o==='object')this.w.add(o);const k=this.sig(o);if(k){this.m.set(k,Date.now());if(this.m.size>200)this.m.delete(this.m.keys().next().value);}return this;}};
