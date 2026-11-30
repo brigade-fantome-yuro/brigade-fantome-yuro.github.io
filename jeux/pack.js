@@ -569,6 +569,7 @@ function openTick() {
   for (const e of S.bigs[k - 1]) {
     const d = at; at += hitMs(e.c) + 400;
     if (e.x.uid === Z.me) setTimeout(() => showHit($('#pMe'), e.c, 'Toi'), d);
+    else if (G.members.length === 2) setTimeout(() => showHit($('#pOpp'), e.c, e.x.name), d);   // duel : son écran est déjà visible, pas de multiplex (Nicolas 30/11)
     else setTimeout(() => takeover(e.x, k * BATCH, d === REVEAL), d - (d === REVEAL ? REVEAL : 0));
   }
 }
