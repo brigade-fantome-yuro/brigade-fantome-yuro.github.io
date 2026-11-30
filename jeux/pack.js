@@ -411,7 +411,7 @@ function render() {
   B.innerHTML = head + body + `<details class="card section"><summary class="small">Journal</summary><p class="small">${G.log.map(esc).join('<br>')}</p></details>`;
   wire(G);
   if (G.stage === 'open') { Z.built = G.game; Z.slot = null; openTick(); }
-  if (Z.lastStage !== G.stage) { Z.lastStage = G.stage; if (G.stage === 'open' || G.stage === 'pick') requestAnimationFrame(() => { const el = $('#pPhase'); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70), behavior: 'smooth' }); }); }
+  if (Z.lastStage !== G.stage) { Z.lastStage = G.stage; if (G.stage === 'open' || G.stage === 'pick') requestAnimationFrame(() => { const el = $('#pPhase'); if (el) { const hd = document.querySelector('header.n2top'); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - (hd ? hd.getBoundingClientRect().height : 70) - 6), behavior: 'smooth' }); } }); }
 }
 const memChip = (G, x, i) => `<span class="${G.fmt.mode === 'equipes' ? 't' + x.team : ''} ${!x.bot && Z.online && !Z.online.has(x.uid) ? 'off' : ''}">${x.uid === G.host ? '👑 ' : x.bot ? '🤖 ' : ''}${esc(x.name)}${x.uid === Z.me ? ' (toi)' : ''}${Z.host && G.stage === 'lobby' && G.fmt.mode === 'equipes' ? ` <button data-team="${i}" title="Changer d’équipe">⇄</button>` : ''}${Z.host && G.stage === 'lobby' && x.uid !== G.host ? ` <button data-kick="${i}" title="Retirer">✕</button>` : ''}</span>`;
 function lobbyHTML(G) {
