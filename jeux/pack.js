@@ -113,8 +113,10 @@ function ensureCss() {
   .pk-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
   .pk-arena{display:grid;gap:10px}
   @media(min-width:900px){.pk-arena.duo{grid-template-columns:1fr 1fr}.pk-arena.duo .pk-clock{grid-column:1/-1}}
-  /* Grand écran (Nicolas 30/11) : les Meilleurs tirages au milieu, entre les deux écrans */
-  @media(min-width:1100px){.pk-arena.duo{grid-template-columns:1fr minmax(200px,250px) 1fr}.pk-arena.duo .pk-opp{grid-column:1;grid-row:2}.pk-arena.duo .pk-side.me{grid-column:3;grid-row:2}.pk-arena.duo .pk-best{grid-column:2;grid-row:2;align-self:stretch;max-height:640px;overflow:auto;padding:10px}.pk-arena.duo .pk-best h4{font-size:14px}.pk-arena.duo .pk-best .g{grid-template-columns:1fr 1fr;gap:8px}}
+  /* Nicolas 30/11 : chaque moitié d'écran prend toute la place disponible (largeur ET hauteur de l'écran de chacun),
+     les Meilleurs tirages en bande horizontale sous les deux écrans. */
+  @media(min-width:900px){.pk-arena.duo .pk-side{min-height:calc(100vh - 330px);display:flex;flex-direction:column}
+    .pk-arena.duo .pk-grid{width:100%;max-width:calc((100vh - 400px) * .3587 * 5 + 24px);margin:0 auto}}
   .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
   .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
   .pk-side.me{border-color:#5a1222}
@@ -137,7 +139,11 @@ function ensureCss() {
   .pk-btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.pk-btns .btn{min-height:48px;font-size:16px}
   .pk-btns .btn.on{background:var(--blood2);color:#fff}
   .pk-side.pk-opp{display:block}
-  .pko{position:absolute;left:50%;top:50%;width:min(170px,30%);aspect-ratio:238/381;transform:translate(-50%,-46%);z-index:7;pointer-events:none;container-type:inline-size}
+  .pko{position:absolute;left:50%;top:58%;height:62%;width:auto;max-width:60%;aspect-ratio:238/381;transform:translate(-50%,-50%);z-index:7;pointer-events:none;container-type:inline-size}
+  .pk-c.best .fr{animation:pkBest .9s cubic-bezier(.2,1.2,.4,1) both;box-shadow:0 0 0 2px var(--rc),0 0 26px var(--rc)}
+  @keyframes pkBest{0%{transform:rotateY(180deg) scale(1)}35%{transform:rotateY(180deg) scale(1.16)}100%{transform:rotateY(180deg) scale(1)}}
+  .pko-dim{position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(70% 55% at 50% 50%,#1c1920 0,#0e0d10 62%,#08070a 100%);animation:pkoDim 1.65s ease both}
+  @keyframes pkoDim{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
   .pko .sch{position:absolute;inset:0;width:100%!important;height:100%!important}
   .pko-in{position:absolute;inset:0;animation:pkoIn .38s cubic-bezier(.2,.9,.25,1.15) both}
   .pko-body{position:absolute;left:0;right:0;top:7.1%;bottom:0;overflow:hidden;z-index:2;box-shadow:0 6cqw 12cqw #000c}
@@ -164,7 +170,7 @@ function ensureCss() {
   @keyframes pkoBack{to{opacity:1;transform:translateY(-6%)}}
   @keyframes pkoBackL{to{opacity:1;transform:translate(-22%,0) rotate(-9deg)}}
   @keyframes pkoBackR{to{opacity:1;transform:translate(22%,0) rotate(9deg)}}
-  @keyframes pkoOut{to{opacity:0;transform:translate(-50%,-30%) scale(.96)}}
+  @keyframes pkoOut{to{opacity:0;transform:translate(-50%,-62%) scale(1.04)}}
   .pk-back{position:absolute;inset:0;border-radius:5.3%;background:radial-gradient(circle at 50% 50%,#1d1a21,#0e0c10 75%);box-shadow:inset 0 0 0 2px #0b0a0c,inset 0 0 0 3px #d23a3a,inset 0 0 0 5px #0b0a0c,inset 0 0 0 6px #b58b45;overflow:hidden;container-type:inline-size}
   .pk-back::before{content:'';position:absolute;inset:0;opacity:.35;background:repeating-linear-gradient(60deg,#ffffff08 0 1px,transparent 1px 7px),repeating-linear-gradient(-60deg,#ffffff08 0 1px,transparent 1px 7px)}
   .pk-back i{position:absolute;left:50%;top:50%;width:50%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #c49a52;box-shadow:inset 0 0 0 3cqw transparent,inset 0 0 0 calc(3cqw + 1px) #c49a5280;background:radial-gradient(circle,#00000055,transparent 70%)}
@@ -176,7 +182,7 @@ function ensureCss() {
   .pk-best{grid-column:1/-1;border:1px solid var(--line);border-radius:16px;padding:14px;background:#0d0a0e}
   .pk-best h4{margin:0;font:900 italic 18px/1 Archivo,'Arial Black',sans-serif;letter-spacing:.01em;text-transform:uppercase}.pk-best h4 em{font-style:normal;color:#ff3b4f;font-size:12px;margin-left:6px}
   .pk-best p{margin:4px 0 10px}
-  .pk-best .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+  .pk-best .g{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(92px,9vw,128px);gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.pk-best .it{scroll-snap-align:start}
   .pk-best .it{min-width:0}.pk-best .it>span{display:block;font:700 11px/1.2 Outfit,sans-serif;color:#e8dcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
   .pk-best .it.mine>span{color:#ff8fa0}
   .pk-best .face{position:relative;width:100%;aspect-ratio:330/460;container-type:inline-size}.pk-best .face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important}.pk-best .face img{width:100%;height:100%;aspect-ratio:auto;border:0}
@@ -442,15 +448,36 @@ let schCss = false;
 // Ouverture comme dans le jeu (Nicolas 30/11, relevé sur une vraie ouverture Éclipse) : le sachet arrive, la fente s'allume le long de la bande,
 // le haut s'arrache et s'envole, un faisceau sort avec la rareté de la meilleure carte, les dos de cartes montent, puis les cartes
 // se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
-function packFx(host, top) {
-  if (!host) return; host.querySelector('.pko')?.remove(); host.querySelector('.pk-hit')?.remove();   // la grosse carte précédente laisse la place au nouveau sachet
+function packFx(host, top, snd) {
+  if (!host) return; host.querySelectorAll('.pko,.pko-dim').forEach(e => e.remove()); host.querySelector('.pk-hit')?.remove();   // la grosse carte précédente laisse la place au nouveau sachet
   if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=1'; document.head.appendChild(l); }
   const r = top?.r || 'E';
+  host.insertAdjacentHTML('beforeend', '<div class="pko-dim"></div>'); const dim = host.querySelector('.pko-dim'); setTimeout(() => dim?.remove(), PACK_MS + 60);
+  if (snd) { sfx.whoosh(.18); setTimeout(() => sfx.tear(), 330); setTimeout(() => sfx.pop(), 640); setTimeout(() => sfx.rise(r), 700); }
   host.insertAdjacentHTML('beforeend', `<div class="pko" style="--lc:${LC[r]}"><div class="pko-light"></div><div class="pko-seal">${CODE[r]}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-in"><div class="pko-body">${SCH}</div><div class="pko-cap">${SCH}</div><div class="pko-zip"></div></div></div>`);
   const p = host.querySelector('.pko'); requestAnimationFrame(() => requestAnimationFrame(() => p?.classList.add('go')));
   setTimeout(() => p?.remove(), PACK_MS + 120);
 }
-const flipRTL = (el, step) => { const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length; L.forEach((c, k) => { if (k < n) setTimeout(() => c.classList.add('up'), PACK_MS - 150 + (n - 1 - k) * step); }); };
+const flipRTL = (el, step, snd) => { if (!el) return; const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length;
+  L.forEach((c, k) => { if (k < n) setTimeout(() => { c.classList.add('up'); if (k === 0) { c.classList.add('best'); if (snd) sfx.best(c.dataset.r); } else if (snd) sfx.flip(c.dataset.r); }, PACK_MS - 150 + (n - 1 - k) * step + (k === 0 ? 260 : 0)); }); };
+// Bruitages (Nicolas 30/11) : synthétisés ici (le jeu ne fournit pas de fichiers son) : souffle du sachet, déchirure de la bande,
+// « pop » du haut arraché, montée de lumière selon la rareté, petit clic par carte retournée, et une fanfare pour la meilleure carte.
+const sfx = (() => {
+  const A = () => { try { const a = Z.ac = Z.ac || new (window.AudioContext || window.webkitAudioContext)(); if (a.state === 'suspended') a.resume(); return a; } catch (e) { return null; } };
+  const noise = (a, d) => { const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = b; return s; };
+  const env = (a, g, t, v, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  const tone = (f, at, d, v, type = 'triangle') => { const a = A(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); env(a, g, t, v, d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05); };
+  const swish = (d, f0, f1, v, q = 1.2) => { const a = A(); if (!a) return; const t = a.currentTime, s = noise(a, d), bp = a.createBiquadFilter(), g = a.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d); env(a, g, t, v, d); s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d); };
+  const NOTES = { E: [659], L: [784, 988], M: [784, 988, 1319], S: [523, 784, 1047, 1568], T: [523, 784, 1047, 1319, 1760] };
+  return {
+    whoosh: v => swish(.35, 300, 1400, v || .15, .8),
+    tear: () => { swish(.32, 900, 5200, .22, 2.5); const a = A(); if (a) for (let i = 0; i < 9; i++) tone(2400 + Math.random() * 1600, i * .032, .02, .03, 'square'); },
+    pop: () => { tone(180, 0, .16, .22, 'sine'); swish(.12, 2500, 900, .1); },
+    rise: r => { const k = RANK[r] || 0; swish(.5 + k * .1, 400, 3000 + k * 1200, .06 + k * .02, .7); if (k >= 1) tone(392 * (1 + k * .25), .05, .5, .05, 'sine'); },
+    flip: r => { tone(RANK[r] >= 1 ? 1500 : 1200, 0, .05, .05, 'square'); swish(.06, 3000, 1500, .04); },
+    best: r => { const k = RANK[r] || 0, N = NOTES[r] || NOTES.E; swish(.25, 1200, 300, .1); N.forEach((f, i) => { tone(f, .06 + i * .09, .45 + k * .1, .12, 'triangle'); tone(f * 2, .06 + i * .09, .3, .03, 'sine'); }); if (k >= 3) { tone(65, 0, .9, .25, 'sine'); swish(1.1, 200, 6000, .07, .5); } }
+  };
+})();
 const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
 const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1500;
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
@@ -479,7 +506,7 @@ function takeover(x, n, withReveal) {
   document.getElementById('pkTake')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div id="pkTake" class="pk-take"><div class="pk-side"><div class="pk-hd"><b>📺 Multiplex · ${esc(x.name)}</b><span class="small" style="color:#ff6b86">⚡ ${top.from ? 'ÉVOLUTION' : 'LR'} EN COURS</span></div><div class="pk-grid">${ten.map((c, k) => tile(c, !withReveal, k)).join('')}</div></div></div>`);
   const T = document.getElementById('pkTake'), host = T.querySelector('.pk-side');
-  if (withReveal) { packFx(host, top); flipRTL(T.querySelector('.pk-grid'), 160); }
+  if (withReveal) { packFx(host, top, true); flipRTL(T.querySelector('.pk-grid'), 160, true); }
   const d = withReveal ? REVEAL : 0;
   setTimeout(() => showHit(host, top, x.name), d);
   setTimeout(() => T.remove(), d + hitMs(top) + 200);
@@ -507,7 +534,7 @@ function paintMe(G, animate) {
   $('#pMeCnt').innerHTML = cntHTML(counts(G, Z.me, n));
   const top = n ? best(batchCards(G, Z.me, n)).slice(0, 10) : [];   // la meilleure à gauche, retournée en dernier (droite → gauche)
   el.innerHTML = Array.from({ length: 10 }, (_, k) => top[k] ? tile(top[k], !animate, k) : tile(null)).join('');
-  if (animate) { packFx($('#pMe'), top[0]); flipRTL(el, 160); }
+  if (animate) { packFx($('#pMe'), top[0], true); flipRTL(el, 160, true); }
 }
 // Compteur de KI au centre (−10 000 KI à chaque ouverture de 10 boosters) et grille commune « Meilleurs tirages » (Nicolas 30/11).
 function paintShared(G, animate) {
