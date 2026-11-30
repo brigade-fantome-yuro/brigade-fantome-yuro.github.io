@@ -122,7 +122,7 @@ function ensureCss() {
     .pk-arena.duo #pMe{order:1}.pk-arena.duo .pk-opp{order:2}.pk-arena.duo .pk-best{order:3}
     .pk-side{padding:8px;border-radius:12px}.pk-grid{gap:4px}.pk-bar{margin:4px 0 6px}.pk-hd{font-size:12px}.pk-hd b{font-size:13px}
     .pk-arena.duo .pk-opp .pk-grid{max-width:300px;margin:0 auto}.pk-best>p,#pMe>p.small{display:none}.pk-arena.duo .pk-ki{margin-top:0;font-size:15px;padding:4px 11px}}
-  .pk-arena>.pk-side{margin:0}.pk-arena.duo .pk-clock{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:26px;position:sticky;top:0;z-index:6;background:rgba(8,6,9,.92);backdrop-filter:blur(6px);padding:4px 0;border-radius:0 0 12px 12px}.pk-arena.duo .pk-clock #pStartIn{flex-basis:100%}.pk-arena.duo .pk-clock #pStartIn:empty{display:none}.pk-arena.duo .pk-ki{margin-top:0}
+  .pk-arena>.pk-side{margin:0}.pk-arena.duo .pk-clock{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:26px;position:sticky;top:0;z-index:30;background:rgba(8,6,9,.92);backdrop-filter:blur(6px);padding:4px 0;border-radius:0 0 12px 12px}.pk-arena.duo .pk-clock #pStartIn{flex-basis:100%}.pk-arena.duo .pk-clock #pStartIn:empty{display:none}.pk-arena.duo .pk-ki{margin-top:0}
   .pk-clock{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
   .pk-side{border:1px solid var(--line);border-radius:16px;padding:12px;background:#0d0a0e;position:relative;overflow:hidden}
   .pk-side.me{border-color:#5a1222}
@@ -560,7 +560,7 @@ function paintShared(G, animate) {
 function openTick() {
   const G = Z?.G; if (!G || G.stage !== 'open' || Z.built !== G.game) return;
   const S = schedule(G), k = slotNow(G), si = $('#pStartIn');
-  const ck = document.querySelector('.pk-arena.duo .pk-clock'), hd = document.querySelector('header.n2top'); if (ck && hd) ck.style.top = hd.getBoundingClientRect().height + 'px';   // chrono collé sous la barre du site (téléphone)
+  const ck = document.querySelector('.pk-arena.duo .pk-clock'), hb = Math.max(0, ...['header.n2top', 'nav.n2subs', 'nav.n2tabs'].map(q => document.querySelector(q)).filter(e => e && /sticky|fixed/.test(getComputedStyle(e).position) && e.getBoundingClientRect().top < 200).map(e => e.getBoundingClientRect().bottom)); if (ck) ck.style.top = hb + 'px';   // chrono collé sous la barre du site (téléphone)
   if (si) si.textContent = k === 0 ? `Départ dans ${Math.max(0, Math.ceil((S.starts[0] - Date.now()) / 1000))} s` : '';
   if (Z.slot == null) { Z.slot = Math.max(0, k - 1); paintMe(G, false); updateOthers(G, false); paintShared(G, false); }   // arrivée en cours de partie : pas d'animation en retard
   if (k <= Z.slot) return;
