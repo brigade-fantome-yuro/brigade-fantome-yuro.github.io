@@ -81,7 +81,7 @@ function pulls(G, uid) {
 const counts = (G, uid, n) => n > 0 ? pulls(G, uid).cum[Math.min(n, NP(G)) - 1] : { E: 0, L: 0, M: 0, S: 0, T: 0 };
 const batchCards = (G, uid, n) => { const P = pulls(G, uid), a = Math.max(0, n - BATCH) * PER; return P.ids.slice(a, n * PER).map((id, k) => P.ev[a + k] ? { ...card(id), from: card(P.ev[a + k][0]), chain: P.ev[a + k].map(card) } : card(id)); };   // ouverture qui finit au booster n
 // Multiplex + sonnerie (Nicolas 29/11) : SSR qui évolue, UR qui évolue, LR et Transcendant. Une SR qui évolue (Reiner → Titan) n'en fait pas partie.
-const bigEvo = c => !!(c && c.from && (RANK[c.from.r] >= 1 || RANK[c.r] >= 2));   // toute évolution qui donne une UR ou mieux (Okarun → Turbo) a sa cinématique
+const bigEvo = c => !!(c && c.from && RANK[c.r] >= 2);   // cinématique seulement pour les évolutions qui donnent une UR ou mieux (SR→SSR comme Reiner : pas de cinématique)
 const isBig = c => c && (RANK[c.r] >= 3 || bigEvo(c));
 const best = L => L.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || !!b.from - !!a.from || b.p - a.p);
 const owned = (G, uid) => { const n = G.stage === 'open' ? openedNow(G) : (G.opened?.[uid] ?? NP(G)); return [...new Set(pulls(G, uid).ids.slice(0, n * PER))].map(card); };
