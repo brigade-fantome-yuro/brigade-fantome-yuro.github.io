@@ -6,7 +6,7 @@
 // Tirages vérifiables : chaque joueur a une graine (code du salon + partie + joueur), tout le monde recalcule les mêmes cartes.
 // Réseau : canal « broadcast » Supabase Realtime ; l'hôte arbitre et garde l'état dans son navigateur (comme le Colisée).
 
-import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=7';
+import { evoCine, evoMs, faceHTML, css as evoCss } from './evo-cine.js?v=8';
 
 const TIME = { open: 300, pick: 60, move: 45, spec: 3 };
 const PER = 5, BATCH = 10;
@@ -38,7 +38,10 @@ async function loadDB() {
   const cards = new Map(), by = { E: [], L: [], M: [], S: [], T: [] };
   for (const [id, r, hp, atk, c] of j.cards) {
     if (!by[r]) continue; const k = cat.get(id); if (!k) continue;
-    cards.set(id, { id, n: k[1], a: k[2] || '', r, hp, atk, c: c || '', img: k[4] || '', p: hp * atk });
+    // Étoiles (Nicolas 30/11) : SSR, UR… à 5★ (valeurs du fichier) ; LR et TR à 0★.
+    let H = hp, A = atk, st = 5;
+    if (r === 'S' || r === 'T') { st = 0; const b0 = { id, hp: Math.round(hp / 1.4), atk: Math.round(atk / 1.4) }; try { const s0 = Z.ctx.statsAt ? Z.ctx.statsAt(b0, 0) : b0; H = s0.hp; A = s0.atk; } catch (e) { H = b0.hp; A = b0.atk; } }
+    cards.set(id, { id, n: k[1], a: k[2] || '', r, hp: H, atk: A, st, c: c || '', img: k[4] || '', p: H * A });
     if (!k[5]) by[r].push(id);   // versions éveillées (prestige) : pas dans les boosters, seulement par évolution
   }
   // UR d'évolution (Nicolas 29/11) : une carte de base tirée évolue tout de suite dans le booster (Boros → Boros Second Form…).
@@ -722,7 +725,7 @@ let TECH = null;
 function techOf(c) { if (!TECH) { TECH = new Map(); for (const k of [...(Z.ctx.S.kb?.cards || []), ...(Z.ctx.S.kb?.ex_cards || [])]) if (k?.n && k.t?.length) TECH.set(k.n, k.t); } return TECH.get(c.n); }
 function techModal(id) {
   const c = card(id), T = c && techOf(c); if (!T) return; document.getElementById('pkTech')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div id="pkTech" class="pk-techm" role="dialog"><div class="in"><button class="x" aria-label="Fermer">✕</button><div class="hd"><div class="face">${faceHTML(c)}</div><div><b>${esc(c.n)}</b><div class="small mute">${esc(c.a)} · ${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ (5★)</div></div></div>${T.map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('')}</div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="pkTech" class="pk-techm" role="dialog"><div class="in"><button class="x" aria-label="Fermer">✕</button><div class="hd"><div class="face">${faceHTML(c)}</div><div><b>${esc(c.n)}</b><div class="small mute">${esc(c.a)} · ${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ (${c.st ?? 5}★)</div></div></div>${T.map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('')}</div></div>`);
   const M = document.getElementById('pkTech'); M.onclick = e => { if (e.target === M || e.target.closest('.x')) M.remove(); };
 }
 function pickHTML(G) {
