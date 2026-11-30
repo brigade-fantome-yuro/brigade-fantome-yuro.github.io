@@ -443,7 +443,7 @@ let schCss = false;
 // le haut s'arrache et s'envole, un faisceau sort avec la rareté de la meilleure carte, les dos de cartes montent, puis les cartes
 // se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
 function packFx(host, top) {
-  if (!host) return; host.querySelector('.pko')?.remove();
+  if (!host) return; host.querySelector('.pko')?.remove(); host.querySelector('.pk-hit')?.remove();   // la grosse carte précédente laisse la place au nouveau sachet
   if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=1'; document.head.appendChild(l); }
   const r = top?.r || 'E';
   host.insertAdjacentHTML('beforeend', `<div class="pko" style="--lc:${LC[r]}"><div class="pko-light"></div><div class="pko-seal">${CODE[r]}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-back">${BACK}</div><div class="pko-in"><div class="pko-body">${SCH}</div><div class="pko-cap">${SCH}</div><div class="pko-zip"></div></div></div>`);
@@ -452,7 +452,7 @@ function packFx(host, top) {
 }
 const flipRTL = (el, step) => { const L = [...el.querySelectorAll('.pk-c')], n = L.filter(c => !c.classList.contains('empty')).length; L.forEach((c, k) => { if (k < n) setTimeout(() => c.classList.add('up'), PACK_MS - 150 + (n - 1 - k) * step); }); };
 const evoSteps = c => { const L = (c.chain || [c.from]).concat([c]); return L.slice(1).map((to, i) => ({ from: L[i], to })); };
-const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1700;
+const hitMs = c => bigEvo(c) ? evoMs(evoSteps(c).length) : RANK[c.r] >= 3 ? 3400 : 1500;
 // Grosse carte : en grand au centre. UR d'évolution : la carte de base apparaît, s'illumine, puis évolue dans le booster.
 function showHit(host, c, who) {
   if (!host) return; host.querySelector('.pk-hit')?.remove(); host.querySelector('.evc')?.remove();
