@@ -38,6 +38,6 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
   await load('engine3.js?v='+v);try{window.__G0={renderInfinity:renderInfinity,infinityScheduleAuto:infinityScheduleAuto,performInfinityAction:performInfinityAction,infinityResultHTML:infinityResultHTML,infinityAnimate:infinityAnimate};}catch(e){}await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);await load('ranked-frame.js?v='+v);await load('castle-frame.js?v='+v);
   // Les cinématiques et transitions sont celles des scripts du jeu 3.0 chargés plus haut (plus de copies fx.js / yuro-ui.js, qui remplaçaient le code du jeu par d'anciennes versions).
   // yuro-ui.js : seulement l'écran « Match classé » et les volets (fonctions à part, il ne remplace rien du jeu).
-  var u=document.createElement('script');u.src='yuro-ui.js?v='+v;u.onload=u.onerror=function(){window.__bfReady=true;try{parent.postMessage('bf-frame-ready','*')}catch(e){}};document.body.appendChild(u);
+  var u=document.createElement('script');u.src='yuro-ui.js?v='+v;u.onload=u.onerror=function(){var bt=document.createElement('script');bt.src='bf-tools.js?v='+v;document.body.appendChild(bt);window.__bfReady=true;try{parent.postMessage('bf-frame-ready','*')}catch(e){}};document.body.appendChild(u);
 })();
 </script></body></html>
