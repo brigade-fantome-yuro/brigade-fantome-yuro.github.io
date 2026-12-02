@@ -87,7 +87,7 @@
     return '<section class="story-end-screen '+(win?'won':'lost')+'"><div class="story-end-panel"><span class="ranked-eyebrow">SIMULATION RANKED · BRIGADE FANTÔME</span><div class="story-result-trophy">'+storyResultEmblem(win)+'</div><h2>'+(draw?'ÉGALITÉ':win?'VICTOIRE':'DÉFAITE')+'</h2><p>'+escapeHTML(n[d.side])+' contre '+escapeHTML(n[1-d.side])+' · '+(d.battle.round||1)+' manches.</p><p>Simulation : aucun Elo n’est en jeu.</p>'+(O.remote?'':'<div class="story-end-actions"><button class="btn primary" data-bf-replay>Rejouer le match</button><button class="btn ghost" data-bf-lobby>Changer les équipes</button></div>')+'</div></section>';};
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!O)return;
     if(b.hasAttribute('data-bf-replay')){e.preventDefault();api.start(O.starter);}
-    else if(b.hasAttribute('data-bf-lobby')){e.preventDefault();if(O.onQuit)O.onQuit();}},true);
+    else if(b.hasAttribute('data-bf-lobby')||(b.hasAttribute('data-ranked-back')&&D&&D.winner!=null&&!O.remote)){e.preventDefault();e.stopImmediatePropagation();if(O.onQuit)O.onQuit();}},true);
   function mount(){var st=document.getElementById('bfStage');if(st&&!document.getElementById('viewRoot')){st.innerHTML='<div id="viewRoot"></div>';}
     try{cloudIsLive=function(){return false;};save=function(){};}catch(e){}
     globalThis.yuroRankedPreview=true;mounted=true;}
