@@ -4,8 +4,8 @@
    Dans un worker, on charge le jeu derrière un environnement neutre (yuro3/shim.js) ; dans l'écran de combat, le jeu tourne dans la vraie page.
    Fichier généré par tools/build-engine3.py. */
 (function(G){
-var YV='20261202';
-var FILES=["i18n.ecf438f6a247.js", "scripts.11bdcfeb9ec6.js", "scripts.bd4b3ca65a4c.js", "scripts.884c2879ac80.js", "scripts.b39e65d4b7c8.js", "scripts.52260dcc4fb4.js", "scripts.077c03b031d6.js", "scripts.dc723478c23a.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.37efd45704c2.js", "scripts.11680c52bfb2.js"];
+var YV='20261202b';
+var FILES=["i18n.38cb9d33a0d9.js", "scripts.4a89846456ec.js", "scripts.d91e252163ae.js", "scripts.a79ccad0714c.js", "scripts.b39e65d4b7c8.js", "scripts.d00ae5059f49.js", "scripts.077c03b031d6.js", "scripts.ceffd032e8c9.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.ba55ac7c9a8e.js", "scripts.47926ff399e7.js"];
 // Base des fichiers : dossier de ce script (worker classique) ; un worker « blob » doit poser self.__bfBase (URL du site) avant importScripts.
 var BASE=G.__bfBase||(function(){try{var h=String(G.location&&G.location.href||'');return /^blob:|^data:/.test(h)?'':h.replace(/[^\/]*$/,'');}catch(e){return '';}})();
 if(typeof importScripts==='function'&&typeof towerActCore==='undefined'){importScripts(BASE+'yuro3/shim.js?v='+YV);FILES.forEach(function(f){try{importScripts(BASE+'yuro3/'+f+'?v='+YV);}catch(e){}});}
@@ -125,12 +125,22 @@ function duelPolicy(D){var pb=duelPersp(D.b,D.s),T=duelTargets(pb);if(!T.length)
   if(!(p.frozen>0))order.push('attack');
   return {i:i,order:order,t:t};}
 function duelPolicyStep(D){var m=duelPolicy(D);if(!m)return null;for(const a of m.order){try{return {D:duelStep(D,{i:m.i,a:a,t:m.t}),mv:{i:m.i,a:a,t:m.t}};}catch(e){}}return null;}
+// ---- Ranked TOUR PAR TOUR (jeu du 02/12 après-midi) : chaque manche, toutes les cartes des deux camps jouent une fois, de la plus rapide à la plus lente (speedCmp du jeu). ----
+function tbStart(A,B,starter){var D=duelStart(A,B,starter|0);D.tb=1;return tbAdvance(D);}
+function tbOrder(b){var L=[];[0,1].forEach(function(s){duelTeam(b,s).forEach(function(u,i){if(duelReady(u))L.push({s:s,i:i,u:u});});});L.sort(function(x,y){return speedCmp(x.u,y.u)||x.s-y.s||x.i-y.i;});return L;}
+function tbAdvance(D){var b=D.b;for(var g=0;g<6;g++){var w=duelWinner(b);if(w!=null){D.winner=w;D.s=null;D.next=null;return D;}var L=tbOrder(b);if(L.length){D.s=L[0].s;D.next=L[0].i;return D;}if(g&&b===D.b)b=D.b=structuredClone(b);duelRoundTicks(b);if(b.turn>60){D.winner=duelHpCap(b);D.s=null;D.next=null;return D;}}D.winner=duelHpCap(b);return D;}
+function tbStep(D,mv){if(D.winner!=null)throw Error('Match terminé.');var side=D.s,i=Number.isInteger(D.next)?D.next:mv.i;var r=duelRun(D.b,side,{i:i,a:mv.a,t:mv.t});if(!r)throw Error('Action impossible.');
+  var b=r.b;b.log=b.log.filter(function(x){return !/^Chambre \d+ conquise|^Défaite\. Ton record/.test(x);}).slice(-30);
+  var N={b:b,s:null,next:null,winner:null,tb:1,first:D.first,ex:(D.ex||1)+1,last:{side:side,i:i,a:r.a,t:r.t}};return tbAdvance(N);}
+// Coup de l'IA du jeu pour la carte qui doit jouer.
+function tbPolicy(D){if(D.winner!=null||D.s==null)return null;var b=structuredClone(D.b);duelTeam(b,D.s).forEach(function(u,k){if(k!==D.next)u.acted=true;});var X={b:b,s:D.s,last:1-D.s,winner:null,pk:null,ex:D.ex||1,first:D.first};var m=duelPolicy(X);if(!m)return null;return {i:D.next,t:m.t,order:m.order};}
+function tbPolicyStep(D){var m=tbPolicy(D);if(!m)return null;for(var k=0;k<m.order.length;k++){try{return {D:tbStep(D,{i:m.i,a:m.order[k],t:m.t}),mv:{i:m.i,a:m.order[k],t:m.t}};}catch(e){}}try{var pb=duelPersp(D.b,D.s),T=duelTargets(pb);return {D:tbStep(D,{i:D.next,a:'attack',t:T[0]}),mv:{i:D.next,a:'attack',t:T[0]}};}catch(e){}return null;}
 
 var BF_ENGINE={version:'3.0',towerCreateBattle:bfCreate,create:bfCreate,advance:bfAdvance,unit:bfUnit,cardByName:bfCard,
  canFullPower:canFullPower,canHollowPurple:canHollowPurple,canRage:canRage,combatSpentSpecial:combatSpentSpecial,atomicLocked:atomicLocked,
  towerRoomStats:towerRoomStats,towerDayType:towerDayType,dayNow:bfDayNow,towerCoinFor:towerCoinFor,typeMultiplier:typeMultiplier,cardTypes:cardTypes,
  techniqueCategory:techniqueCategory,teamCategoryClash:teamCategoryClash,speedNextIndex:speedNextIndex,cardStarMultiplier:cardStarMultiplier};
-var BF_DUEL={version:'3.0',start:duelStart,step:duelStep,options:duelOptions,policy:duelPolicy,policyStep:duelPolicyStep,persp:duelPersp,ready:duelReady,winner:duelWinner,need:duelNeed,hide:duelHide,speed:unitSpeed};
+var BF_DUEL={version:'3.0',start:duelStart,step:duelStep,options:duelOptions,policy:duelPolicy,policyStep:duelPolicyStep,persp:duelPersp,ready:duelReady,winner:duelWinner,need:duelNeed,hide:duelHide,speed:unitSpeed,tbStart:tbStart,tbStep:tbStep,tbPolicy:tbPolicy,tbPolicyStep:tbPolicyStep,tbOrder:tbOrder};
 (function(G){G.BFCastle=G.BFCastle||{};G.BFCastle.engine=BF_ENGINE;G.BFDuel=G.BFDuel||{};G.BFDuel.engine=BF_DUEL;})(typeof self!=='undefined'?self:globalThis);
 // ---- Histoire (Normal / Difficile / Cauchemar), raids, salle du temps, Abysse : combats lancés par les fonctions du jeu (hors ligne) ----
 // Les combats se jouent avec l'action locale du jeu (performStoryAction) ; les délais d'animation sont supprimés.

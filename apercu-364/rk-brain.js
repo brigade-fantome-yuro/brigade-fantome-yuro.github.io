@@ -3,7 +3,15 @@
 // À chaque décision : toutes les actions possibles (carte × action × cible) sont jouées puis la suite du match est simulée
 // des centaines de fois contre plusieurs styles d'adversaire, pondérés par ce que CET adversaire a vraiment joué (fiche + coups du match).
 // On joue l'action qui gagne le plus souvent.
-const D = self.BFDuel.engine;
+const D0 = self.BFDuel.engine;
+// Ranked tour par tour (jeu du 02/12 après-midi) : un état S.tb a une seule carte à jouer (S.next) ; mêmes fonctions, règles tour par tour.
+const tbMask = S => { const b = structuredClone(S.b); (S.s ? b.enemies : b.players).forEach((u, k) => { if (k !== S.next) u.acted = true; }); return { b, s: S.s, last: 1 - S.s, winner: S.winner, pk: null, ex: S.ex || 1, first: S.first }; };
+const D = Object.assign({}, D0, {
+  step: (S, m) => S.tb ? D0.tbStep(S, m) : D0.step(S, m),
+  policy: S => S.tb ? D0.tbPolicy(S) : D0.policy(S),
+  policyStep: S => S.tb ? D0.tbPolicyStep(S) : D0.policyStep(S),
+  options: S => S.tb ? (S.winner != null || S.s == null ? [] : D0.options(tbMask(S)).filter(o => o.i === S.next)) : D0.options(S)
+});
 const RND = Math.random;
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hpf = t => t.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, t.reduce((a, u) => a + u.maxHp, 0));

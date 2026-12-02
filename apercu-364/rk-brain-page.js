@@ -28,8 +28,8 @@
     throw Error(name + ' introuvable (ni sur le site, ni en copie locale)');
   }
   OB.build = async () => {
-    const eng = await siteFile('engine3.js', t => /BF_DUEL/.test(t) && /duelResolve/.test(t));
-    const brain = await siteFile('rk-brain.js', t => /kind === 'policy'/.test(t));
+    const eng = await siteFile('engine3.js', t => /BF_DUEL/.test(t) && /tbPolicyStep/.test(t));
+    const brain = await siteFile('rk-brain.js', t => /kind === 'policy'/.test(t) && /tbMask/.test(t));
     const shim = await siteFile('yuro3/shim.js', t => /__bfShim/.test(t));
     // Scripts du jeu dans l'ordre de la page (la version du jeu en cours, même après une mise à jour du jeu).
     const game = [...document.scripts].map(s => s.src).filter(s => s && s.indexOf(location.origin) === 0 && /\/(i18n|scripts)\.[0-9a-f]+\.js(\?|$)/.test(s));
@@ -76,22 +76,23 @@
       if (m.status !== 'active' || !armed()) return;
       OB.holding = true; window.__rkLock = true;
       const sim = b.sim;
-      if (!sim || sim.pending || (sim.picks && sim.picks[me]) || (b.winner != null) || !b.teams[me].some(ready)) { OB.revSince = null; return; }
+      const tb = !sim; if (tb ? (b.turn !== me || b.winner != null || !b.teams[me].some(ready)) : (sim.pending || (sim.picks && sim.picks[me]) || (b.winner != null) || !b.teams[me].some(ready))) { OB.revSince = null; return; }
       if (!OB.revSince || OB.revSince.k !== lk) OB.revSince = { k: lk, t: Date.now() };
       const age = Date.now() - OB.revSince.t;
-      if ((rankedUI.busy || rankedUI.animating) && age < 6000) return;
-      if (age > 25000) { if (!OB.gaveUp || OB.gaveUp !== lk) { OB.gaveUp = lk; OB.fallback++; window.__rkLock = false; L('secours : aucun coup parti depuis 25 s, la main est rendue pour ce coup'); } return; }
+      if (rankedUI.busy || rankedUI.animating) { OB.revSince.t = Math.max(OB.revSince.t, Date.now() - 20000); return; }
+      if (age > 80000) { if (!OB.gaveUp || OB.gaveUp !== lk) { OB.gaveUp = lk; OB.fallback++; window.__rkLock = false; L('secours : aucun coup parti depuis 25 s, la main est rendue pour ce coup'); } return; }
       if (OB.pending === lk) return;
       OB.pending = lk;
-      const S = mkS(b.teams, me, b.round);
+      const S = mkS(b.teams, me, b.round); if (tb) { S.tb = 1; S.next = Number.isInteger(b.next) ? b.next : b.teams[me].findIndex(ready); }
       let r = await ask({ kind: 'decide', S, obs: OB.obs, prior: OB.prior, ms: 3500 }, 10000);
       if (r.err || !r.r || !r.r.best) { L('cerveau : ' + (r.err || 'aucun coup') + ' → coup du jeu du site'); r = await ask({ kind: 'policy', S }, 3000); OB.fallback++; }
       const d2 = rankedUI.data, m2 = d2 && d2.match;
-      if (!m2 || m2.id !== m.id || m2.revision !== m.revision || !m2.battle.sim || m2.battle.sim.pending || (m2.battle.sim.picks && m2.battle.sim.picks[me])) { OB.pending = null; return; }
+      if (!m2 || m2.id !== m.id || m2.revision !== m.revision || (m2.battle.sim ? (m2.battle.sim.pending || (m2.battle.sim.picks && m2.battle.sim.picks[me])) : m2.battle.turn !== me)) { OB.pending = null; return; }
       if (r.err || !r.r || !r.r.best) { OB.lastErr = r.err || 'aucun coup'; L('erreur : ' + OB.lastErr); OB.pending = null; return; }
       const mv = r.r.best; OB.lastW = r.r.w; OB.lastRes = r.r.res;
       rankedUI.active = mv.i; rankedUI.target = mv.t; rankedUI.assistTarget = undefined;
       await window.rankedSend(mv.a);
+      { const m3 = rankedUI.data && rankedUI.data.match; if (m3 && m3.id === m.id && m3.revision === m.revision && !rankedUI.error) { OB.pending = null; L('coup non pris par le jeu (animation en cours) : nouvel essai'); return; } }
       OB.decisions++;
       L(cut(b.teams[me][mv.i].name) + ' ' + mv.a + ' → ' + cut(b.teams[1 - me][mv.t]?.name || '?') + (mv.p != null ? ' (' + Math.round(mv.p * 100) + ' % de victoires, ' + mv.n + ' simulations)' : ' (coup du jeu du site)'));
     } catch (e) { OB.lastErr = String(e && e.message || e); L('erreur : ' + OB.lastErr); OB.pending = null; }
