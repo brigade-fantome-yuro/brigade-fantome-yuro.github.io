@@ -1,0 +1,293 @@
+
+beamshooter_attack_target.webp
+size: 2004,600
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+beamshooter_att_01_01
+  rotate: false
+  xy: 1943, 166
+  size: 50, 169
+  orig: 50, 169
+  offset: 0, 0
+  index: -1
+beamshooter_att_01_02
+  rotate: true
+  xy: 1239, 181
+  size: 50, 169
+  orig: 50, 169
+  offset: 0, 0
+  index: -1
+beamshooter_att_01_03
+  rotate: true
+  xy: 1239, 129
+  size: 50, 169
+  orig: 50, 169
+  offset: 0, 0
+  index: -1
+beamshooter_att_01_04
+  rotate: true
+  xy: 1174, 77
+  size: 50, 169
+  orig: 50, 169
+  offset: 0, 0
+  index: -1
+beamshooter_att_02_01
+  rotate: false
+  xy: 1943, 23
+  size: 50, 141
+  orig: 50, 141
+  offset: 0, 0
+  index: -1
+beamshooter_att_02_02
+  rotate: true
+  xy: 1345, 77
+  size: 50, 141
+  orig: 50, 141
+  offset: 0, 0
+  index: -1
+beamshooter_att_02_03
+  rotate: true
+  xy: 1478, 4
+  size: 50, 141
+  orig: 50, 141
+  offset: 0, 0
+  index: -1
+beamshooter_att_02_04
+  rotate: true
+  xy: 1621, 3
+  size: 50, 141
+  orig: 50, 141
+  offset: 0, 0
+  index: -1
+beamshooter_pang_01
+  rotate: true
+  xy: 1640, 55
+  size: 44, 93
+  orig: 44, 93
+  offset: 0, 0
+  index: -1
+beamshooter_pang_02
+  rotate: false
+  xy: 1410, 144
+  size: 96, 87
+  orig: 96, 87
+  offset: 0, 0
+  index: -1
+beamshooter_pang_03
+  rotate: false
+  xy: 1538, 101
+  size: 222, 233
+  orig: 222, 233
+  offset: 0, 0
+  index: -1
+energy_szm_2_3
+  rotate: true
+  xy: 800, 9
+  size: 50, 152
+  orig: 50, 152
+  offset: 0, 0
+  index: -1
+energy_szm_2_4
+  rotate: true
+  xy: 1762, 59
+  size: 50, 106
+  orig: 50, 106
+  offset: 0, 0
+  index: -1
+energy_szm_2_5
+  rotate: true
+  xy: 1764, 7
+  size: 50, 91
+  orig: 50, 91
+  offset: 0, 0
+  index: -1
+energybolt_4
+  rotate: false
+  xy: 1051, 48
+  size: 121, 104
+  orig: 121, 104
+  offset: 0, 0
+  index: -1
+eng_1_1
+  rotate: false
+  xy: 806, 469
+  size: 472, 129
+  orig: 472, 129
+  offset: 0, 0
+  index: -1
+eng_1_3
+  rotate: false
+  xy: 806, 338
+  size: 470, 129
+  orig: 470, 129
+  offset: 0, 0
+  index: -1
+eng_2_1
+  rotate: true
+  xy: 2, 56
+  size: 142, 504
+  orig: 142, 504
+  offset: 0, 0
+  index: -1
+eng_3_1
+  rotate: false
+  xy: 1058, 154
+  size: 179, 92
+  orig: 179, 92
+  offset: 0, 0
+  index: -1
+eng_3_2
+  rotate: true
+  xy: 713, 39
+  size: 159, 85
+  orig: 159, 85
+  offset: 0, 0
+  index: -1
+eng_3_3
+  rotate: true
+  xy: 965, 17
+  size: 158, 84
+  orig: 158, 84
+  offset: 0, 0
+  index: -1
+eng_4_1
+  rotate: true
+  xy: 1280, 491
+  size: 107, 475
+  orig: 107, 475
+  offset: 0, 0
+  index: -1
+eng_5_1
+  rotate: false
+  xy: 1762, 111
+  size: 108, 224
+  orig: 108, 224
+  offset: 0, 0
+  index: -1
+eng_6_1
+  rotate: true
+  xy: 1051, 3
+  size: 43, 119
+  orig: 43, 119
+  offset: 0, 0
+  index: -1
+flash
+  rotate: false
+  xy: 1280, 233
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+heal_1_1
+  rotate: false
+  xy: 1757, 337
+  size: 242, 261
+  orig: 242, 261
+  offset: 0, 0
+  index: -1
+hit_imp1_3
+  rotate: false
+  xy: 2, 200
+  size: 400, 398
+  orig: 400, 398
+  offset: 0, 0
+  index: -1
+hit_imp1_4
+  rotate: false
+  xy: 404, 200
+  size: 400, 398
+  orig: 400, 398
+  offset: 0, 0
+  index: -1
+part_1
+  rotate: false
+  xy: 1538, 336
+  size: 197, 153
+  orig: 197, 153
+  offset: 0, 0
+  index: -1
+part_2
+  rotate: false
+  xy: 508, 6
+  size: 203, 192
+  orig: 203, 192
+  offset: 0, 0
+  index: -1
+part_3
+  rotate: true
+  xy: 800, 61
+  size: 114, 163
+  orig: 114, 163
+  offset: 0, 0
+  index: -1
+pol_sk1_hit_6_3
+  rotate: false
+  xy: 1737, 397
+  size: 16, 92
+  orig: 16, 92
+  offset: 0, 0
+  index: -1
+pol_sk1_hit_7_3
+  rotate: true
+  xy: 1172, 11
+  size: 19, 153
+  orig: 19, 153
+  offset: 0, 0
+  index: -1
+skill1_red2_3
+  rotate: true
+  xy: 806, 177
+  size: 69, 250
+  orig: 69, 250
+  offset: 0, 0
+  index: -1
+skill1_red2_4
+  rotate: false
+  xy: 1872, 85
+  size: 69, 250
+  orig: 69, 250
+  offset: 0, 0
+  index: -1
+skill1_red3_1
+  rotate: true
+  xy: 1174, 32
+  size: 43, 150
+  orig: 43, 150
+  offset: 0, 0
+  index: -1
+skill1_red3_2
+  rotate: true
+  xy: 1326, 32
+  size: 43, 150
+  orig: 43, 150
+  offset: 0, 0
+  index: -1
+skill1_red3_3
+  rotate: true
+  xy: 1488, 56
+  size: 43, 150
+  orig: 43, 150
+  offset: 0, 0
+  index: -1
+skill1_red9_3
+  rotate: true
+  xy: 2, 2
+  size: 52, 250
+  orig: 52, 250
+  offset: 0, 0
+  index: -1
+skill1_red9_4
+  rotate: true
+  xy: 254, 2
+  size: 52, 250
+  orig: 52, 250
+  offset: 0, 0
+  index: -1
+wave_kwn_f_2
+  rotate: false
+  xy: 806, 248
+  size: 444, 88
+  orig: 444, 88
+  offset: 0, 0
+  index: -1

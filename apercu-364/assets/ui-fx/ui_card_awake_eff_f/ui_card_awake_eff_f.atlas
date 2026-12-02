@@ -1,0 +1,62 @@
+
+ui_card_awake_eff_f.webp
+size: 2008,1560
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+card_glow1
+  rotate: false
+  xy: 1542, 516
+  size: 464, 680
+  orig: 464, 680
+  offset: 0, 0
+  index: -1
+glow1
+  rotate: true
+  xy: 1544, 111
+  size: 403, 407
+  orig: 403, 407
+  offset: 0, 0
+  index: -1
+grad1
+  rotate: false
+  xy: 1030, 1198
+  size: 790, 360
+  orig: 790, 360
+  offset: 0, 0
+  index: -1
+light1
+  rotate: false
+  xy: 2, 534
+  size: 1024, 1024
+  orig: 1024, 1024
+  offset: 0, 0
+  index: -1
+ring1_1
+  rotate: false
+  xy: 2, 20
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1
+ring1_2
+  rotate: false
+  xy: 516, 20
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1
+ring1_3
+  rotate: false
+  xy: 1028, 684
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1
+ring1_4
+  rotate: false
+  xy: 1030, 2
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1

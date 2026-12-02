@@ -1,0 +1,41 @@
+
+khalipe_all_attack_play_slash.png
+size: 320,664
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+ball
+  rotate: false
+  xy: 2, 620
+  size: 40, 40
+  orig: 40, 40
+  offset: 0, 0
+  index: -1
+blood_mark_hit_01
+  rotate: false
+  xy: 2, 2
+  size: 101, 400
+  orig: 101, 400
+  offset: 0, 0
+  index: -1
+blood_mark_hit_02
+  rotate: false
+  xy: 105, 2
+  size: 104, 400
+  orig: 104, 400
+  offset: 0, 0
+  index: -1
+blood_mark_hit_03
+  rotate: false
+  xy: 211, 2
+  size: 104, 400
+  orig: 104, 400
+  offset: 0, 0
+  index: -1
+flash
+  rotate: false
+  xy: 44, 404
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1

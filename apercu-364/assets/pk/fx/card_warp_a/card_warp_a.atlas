@@ -1,0 +1,48 @@
+
+card_warp_a.webp
+size: 1736,1008
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+cardA1
+  rotate: true
+  xy: 2, 2
+  size: 490, 704
+  orig: 490, 704
+  offset: 0, 0
+  index: -1
+cardA1_grad4
+  rotate: true
+  xy: 708, 2
+  size: 490, 704
+  orig: 490, 704
+  offset: 0, 0
+  index: -1
+card_flash
+  rotate: false
+  xy: 1414, 75
+  size: 313, 417
+  orig: 313, 417
+  offset: 0, 0
+  index: -1
+circle1
+  rotate: false
+  xy: 2, 494
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1
+circle2
+  rotate: false
+  xy: 1030, 494
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1
+circle3
+  rotate: false
+  xy: 516, 494
+  size: 512, 512
+  orig: 512, 512
+  offset: 0, 0
+  index: -1

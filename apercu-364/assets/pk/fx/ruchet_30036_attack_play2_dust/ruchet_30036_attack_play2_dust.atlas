@@ -1,0 +1,76 @@
+
+ruchet_30036_attack_play2_dust.png
+size: 872,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dust2_0001
+  rotate: false
+  xy: 466, 346
+  size: 199, 158
+  orig: 199, 158
+  offset: 0, 0
+  index: -1
+dust2_0002
+  rotate: false
+  xy: 667, 346
+  size: 199, 158
+  orig: 199, 158
+  offset: 0, 0
+  index: -1
+dust2_0003
+  rotate: false
+  xy: 466, 186
+  size: 199, 158
+  orig: 199, 158
+  offset: 0, 0
+  index: -1
+dust2_0004
+  rotate: false
+  xy: 667, 186
+  size: 199, 158
+  orig: 199, 158
+  offset: 0, 0
+  index: -1
+smokeGround1_3
+  rotate: true
+  xy: 2, 254
+  size: 250, 230
+  orig: 250, 230
+  offset: 0, 0
+  index: -1
+smokeGround1_4
+  rotate: true
+  xy: 2, 2
+  size: 250, 230
+  orig: 250, 230
+  offset: 0, 0
+  index: -1
+smokeGround1_5
+  rotate: true
+  xy: 234, 254
+  size: 250, 230
+  orig: 250, 230
+  offset: 0, 0
+  index: -1
+smokeGround1_6
+  rotate: true
+  xy: 234, 2
+  size: 250, 230
+  orig: 250, 230
+  offset: 0, 0
+  index: -1
+smoke_3
+  rotate: false
+  xy: 635, 25
+  size: 165, 159
+  orig: 165, 159
+  offset: 0, 0
+  index: -1
+smoke_5
+  rotate: true
+  xy: 466, 5
+  size: 179, 167
+  orig: 179, 167
+  offset: 0, 0
+  index: -1

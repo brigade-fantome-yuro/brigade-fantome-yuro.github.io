@@ -1,0 +1,90 @@
+
+hit_pierce.png
+size: 635,1021
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+flash
+  rotate: true
+  xy: 2, 311
+  size: 210, 211
+  orig: 256, 256
+  offset: 23, 23
+  index: -1
+imp_p1
+  rotate: true
+  xy: 456, 12
+  size: 190, 159
+  orig: 300, 263
+  offset: 4, 48
+  index: -1
+imp_p2
+  rotate: false
+  xy: 2, 770
+  size: 291, 249
+  orig: 300, 263
+  offset: 3, 6
+  index: -1
+imp_p3
+  rotate: false
+  xy: 295, 776
+  size: 266, 243
+  orig: 300, 263
+  offset: 11, 11
+  index: -1
+imp_p4
+  rotate: false
+  xy: 2, 523
+  size: 260, 245
+  orig: 300, 263
+  offset: 16, 12
+  index: -1
+imp_p5
+  rotate: false
+  xy: 295, 527
+  size: 259, 247
+  orig: 300, 263
+  offset: 18, 11
+  index: -1
+imp_p6
+  rotate: false
+  xy: 264, 286
+  size: 247, 239
+  orig: 300, 263
+  offset: 24, 18
+  index: -1
+p_circle1
+  rotate: false
+  xy: 2, 21
+  size: 114, 288
+  orig: 140, 300
+  offset: 20, 6
+  index: -1
+p_circle2
+  rotate: false
+  xy: 118, 21
+  size: 114, 288
+  orig: 140, 300
+  offset: 20, 6
+  index: -1
+p_circle3
+  rotate: false
+  xy: 234, 2
+  size: 110, 282
+  orig: 140, 300
+  offset: 21, 9
+  index: -1
+p_circle4
+  rotate: false
+  xy: 346, 2
+  size: 108, 282
+  orig: 140, 300
+  offset: 22, 9
+  index: -1
+pierce_line
+  rotate: true
+  xy: 513, 204
+  size: 321, 120
+  orig: 332, 126
+  offset: 5, 3
+  index: -1

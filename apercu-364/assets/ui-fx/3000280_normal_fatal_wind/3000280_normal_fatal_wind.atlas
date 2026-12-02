@@ -1,0 +1,83 @@
+
+3000280_normal_fatal_wind.webp
+size: 2016,464
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+wind1_0001
+  rotate: false
+  xy: 806, 2
+  size: 300, 239
+  orig: 300, 239
+  offset: 0, 0
+  index: -1
+wind1_0002
+  rotate: false
+  xy: 1108, 2
+  size: 300, 239
+  orig: 300, 239
+  offset: 0, 0
+  index: -1
+wind1_0003
+  rotate: false
+  xy: 1410, 2
+  size: 300, 239
+  orig: 300, 239
+  offset: 0, 0
+  index: -1
+wind1_0004
+  rotate: false
+  xy: 1712, 2
+  size: 300, 239
+  orig: 300, 239
+  offset: 0, 0
+  index: -1
+wind2_0001
+  rotate: false
+  xy: 2, 243
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0002
+  rotate: false
+  xy: 404, 243
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0003
+  rotate: false
+  xy: 806, 243
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0004
+  rotate: false
+  xy: 1208, 243
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0005
+  rotate: false
+  xy: 1610, 243
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0006
+  rotate: false
+  xy: 2, 25
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1
+wind2_0007
+  rotate: false
+  xy: 404, 25
+  size: 400, 216
+  orig: 400, 216
+  offset: 0, 0
+  index: -1

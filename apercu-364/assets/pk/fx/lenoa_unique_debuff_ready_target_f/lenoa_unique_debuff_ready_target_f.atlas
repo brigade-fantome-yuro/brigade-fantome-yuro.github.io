@@ -1,0 +1,62 @@
+
+lenoa_unique_debuff_ready_target_f.webp
+size: 512,992
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+beam1_1
+  rotate: false
+  xy: 313, 455
+  size: 197, 198
+  orig: 197, 198
+  offset: 0, 0
+  index: -1
+beam1_2
+  rotate: false
+  xy: 313, 255
+  size: 197, 198
+  orig: 197, 198
+  offset: 0, 0
+  index: -1
+beam_nor
+  rotate: false
+  xy: 299, 55
+  size: 197, 198
+  orig: 197, 198
+  offset: 0, 0
+  index: -1
+gate_3_1
+  rotate: false
+  xy: 338, 863
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1
+gate_3_3
+  rotate: false
+  xy: 338, 735
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1
+glow
+  rotate: false
+  xy: 2, 2
+  size: 295, 296
+  orig: 295, 296
+  offset: 0, 0
+  index: -1
+prismlight_01
+  rotate: false
+  xy: 2, 655
+  size: 334, 334
+  orig: 334, 334
+  offset: 0, 0
+  index: -1
+prismlight_02
+  rotate: true
+  xy: 2, 300
+  size: 353, 309
+  orig: 353, 309
+  offset: 0, 0
+  index: -1

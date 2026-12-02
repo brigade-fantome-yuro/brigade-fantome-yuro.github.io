@@ -1,0 +1,111 @@
+
+chizuru_1060_u1_attack_ready_smoke_f.png
+size: 1144,288
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+aireu_cloud_01
+  rotate: false
+  xy: 2, 122
+  size: 250, 164
+  orig: 250, 164
+  offset: 0, 0
+  index: -1
+dust_axam_1_5
+  rotate: false
+  xy: 717, 69
+  size: 75, 34
+  orig: 75, 34
+  offset: 0, 0
+  index: -1
+dust_b_idle_2_11
+  rotate: false
+  xy: 847, 24
+  size: 155, 142
+  orig: 155, 142
+  offset: 0, 0
+  index: -1
+dust_b_idle_2_8
+  rotate: false
+  xy: 566, 13
+  size: 77, 90
+  orig: 77, 90
+  offset: 0, 0
+  index: -1
+dust_b_idle_2_9
+  rotate: true
+  xy: 1033, 139
+  size: 147, 106
+  orig: 147, 106
+  offset: 0, 0
+  index: -1
+dust_ex
+  rotate: false
+  xy: 254, 135
+  size: 209, 151
+  orig: 209, 151
+  offset: 0, 0
+  index: -1
+dust_mcf_sk1_1_1
+  rotate: true
+  xy: 465, 105
+  size: 181, 196
+  orig: 181, 196
+  offset: 0, 0
+  index: -1
+dust_mcf_sk1_1_6
+  rotate: false
+  xy: 645, 15
+  size: 70, 88
+  orig: 70, 88
+  offset: 0, 0
+  index: -1
+smoke_1
+  rotate: false
+  xy: 663, 105
+  size: 182, 181
+  orig: 182, 181
+  offset: 0, 0
+  index: -1
+smoke_red_s_1_2
+  rotate: true
+  xy: 374, 2
+  size: 101, 96
+  orig: 101, 96
+  offset: 0, 0
+  index: -1
+water_spray_02
+  rotate: false
+  xy: 1004, 34
+  size: 103, 103
+  orig: 103, 103
+  offset: 0, 0
+  index: -1
+water_spray_03
+  rotate: false
+  xy: 472, 8
+  size: 92, 95
+  orig: 92, 95
+  offset: 0, 0
+  index: -1
+wind_m_3
+  rotate: false
+  xy: 2, 2
+  size: 184, 118
+  orig: 184, 118
+  offset: 0, 0
+  index: -1
+wind_m_4
+  rotate: false
+  xy: 188, 2
+  size: 184, 118
+  orig: 184, 118
+  offset: 0, 0
+  index: -1
+wind_m_5
+  rotate: false
+  xy: 847, 168
+  size: 184, 118
+  orig: 184, 118
+  offset: 0, 0
+  index: -1

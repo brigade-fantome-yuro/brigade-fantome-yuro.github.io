@@ -1,0 +1,62 @@
+
+deforsa_stance1_blackhole.webp
+size: 956,260
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bloodDrop3
+  rotate: false
+  xy: 518, 33
+  size: 33, 33
+  orig: 33, 33
+  offset: 0, 0
+  index: -1
+flash
+  rotate: false
+  xy: 2, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+flash2
+  rotate: false
+  xy: 260, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+gate_1_st
+  rotate: false
+  xy: 518, 68
+  size: 184, 190
+  orig: 184, 190
+  offset: 0, 0
+  index: -1
+gate_2_st
+  rotate: false
+  xy: 704, 132
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1
+gate_3_1
+  rotate: false
+  xy: 827, 132
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1
+gate_3_2
+  rotate: true
+  xy: 704, 9
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1
+gate_3_st
+  rotate: false
+  xy: 832, 4
+  size: 121, 126
+  orig: 121, 126
+  offset: 0, 0
+  index: -1

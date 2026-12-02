@@ -1,0 +1,1397 @@
+{
+    "skeleton": {
+        "spine": "3.8.76",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 1643.482666015625,
+        "height": 1459.861572265625,
+        "hash": "Ar/HHiyuAuYT9gCHdrVMvs7KoeY",
+        "images": "C:/epic7/art_effect/소수빈/other_eff/hit_new_effect_works/png/",
+        "audio": "C:/epic7/art_effect/소수빈/other_eff/hit_new_effect_works"
+    },
+    "bones": [
+        {
+            "name": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "pivot",
+            "parent": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "circle1",
+            "parent": "pivot",
+            "x": 90.284912109375,
+            "scaleX": 1.6681630611419678,
+            "scaleY": 1.6681630611419678,
+            "transform": "normal"
+        },
+        {
+            "name": "circle2",
+            "parent": "pivot",
+            "x": 229.67681884765625,
+            "scaleX": 1.3314335346221924,
+            "scaleY": 1.3314335346221924,
+            "transform": "normal"
+        },
+        {
+            "name": "circle3",
+            "parent": "pivot",
+            "x": 374.8768310546875,
+            "scaleX": 0.9619856476783752,
+            "scaleY": 0.9619856476783752,
+            "transform": "normal"
+        },
+        {
+            "name": "glow",
+            "parent": "pivot",
+            "x": 69.52001953125,
+            "scaleX": 10.92039966583252,
+            "scaleY": 9.303448677062988,
+            "transform": "normal"
+        },
+        {
+            "name": "glow2",
+            "parent": "pivot",
+            "x": 132.7200927734375,
+            "scaleX": 7.6648664474487305,
+            "scaleY": 6.529952526092529,
+            "transform": "normal"
+        },
+        {
+            "name": "imp",
+            "parent": "pivot",
+            "x": -68.47589111328125,
+            "scaleX": 2.140591859817505,
+            "scaleY": 2.140591859817505,
+            "transform": "normal"
+        },
+        {
+            "name": "pierce_line",
+            "parent": "pivot",
+            "transform": "normal"
+        },
+        {
+            "name": "pierce_glow",
+            "parent": "pierce_line",
+            "transform": "normal"
+        }
+    ],
+    "ik": [],
+    "slots": [
+        {
+            "name": "glow2",
+            "bone": "glow2",
+            "color": "5C1411FF",
+            "attachment": "flash"
+        },
+        {
+            "name": "imp1",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p1"
+        },
+        {
+            "name": "imp2",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p2"
+        },
+        {
+            "name": "imp3",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p3"
+        },
+        {
+            "name": "imp4",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p4"
+        },
+        {
+            "name": "imp5",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p5"
+        },
+        {
+            "name": "imp6",
+            "bone": "imp",
+            "color": "FFF26CFF",
+            "attachment": "imp_p6"
+        },
+        {
+            "name": "pierce_line",
+            "bone": "pierce_line",
+            "color": "FF6766FF",
+            "attachment": "pierce_line"
+        },
+        {
+            "name": "pierce_line_a",
+            "bone": "pierce_line",
+            "color": "FF4431FF",
+            "attachment": "pierce_line",
+            "blend": "additive"
+        },
+        {
+            "name": "pierce_glow",
+            "bone": "pierce_glow",
+            "color": "FF4757FF",
+            "attachment": "flash",
+            "blend": "additive"
+        },
+        {
+            "name": "imp1_a",
+            "bone": "imp",
+            "color": "FF0515FF",
+            "attachment": "imp_p1",
+            "blend": "additive"
+        },
+        {
+            "name": "imp2_a",
+            "bone": "imp",
+            "color": "FF0515FF",
+            "attachment": "imp_p2",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_1",
+            "bone": "circle1",
+            "color": "FFF489FF",
+            "attachment": "p_circle1",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_5",
+            "bone": "circle2",
+            "color": "FFF489FF",
+            "attachment": "p_circle1",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_9",
+            "bone": "circle3",
+            "color": "FFF489FF",
+            "attachment": "p_circle1",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_2",
+            "bone": "circle1",
+            "color": "FFF489FF",
+            "attachment": "p_circle2",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_6",
+            "bone": "circle2",
+            "color": "FFF489FF",
+            "attachment": "p_circle2",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_10",
+            "bone": "circle3",
+            "color": "FFF489FF",
+            "attachment": "p_circle2",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_3",
+            "bone": "circle1",
+            "color": "FFF489FF",
+            "attachment": "p_circle3",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_7",
+            "bone": "circle2",
+            "color": "FFF489FF",
+            "attachment": "p_circle3",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_11",
+            "bone": "circle3",
+            "color": "FFF489FF",
+            "attachment": "p_circle3",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_4",
+            "bone": "circle1",
+            "color": "FFF489FF",
+            "attachment": "p_circle4",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_8",
+            "bone": "circle2",
+            "color": "FFF489FF",
+            "attachment": "p_circle4",
+            "blend": "additive"
+        },
+        {
+            "name": "circle1_12",
+            "bone": "circle3",
+            "color": "FFF489FF",
+            "attachment": "p_circle4",
+            "blend": "additive"
+        },
+        {
+            "name": "glow",
+            "bone": "glow",
+            "color": "FF4533FF",
+            "attachment": "flash",
+            "blend": "additive"
+        }
+    ],
+    "transform": [],
+    "path": [],
+    "skins": [
+        {
+            "name": "default",
+            "attachments": {
+                "glow2": {
+                    "flash": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 256.0,
+                        "height": 256.0,
+                        "path": "flash"
+                    }
+                },
+                "imp1": {
+                    "imp_p1": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p1"
+                    }
+                },
+                "imp2": {
+                    "imp_p2": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p2"
+                    }
+                },
+                "imp3": {
+                    "imp_p3": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p3"
+                    }
+                },
+                "imp4": {
+                    "imp_p4": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p4"
+                    }
+                },
+                "imp5": {
+                    "imp_p5": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p5"
+                    }
+                },
+                "imp6": {
+                    "imp_p6": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p6"
+                    }
+                },
+                "pierce_line": {
+                    "pierce_line": {
+                        "type": "region",
+                        "x": 51.3359375,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 332.0,
+                        "height": 126.0,
+                        "path": "pierce_line"
+                    }
+                },
+                "pierce_line_a": {
+                    "pierce_line": {
+                        "type": "region",
+                        "x": 56.80987548828125,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.1712287664413452,
+                        "scaleY": 1.1712287664413452,
+                        "width": 332.0,
+                        "height": 126.0,
+                        "path": "pierce_line"
+                    }
+                },
+                "pierce_glow": {
+                    "flash": {
+                        "type": "region",
+                        "x": 24.989961624145508,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 3.884558916091919,
+                        "scaleY": 1.0,
+                        "width": 256.0,
+                        "height": 256.0,
+                        "path": "flash"
+                    }
+                },
+                "imp1_a": {
+                    "imp_p1": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p1"
+                    }
+                },
+                "imp2_a": {
+                    "imp_p2": {
+                        "type": "region",
+                        "x": 140.82806396484375,
+                        "y": 17.441970825195313,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 300.0,
+                        "height": 263.0,
+                        "path": "imp_p2"
+                    }
+                },
+                "circle1_1": {
+                    "p_circle1": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle1"
+                    }
+                },
+                "circle1_5": {
+                    "p_circle1": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle1"
+                    }
+                },
+                "circle1_9": {
+                    "p_circle1": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle1"
+                    }
+                },
+                "circle1_2": {
+                    "p_circle2": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle2"
+                    }
+                },
+                "circle1_6": {
+                    "p_circle2": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle2"
+                    }
+                },
+                "circle1_10": {
+                    "p_circle2": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle2"
+                    }
+                },
+                "circle1_3": {
+                    "p_circle3": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle3"
+                    }
+                },
+                "circle1_7": {
+                    "p_circle3": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle3"
+                    }
+                },
+                "circle1_11": {
+                    "p_circle3": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle3"
+                    }
+                },
+                "circle1_4": {
+                    "p_circle4": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle4"
+                    }
+                },
+                "circle1_8": {
+                    "p_circle4": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle4"
+                    }
+                },
+                "circle1_12": {
+                    "p_circle4": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 140.0,
+                        "height": 300.0,
+                        "path": "p_circle4"
+                    }
+                },
+                "glow": {
+                    "flash": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 256.0,
+                        "height": 256.0,
+                        "path": "flash"
+                    }
+                }
+            }
+        }
+    ],
+    "events": {},
+    "animations": {
+        "animation": {
+            "bones": {
+                "pivot": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -883.1168823242188,
+                            "y": -217.7655792236328
+                        }
+                    ]
+                },
+                "pierce_line": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 42.074951171875,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 42.074951171875,
+                            "y": 0.0,
+                            "curve": 0.211403,
+                            "c2": 0.845059,
+                            "c3": 0.293859,
+                            "c4": 0.966008
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 184.283935546875,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.814868152141571,
+                            "y": 1.7910106182098389,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 2.3986730575561523,
+                            "y": 1.8490087985992432,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 2.3986730575561523,
+                            "y": 1.8490087985992432,
+                            "curve": 0.211403,
+                            "c2": 0.845059,
+                            "c3": 0.293859,
+                            "c4": 0.966008
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 6.897414684295654,
+                            "y": 0.17225272953510284
+                        }
+                    ]
+                },
+                "imp": {
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0456101894378662,
+                            "y": 1.0456101894378662,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 1.5411616563796997,
+                            "y": 1.5411616563796997,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 1.5411616563796997,
+                            "y": 1.5411616563796997
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.842565894126892,
+                            "y": 1.842565894126892,
+                            "curve": 0.281579,
+                            "c2": 0.891702,
+                            "c3": 0.427194,
+                            "c4": 0.972338
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 2.3691160678863525,
+                            "y": 2.3691160678863525
+                        }
+                    ]
+                },
+                "glow2": {
+                    "translate": [
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 200.2864990234375,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.45050638914108276,
+                            "y": 0.45050638914108276,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 1.2287782430648804,
+                            "y": 1.2287781238555908,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 1.2287782430648804,
+                            "y": 1.2287781238555908
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 1.2099967002868652,
+                            "y": 1.2099967002868652
+                        }
+                    ]
+                },
+                "glow": {
+                    "translate": [
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 200.2864990234375,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.45050638914108276,
+                            "y": 0.45050638914108276,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 1.2287780046463013,
+                            "y": 1.2287781238555908,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 1.2287780046463013,
+                            "y": 1.2287781238555908
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 1.2099964618682861,
+                            "y": 1.2099965810775757
+                        }
+                    ]
+                },
+                "circle3": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "x": 122.0322265625,
+                            "y": 0.0,
+                            "curve": 0.225439,
+                            "c2": 0.855336,
+                            "c3": 0.272807,
+                            "c4": 0.962056
+                        },
+                        {
+                            "time": 0.36666667461395264,
+                            "x": 300.872314453125,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "x": 1.5894966125488281,
+                            "y": 1.5894966125488281,
+                            "curve": 0.225439,
+                            "c2": 0.855336,
+                            "c3": 0.272807,
+                            "c4": 0.962056
+                        },
+                        {
+                            "time": 0.36666667461395264,
+                            "x": 2.229868173599243,
+                            "y": 2.229868173599243
+                        }
+                    ]
+                },
+                "circle2": {
+                    "translate": [
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": 0.235965,
+                            "c2": 0.727276,
+                            "c3": 0.37807,
+                            "c4": 0.962855
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 195.67239379882813,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.470467209815979,
+                            "y": 1.470467209815979,
+                            "curve": 0.235965,
+                            "c2": 0.727276,
+                            "c3": 0.37807,
+                            "c4": 0.962855
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 2.283083438873291,
+                            "y": 2.283083438873291
+                        }
+                    ]
+                },
+                "circle1": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": -62.27099609375,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": -62.27099609375,
+                            "y": 0.0,
+                            "curve": 0.218421,
+                            "c2": 0.826879,
+                            "c3": 0.286841,
+                            "c4": 0.958898
+                        },
+                        {
+                            "time": 0.30000001192092896,
+                            "x": 35.2135009765625,
+                            "y": 0.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 1.0884290933609009,
+                            "y": 1.0884290933609009,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 1.0884290933609009,
+                            "y": 1.0884290933609009,
+                            "curve": 0.218421,
+                            "c2": 0.826879,
+                            "c3": 0.286841,
+                            "c4": 0.958898
+                        },
+                        {
+                            "time": 0.30000001192092896,
+                            "x": 2.385756492614746,
+                            "y": 2.385756492614746
+                        }
+                    ]
+                },
+                "pierce_glow": {
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.1427443027496338,
+                            "y": 1.1427443027496338,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "x": 1.662602424621582,
+                            "y": 1.1859749555587769,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "x": 1.662602424621582,
+                            "y": 1.1859749555587769,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.88619464635849,
+                            "y": 0.6955567598342896,
+                            "curve": 0.225439,
+                            "c2": 0.726484,
+                            "c3": 0.374563,
+                            "c4": 0.974709
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "x": 0.73963463306427,
+                            "y": 0.6955567598342896
+                        }
+                    ]
+                },
+                "root": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 171.5031280517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -477.5142822265625,
+                            "y": -44.76171875
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.5272905230522156,
+                            "y": 0.5272905230522156
+                        }
+                    ]
+                }
+            },
+            "slots": {
+                "circle1_1": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF762100"
+                        }
+                    ]
+                },
+                "circle1_2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "color": "FF521800"
+                        }
+                    ]
+                },
+                "circle1_3": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FF4D1A00"
+                        }
+                    ]
+                },
+                "circle1_4": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.30000001192092896,
+                            "color": "FF531C00"
+                        }
+                    ]
+                },
+                "circle1_5": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900"
+                        }
+                    ]
+                },
+                "circle1_6": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "color": "FF5A0800"
+                        }
+                    ]
+                },
+                "circle1_7": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.23333333432674408,
+                            "color": "FF681F00"
+                        }
+                    ]
+                },
+                "circle1_8": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23333333432674408,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF2B0F00"
+                        }
+                    ]
+                },
+                "circle1_9": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900"
+                        }
+                    ]
+                },
+                "circle1_10": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13333334028720856,
+                            "color": "FFF489FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FF611E00"
+                        }
+                    ]
+                },
+                "circle1_11": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.2666666805744171,
+                            "color": "FF592600"
+                        }
+                    ]
+                },
+                "circle1_12": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFF48900",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.2666666805744171,
+                            "color": "FFF489FF"
+                        },
+                        {
+                            "time": 0.36666667461395264,
+                            "color": "FF4B0000"
+                        }
+                    ]
+                },
+                "glow": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF4533FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.03333333507180214,
+                            "color": "FF4600FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06666667014360428,
+                            "color": "FF4600FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF1D2100"
+                        }
+                    ]
+                },
+                "glow2": {
+                    "color": [
+                        {
+                            "time": 0.06666667014360428,
+                            "color": "5C1411FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "5C141100"
+                        }
+                    ]
+                },
+                "imp1": {
+                    "attachment": [
+                        {
+                            "time": 0.10000000149011612,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp1_a": {
+                    "color": [
+                        {
+                            "time": 0.06666667014360428,
+                            "color": "FF0515FF"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF051500"
+                        }
+                    ]
+                },
+                "imp2": {
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "imp_p2"
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp2_a": {
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "imp_p2"
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp3": {
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.1666666716337204,
+                            "name": "imp_p3"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp4": {
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": "imp_p4"
+                        },
+                        {
+                            "time": 0.23333333432674408,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp5": {
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23333333432674408,
+                            "name": "imp_p5"
+                        },
+                        {
+                            "time": 0.2666666805744171,
+                            "name": null
+                        }
+                    ]
+                },
+                "imp6": {
+                    "color": [
+                        {
+                            "time": 0.2666666805744171,
+                            "color": "FFF26CFF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF9A1D00"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": null
+                        },
+                        {
+                            "time": 0.2666666805744171,
+                            "name": "imp_p6"
+                        }
+                    ]
+                },
+                "pierce_glow": {
+                    "color": [
+                        {
+                            "time": 0.06666667014360428,
+                            "color": "FF4757FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF7799FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF122B00"
+                        }
+                    ]
+                },
+                "pierce_line": {
+                    "color": [
+                        {
+                            "time": 0.23333333432674408,
+                            "color": "FF6766FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF122B00"
+                        }
+                    ]
+                },
+                "pierce_line_a": {
+                    "color": [
+                        {
+                            "time": 0.23333333432674408,
+                            "color": "FF4431FF"
+                        },
+                        {
+                            "time": 0.3333333432674408,
+                            "color": "FF231300"
+                        }
+                    ]
+                }
+            },
+            "ik": {},
+            "transform": {},
+            "path": {},
+            "deform": {},
+            "duration": 0.36666667461395264
+        }
+    }
+}

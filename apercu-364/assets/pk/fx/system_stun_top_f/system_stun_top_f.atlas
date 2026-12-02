@@ -1,0 +1,13 @@
+
+system_stun_top_f.png
+size: 160,160
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+star
+  rotate: false
+  xy: 2, 2
+  size: 155, 156
+  orig: 155, 156
+  offset: 0, 0
+  index: -1

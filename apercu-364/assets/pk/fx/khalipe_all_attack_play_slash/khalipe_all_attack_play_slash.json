@@ -1,0 +1,5261 @@
+{
+    "skeleton": {
+        "spine": "3.8.79",
+        "x": 0.0,
+        "y": 0.0,
+        "hash": "5bJaOdwWsoQiwql+uNaOSlSlrcQ"
+    },
+    "bones": [
+        {
+            "name": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "pivot",
+            "parent": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "flash",
+            "parent": "pivot",
+            "transform": "normal"
+        },
+        {
+            "name": "back_flash",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash",
+            "parent": "pivot",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash1",
+            "parent": "dark_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash2",
+            "parent": "dark_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash3",
+            "parent": "dark_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash1",
+            "parent": "m_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash2",
+            "parent": "m_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash3",
+            "parent": "m_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash4",
+            "parent": "dark_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "dark_slash5",
+            "parent": "dark_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "back_flash2",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash4",
+            "parent": "m_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "l_slash",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "l_slash1",
+            "parent": "l_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "l_slash2",
+            "parent": "l_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "l_slash3",
+            "parent": "l_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "l_slash4",
+            "parent": "l_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash2",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash3",
+            "parent": "slash",
+            "transform": "normal"
+        },
+        {
+            "name": "m_slash5",
+            "parent": "m_slash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash4",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash5",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash6",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash7",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash8",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "slash_flash9",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "normal_flash1",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "normal_flash2",
+            "parent": "flash",
+            "transform": "normal"
+        },
+        {
+            "name": "normal_flash",
+            "parent": "flash",
+            "transform": "normal"
+        }
+    ],
+    "ik": [],
+    "slots": [
+        {
+            "name": "normal_flash",
+            "bone": "normal_flash"
+        },
+        {
+            "name": "back_flash",
+            "bone": "back_flash",
+            "blend": "additive"
+        },
+        {
+            "name": "back_flash2",
+            "bone": "back_flash2",
+            "blend": "multiply"
+        },
+        {
+            "name": "dark_slash5",
+            "bone": "dark_slash5"
+        },
+        {
+            "name": "dark_slash2",
+            "bone": "dark_slash2"
+        },
+        {
+            "name": "dark_slash1",
+            "bone": "dark_slash1"
+        },
+        {
+            "name": "dark_slash3",
+            "bone": "dark_slash3"
+        },
+        {
+            "name": "dark_slash4",
+            "bone": "dark_slash4"
+        },
+        {
+            "name": "m_slash1",
+            "bone": "m_slash1"
+        },
+        {
+            "name": "m_slash2",
+            "bone": "m_slash2"
+        },
+        {
+            "name": "m_slash4",
+            "bone": "m_slash4"
+        },
+        {
+            "name": "m_slash5",
+            "bone": "m_slash5"
+        },
+        {
+            "name": "m_slash3",
+            "bone": "m_slash3"
+        },
+        {
+            "name": "slash_flash5",
+            "bone": "slash_flash5",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash2",
+            "bone": "slash_flash2",
+            "blend": "additive"
+        },
+        {
+            "name": "l_slash1",
+            "bone": "l_slash1"
+        },
+        {
+            "name": "l_slash2",
+            "bone": "l_slash2"
+        },
+        {
+            "name": "l_slash4",
+            "bone": "l_slash4"
+        },
+        {
+            "name": "l_slash3",
+            "bone": "l_slash3"
+        },
+        {
+            "name": "slash_flash9",
+            "bone": "slash_flash9",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash7",
+            "bone": "slash_flash7",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash8",
+            "bone": "slash_flash8",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash6",
+            "bone": "slash_flash6",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash",
+            "bone": "slash_flash",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash3",
+            "bone": "slash_flash3",
+            "blend": "additive"
+        },
+        {
+            "name": "slash_flash4",
+            "bone": "slash_flash4",
+            "blend": "additive"
+        },
+        {
+            "name": "normal_flash1",
+            "bone": "normal_flash1"
+        },
+        {
+            "name": "normal_flash2",
+            "bone": "normal_flash2"
+        }
+    ],
+    "transform": [],
+    "path": [],
+    "skins": [
+        {
+            "name": "default",
+            "attachments": {
+                "normal_flash": {
+                    "ball": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 40.0,
+                        "height": 40.0,
+                        "path": "ball"
+                    }
+                },
+                "back_flash": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "back_flash2": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "dark_slash5": {
+                    "blood_mark_hit_01": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 101.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_01"
+                    }
+                },
+                "dark_slash2": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "dark_slash1": {
+                    "blood_mark_hit_01": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 101.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_01"
+                    }
+                },
+                "dark_slash3": {
+                    "blood_mark_hit_03": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_03"
+                    }
+                },
+                "dark_slash4": {
+                    "blood_mark_hit_03": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_03"
+                    }
+                },
+                "m_slash1": {
+                    "blood_mark_hit_01": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 101.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_01"
+                    }
+                },
+                "m_slash2": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "m_slash4": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "m_slash5": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "m_slash3": {
+                    "blood_mark_hit_03": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_03"
+                    }
+                },
+                "slash_flash5": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash2": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "l_slash1": {
+                    "blood_mark_hit_01": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 101.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_01"
+                    }
+                },
+                "l_slash2": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "l_slash4": {
+                    "blood_mark_hit_02": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_02"
+                    }
+                },
+                "l_slash3": {
+                    "blood_mark_hit_03": {
+                        "type": "region",
+                        "x": 0.0,
+                        "y": 0.0,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 104.0,
+                        "height": 400.0,
+                        "path": "blood_mark_hit_03"
+                    }
+                },
+                "slash_flash9": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash7": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash8": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash6": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash3": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "slash_flash4": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "normal_flash1": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                },
+                "normal_flash2": {
+                    "flash": {
+                        "type": "mesh",
+                        "uvs": [
+                            0.75,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.0,
+                            0.75,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.25,
+                            0.25,
+                            0.0,
+                            0.5,
+                            0.0,
+                            0.75,
+                            0.0,
+                            1.0,
+                            0.25,
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.75,
+                            0.6790199875831604,
+                            0.6840900182723999,
+                            0.5,
+                            0.75,
+                            0.31084001064300537,
+                            0.6790199875831604,
+                            0.75,
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.25,
+                            0.5,
+                            0.6688799858093262,
+                            0.3311299979686737,
+                            0.5,
+                            0.25,
+                            0.318450003862381,
+                            0.3209800124168396
+                        ],
+                        "triangles": [
+                            19,
+                            7,
+                            8,
+                            6,
+                            7,
+                            19,
+                            20,
+                            5,
+                            6,
+                            18,
+                            19,
+                            8,
+                            19,
+                            20,
+                            6,
+                            9,
+                            18,
+                            8,
+                            17,
+                            4,
+                            5,
+                            20,
+                            17,
+                            5,
+                            16,
+                            19,
+                            18,
+                            20,
+                            19,
+                            16,
+                            17,
+                            20,
+                            16,
+                            15,
+                            18,
+                            9,
+                            16,
+                            18,
+                            15,
+                            15,
+                            9,
+                            10,
+                            14,
+                            17,
+                            16,
+                            12,
+                            16,
+                            15,
+                            3,
+                            4,
+                            17,
+                            3,
+                            17,
+                            14,
+                            13,
+                            16,
+                            12,
+                            14,
+                            16,
+                            13,
+                            15,
+                            10,
+                            11,
+                            12,
+                            15,
+                            11,
+                            2,
+                            3,
+                            14,
+                            2,
+                            14,
+                            13,
+                            0,
+                            1,
+                            13,
+                            2,
+                            13,
+                            1,
+                            0,
+                            12,
+                            11,
+                            0,
+                            13,
+                            12
+                        ],
+                        "vertices": [
+                            64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            -128.0,
+                            -64.0,
+                            -128.0,
+                            0.0,
+                            -128.0,
+                            64.0,
+                            -64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            128.0,
+                            64.0,
+                            128.0,
+                            0.0,
+                            128.0,
+                            -64.0,
+                            45.83000183105469,
+                            -47.130001068115234,
+                            0.0,
+                            -64.0,
+                            -48.41999816894531,
+                            -45.83000183105469,
+                            64.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            -64.0,
+                            0.0,
+                            43.22999954223633,
+                            43.22999954223633,
+                            0.0,
+                            64.0,
+                            -46.47999954223633,
+                            45.83000183105469
+                        ],
+                        "hull": 12,
+                        "edges": [],
+                        "width": 32.0,
+                        "height": 32.0,
+                        "path": "flash"
+                    }
+                }
+            }
+        }
+    ],
+    "events": {},
+    "animations": {
+        "animation": {
+            "bones": {
+                "m_slash3": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": -0.6800000071525574,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": -0.6800000071525574
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -20.979999542236328,
+                            "y": -76.16000366210938,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 36.650001525878906,
+                            "y": -26.209999084472656,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 37.95000076293945,
+                            "y": 267.54998779296875,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -20.979999542236328,
+                            "y": -76.16000366210938,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 36.650001525878906,
+                            "y": -26.209999084472656,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 37.95000076293945,
+                            "y": 267.54998779296875
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": -1.093000054359436,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 1.1399999856948853,
+                            "y": 2.055999994277954,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 1.1399999856948853,
+                            "y": -2.2160000801086426,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -1.093000054359436,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 1.1399999856948853,
+                            "y": 2.055999994277954,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 1.1399999856948853,
+                            "y": -2.2160000801086426
+                        }
+                    ]
+                },
+                "m_slash2": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -1.350000023841858,
+                            "y": -481.0799865722656,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -12.529999732971191,
+                            "y": -537.5599975585938,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -1.350000023841858,
+                            "y": -481.0799865722656,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -12.529999732971191,
+                            "y": -537.5599975585938
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.6439999938011169,
+                            "y": 2.7070000171661377,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 1.090999960899353,
+                            "y": -4.355000019073486,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -1.055999994277954,
+                            "y": -3.3910000324249268,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.6439999938011169,
+                            "y": 2.7070000171661377,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 1.090999960899353,
+                            "y": -4.355000019073486,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -1.055999994277954,
+                            "y": -3.3910000324249268
+                        }
+                    ]
+                },
+                "m_slash1": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 8.329999923706055,
+                            "y": 95.94999694824219,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -14.65999984741211,
+                            "y": 354.8500061035156,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 4.110000133514404,
+                            "y": 339.67999267578125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 8.329999923706055,
+                            "y": 95.94999694824219,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -14.65999984741211,
+                            "y": 354.8500061035156,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 4.110000133514404,
+                            "y": 339.67999267578125
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": -0.8339999914169312,
+                            "y": -3.312999963760376,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -1.1820000410079956,
+                            "y": -3.312999963760376,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -0.8090000152587891,
+                            "y": 3.999000072479248,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -0.8339999914169312,
+                            "y": -3.312999963760376,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -1.1820000410079956,
+                            "y": -3.312999963760376,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -0.8090000152587891,
+                            "y": 3.999000072479248
+                        }
+                    ]
+                },
+                "m_slash": {
+                    "scale": [
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "x": 6.828000068664551,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "dark_slash3": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 3.25,
+                            "y": -495.95001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 8.34000015258789,
+                            "y": 486.42999267578125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 3.25,
+                            "y": -495.95001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 8.34000015258789,
+                            "y": 486.42999267578125
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.815000057220459,
+                            "y": 3.5840001106262207,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 1.815000057220459,
+                            "y": -5.294000148773193,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 1.815000057220459,
+                            "y": 5.482999801635742,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.815000057220459,
+                            "y": 3.5840001106262207,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 1.815000057220459,
+                            "y": -5.294000148773193,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 1.815000057220459,
+                            "y": 5.482999801635742
+                        }
+                    ]
+                },
+                "dark_slash2": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -0.8500000238418579
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 19.200000762939453,
+                            "y": 531.6900024414063,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -37.900001525878906,
+                            "y": 169.14999389648438,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 50.70000076293945,
+                            "y": 287.1700134277344,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 19.200000762939453,
+                            "y": 531.6900024414063,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -37.900001525878906,
+                            "y": 169.14999389648438,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 50.70000076293945,
+                            "y": 287.1700134277344
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.680999994277954,
+                            "y": -3.1730000972747803
+                        }
+                    ]
+                },
+                "dark_slash1": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": 1.2699999809265137,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": 1.2699999809265137
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -24.989999771118164,
+                            "y": -2.6500000953674316,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 42.0,
+                            "y": 25.270000457763672,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 52.0,
+                            "y": -431.239990234375,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -24.989999771118164,
+                            "y": -2.6500000953674316,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 42.0,
+                            "y": 25.270000457763672,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 52.0,
+                            "y": -431.239990234375
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 2.240999937057495,
+                            "y": 2.240999937057495
+                        }
+                    ]
+                },
+                "dark_slash": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.029999999329447746
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "x": 8.121000289916992,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "slash": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -96.04000091552734
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 402.4800109863281,
+                            "y": 274.8399963378906
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": 0.553001,
+                            "c2": 0.890003,
+                            "c3": 0.750002,
+                            "c4": 1.0
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.04699999839067459,
+                            "y": 1.0
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 0.009999999776482582,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "back_flash": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -96.04000091552734
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 373.92999267578125,
+                            "y": 277.8599853515625
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.402999997138977,
+                            "y": 24.113000869750977,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.402999997138977,
+                            "y": 24.113000869750977
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.9409999847412109,
+                            "y": 24.113000869750977
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 0.8519999980926514,
+                            "y": 24.113000869750977,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "x": 7.938000202178955,
+                            "y": 24.113000869750977
+                        }
+                    ]
+                },
+                "dark_slash4": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 48.09000015258789,
+                            "y": -272.760009765625,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -4.059999942779541,
+                            "y": -573.77001953125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 48.09000015258789,
+                            "y": -272.760009765625,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -4.059999942779541,
+                            "y": -573.77001953125
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.815000057220459,
+                            "y": -2.7990000247955322,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 2.688999891281128,
+                            "y": 3.6480000019073486,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 2.688999891281128,
+                            "y": -5.446000099182129,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.815000057220459,
+                            "y": -2.7990000247955322,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 2.688999891281128,
+                            "y": 3.6480000019073486,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 2.688999891281128,
+                            "y": -5.446000099182129
+                        }
+                    ]
+                },
+                "dark_slash5": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -1.9900000095367432,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": -1.0099999904632568,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -1.9900000095367432,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": -1.0099999904632568
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 40.84000015258789,
+                            "y": 472.45001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 49.130001068115234,
+                            "y": -365.5400085449219,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -53.86000061035156,
+                            "y": 50.65999984741211,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 40.84000015258789,
+                            "y": 472.45001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 49.130001068115234,
+                            "y": -365.5400085449219,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -53.86000061035156,
+                            "y": 50.65999984741211
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0479999780654907,
+                            "y": -1.3329999446868896,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 1.6480000019073486,
+                            "y": -2.0899999141693115,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 1.6480000019073486,
+                            "y": -3.619999885559082,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.0479999780654907,
+                            "y": -1.3329999446868896,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 1.6480000019073486,
+                            "y": -2.0899999141693115,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 1.6480000019073486,
+                            "y": -3.619999885559082
+                        }
+                    ]
+                },
+                "back_flash2": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -96.04000091552734
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 373.92999267578125,
+                            "y": 277.8599853515625
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.9639999866485596,
+                            "y": 24.113000869750977,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.9639999866485596,
+                            "y": 24.113000869750977
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 1.4149999618530273,
+                            "y": 24.113000869750977
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 0.5080000162124634,
+                            "y": 24.113000869750977
+                        }
+                    ]
+                },
+                "m_slash4": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -0.23999999463558197,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -1.3300000429153442,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": -0.23000000417232513,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": -0.23999999463558197,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -1.3300000429153442,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": -0.23000000417232513
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 31.399999618530273,
+                            "y": -316.5299987792969,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -41.86000061035156,
+                            "y": 150.30999755859375,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -44.90999984741211,
+                            "y": -206.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 31.399999618530273,
+                            "y": -316.5299987792969,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -41.86000061035156,
+                            "y": 150.30999755859375,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -44.90999984741211,
+                            "y": -206.0
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.843999981880188,
+                            "y": 1.7330000400543213,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 0.6480000019073486,
+                            "y": -2.4760000705718994,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 0.6480000019073486,
+                            "y": 1.8949999809265137,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.843999981880188,
+                            "y": 1.7330000400543213,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 0.6480000019073486,
+                            "y": -2.4760000705718994,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.6480000019073486,
+                            "y": 1.8949999809265137
+                        }
+                    ]
+                },
+                "l_slash1": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 1.3200000524520874,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -0.11999999731779099,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": -0.2199999988079071,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 1.3200000524520874,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -0.11999999731779099,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": -0.2199999988079071
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 14.069999694824219,
+                            "y": -298.9100036621094,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -5.429999828338623,
+                            "y": 425.44000244140625,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 2.3399999141693115,
+                            "y": 388.1300048828125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 14.069999694824219,
+                            "y": -298.9100036621094,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -5.429999828338623,
+                            "y": 425.44000244140625,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 2.3399999141693115,
+                            "y": 388.1300048828125
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": -0.625,
+                            "y": -1.315000057220459,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 0.7670000195503235,
+                            "y": -2.2100000381469727,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -0.625,
+                            "y": -1.315000057220459,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 0.7670000195503235,
+                            "y": -2.2100000381469727
+                        }
+                    ]
+                },
+                "l_slash2": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -0.75,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -0.5899999737739563,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": -0.75,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -0.5899999737739563
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 1.9299999475479126,
+                            "y": 39.77000045776367,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -5.5,
+                            "y": -466.2699890136719,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -9.270000457763672,
+                            "y": -466.2300109863281,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 1.9299999475479126,
+                            "y": 39.77000045776367,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -5.5,
+                            "y": -466.2699890136719,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -9.270000457763672,
+                            "y": -466.2300109863281
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.6439999938011169,
+                            "y": -2.3329999446868896,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 0.8410000205039978,
+                            "y": 3.8440001010894775,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 0.4699999988079071,
+                            "y": 3.8440001010894775,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.6439999938011169,
+                            "y": -2.3329999446868896,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 0.8410000205039978,
+                            "y": 3.8440001010894775,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.4699999988079071,
+                            "y": 3.8440001010894775
+                        }
+                    ]
+                },
+                "l_slash3": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -2.5999999046325684,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": 0.3799999952316284,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -2.5999999046325684,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": 0.3799999952316284
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -3.4600000381469727,
+                            "y": -331.70001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -23.0,
+                            "y": 140.97999572753906,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -20.100000381469727,
+                            "y": -66.52999877929688,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -3.4600000381469727,
+                            "y": -331.70001220703125,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -23.0,
+                            "y": 140.97999572753906,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -20.100000381469727,
+                            "y": -66.52999877929688
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": -0.4000000059604645,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -1.0670000314712524,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -1.0670000314712524,
+                            "y": -2.7149999141693115,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -0.4000000059604645,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -1.0670000314712524,
+                            "y": 1.7589999437332153,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -1.0670000314712524,
+                            "y": -2.7149999141693115
+                        }
+                    ]
+                },
+                "l_slash4": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.9800000190734863,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": -1.2100000381469727,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": -1.059999942779541,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 0.9800000190734863,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": -1.2100000381469727,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": -1.059999942779541
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -22.350000381469727,
+                            "y": -61.02000045776367,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 28.90999984741211,
+                            "y": -149.02000427246094,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 4.849999904632568,
+                            "y": -389.8900146484375,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -22.350000381469727,
+                            "y": -61.02000045776367,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 28.90999984741211,
+                            "y": -149.02000427246094,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 4.849999904632568,
+                            "y": -389.8900146484375
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": -0.4830000102519989,
+                            "y": 1.059999942779541,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": -0.828000009059906,
+                            "y": 1.7949999570846558,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": -0.828000009059906,
+                            "y": -3.2279999256134033,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -0.4830000102519989,
+                            "y": 1.059999942779541,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": -0.828000009059906,
+                            "y": 1.7949999570846558,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": -0.828000009059906,
+                            "y": -3.2279999256134033
+                        }
+                    ]
+                },
+                "slash_flash": {
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.7110000252723694,
+                            "y": 10.656000137329102
+                        }
+                    ]
+                },
+                "slash_flash2": {
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.7229999899864197,
+                            "y": 12.664999961853027
+                        }
+                    ]
+                },
+                "slash_flash3": {
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.14800000190734863,
+                            "y": 8.62600040435791
+                        }
+                    ]
+                },
+                "m_slash5": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": -0.23999999463558197,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "angle": 0.029999999329447746,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": -0.23999999463558197,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "angle": 0.029999999329447746
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 31.399999618530273,
+                            "y": -316.5299987792969,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 38.400001525878906,
+                            "y": -283.5199890136719,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 29.790000915527344,
+                            "y": -328.2900085449219,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 31.399999618530273,
+                            "y": -316.5299987792969,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 38.400001525878906,
+                            "y": -283.5199890136719,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 29.790000915527344,
+                            "y": -328.2900085449219
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.843999981880188,
+                            "y": 1.7330000400543213,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "x": 0.9940000176429749,
+                            "y": 1.878000020980835,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 0.9940000176429749,
+                            "y": 2.24399995803833,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.843999981880188,
+                            "y": 1.7330000400543213,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "x": 0.9940000176429749,
+                            "y": 1.878000020980835,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.9940000176429749,
+                            "y": 2.24399995803833
+                        }
+                    ]
+                },
+                "slash_flash4": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.14800000190734863,
+                            "y": 20.288000106811523
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.22599999606609344,
+                            "y": 20.288000106811523
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 0.054999999701976776,
+                            "y": 20.288000106811523,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "x": 1.4149999618530273,
+                            "y": 10.819000244140625
+                        }
+                    ]
+                },
+                "slash_flash5": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.5809999704360962,
+                            "y": 20.288000106811523
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "x": 0.4050000011920929,
+                            "y": 20.288000106811523
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 0.164000004529953,
+                            "y": 20.288000106811523,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "x": 2.9240000247955322,
+                            "y": 13.015999794006348
+                        }
+                    ]
+                },
+                "pivot": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -1834.1199951171875,
+                            "y": -983.4299926757813
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 3.7269999980926514,
+                            "y": 3.7269999980926514
+                        }
+                    ]
+                },
+                "slash_flash6": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "slash_flash7": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "slash_flash8": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "slash_flash9": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "normal_flash1": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "normal_flash2": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523
+                        }
+                    ]
+                },
+                "normal_flash": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 84.18000030517578,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "angle": 0.0
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 381.1000061035156,
+                            "y": 278.7099914550781,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "x": 296.44000244140625,
+                            "y": 233.4600067138672
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.22100000083446503,
+                            "y": 20.288000106811523,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "x": 61.18299865722656,
+                            "y": 32.36600112915039
+                        }
+                    ]
+                }
+            },
+            "slots": {
+                "back_flash": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF004D6E",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "001FFF6E",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "color": "FF004D6E"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "back_flash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "1E0009CB",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "color": "1E0009CB"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FF0032FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "6A00FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "dark_slash1": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "63B9FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "dark_slash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "63B9FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "dark_slash3": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "63B9FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "dark_slash4": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "63B9FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "dark_slash5": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "0F0004FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "63B9FFFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "l_slash1": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFFB93FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "l_slash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFFB93FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "l_slash3": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFFB93FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "l_slash4": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFFB93FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "m_slash1": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "200053FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_01"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "m_slash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "200053FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "m_slash3": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "200053FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_03"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "m_slash4": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "200053FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "m_slash5": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF2366FF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "color": "200053FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0333000011742115,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "name": null
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": "blood_mark_hit_02"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "name": null
+                        }
+                    ]
+                },
+                "normal_flash": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.26669999957084656,
+                            "color": "000000FF"
+                        }
+                    ]
+                },
+                "normal_flash1": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                },
+                "normal_flash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                },
+                "slash_flash": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "slash_flash2": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FF2857FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "slash_flash3": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FDFFB4FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                },
+                "slash_flash4": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "color": "FFD82DFF"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "F8FFBCFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": null
+                        }
+                    ]
+                },
+                "slash_flash5": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "FF003DFF",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "color": "FF003DFF"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "color": "FFAB48FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "flash"
+                        },
+                        {
+                            "time": 0.23330000042915344,
+                            "name": null
+                        }
+                    ]
+                },
+                "slash_flash6": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                },
+                "slash_flash7": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                },
+                "slash_flash8": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                },
+                "slash_flash9": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "FFD82DFF"
+                        }
+                    ]
+                }
+            },
+            "ik": {},
+            "transform": {},
+            "path": {},
+            "deform": {},
+            "duration": 0.26669999957084656
+        }
+    }
+}

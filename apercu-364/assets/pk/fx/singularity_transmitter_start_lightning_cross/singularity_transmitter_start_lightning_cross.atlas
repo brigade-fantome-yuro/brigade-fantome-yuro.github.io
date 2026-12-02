@@ -1,0 +1,76 @@
+
+singularity_transmitter_start_lightning_cross.png
+size: 2000,1524
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+cross1_0001
+  rotate: true
+  xy: 2, 806
+  size: 713, 639
+  orig: 713, 639
+  offset: 0, 0
+  index: -1
+cross1_0002
+  rotate: true
+  xy: 2, 91
+  size: 713, 639
+  orig: 713, 639
+  offset: 0, 0
+  index: -1
+cross1_0003
+  rotate: false
+  xy: 643, 880
+  size: 713, 639
+  orig: 713, 639
+  offset: 0, 0
+  index: -1
+cross1_0004
+  rotate: true
+  xy: 1358, 806
+  size: 713, 639
+  orig: 713, 639
+  offset: 0, 0
+  index: -1
+glow1
+  rotate: false
+  xy: 1045, 678
+  size: 200, 200
+  orig: 200, 200
+  offset: 0, 0
+  index: -1
+ring1_0001
+  rotate: false
+  xy: 643, 478
+  size: 400, 400
+  orig: 400, 400
+  offset: 0, 0
+  index: -1
+ring1_0002
+  rotate: false
+  xy: 1247, 404
+  size: 400, 400
+  orig: 400, 400
+  offset: 0, 0
+  index: -1
+ring1_0003
+  rotate: false
+  xy: 643, 76
+  size: 400, 400
+  orig: 400, 400
+  offset: 0, 0
+  index: -1
+ring1_0004
+  rotate: false
+  xy: 1045, 2
+  size: 400, 400
+  orig: 400, 400
+  offset: 0, 0
+  index: -1
+ring1_0005
+  rotate: false
+  xy: 1447, 2
+  size: 400, 400
+  orig: 400, 400
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,62 @@
+
+deforsa_stance1_blackhole_b_loop.webp
+size: 1604,260
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+circleAura1_1
+  rotate: false
+  xy: 2, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+circleAura1_2
+  rotate: false
+  xy: 260, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+circleAura1_3
+  rotate: false
+  xy: 518, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+circleAura1_4
+  rotate: false
+  xy: 776, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+circleAura1_5
+  rotate: false
+  xy: 1034, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+flash
+  rotate: false
+  xy: 1292, 2
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+smoke18
+  rotate: false
+  xy: 1550, 179
+  size: 49, 79
+  orig: 49, 79
+  offset: 0, 0
+  index: -1
+smoke19
+  rotate: false
+  xy: 1550, 93
+  size: 34, 84
+  orig: 34, 84
+  offset: 0, 0
+  index: -1

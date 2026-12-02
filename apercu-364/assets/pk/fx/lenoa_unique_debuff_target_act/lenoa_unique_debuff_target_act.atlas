@@ -1,0 +1,104 @@
+
+lenoa_unique_debuff_target_act.webp
+size: 2000,804
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+glow
+  rotate: true
+  xy: 1689, 105
+  size: 295, 296
+  orig: 295, 296
+  offset: 0, 0
+  index: -1
+hit_imp1_3
+  rotate: true
+  xy: 2, 402
+  size: 400, 398
+  orig: 400, 398
+  offset: 0, 0
+  index: -1
+hit_imp1_4
+  rotate: false
+  xy: 2, 2
+  size: 400, 398
+  orig: 400, 398
+  offset: 0, 0
+  index: -1
+impact1_1
+  rotate: true
+  xy: 402, 402
+  size: 400, 370
+  orig: 400, 370
+  offset: 0, 0
+  index: -1
+impact1_2
+  rotate: true
+  xy: 774, 402
+  size: 400, 370
+  orig: 400, 370
+  offset: 0, 0
+  index: -1
+impact1_3
+  rotate: true
+  xy: 1146, 402
+  size: 400, 370
+  orig: 400, 370
+  offset: 0, 0
+  index: -1
+impact1_4
+  rotate: true
+  xy: 1518, 402
+  size: 400, 370
+  orig: 400, 370
+  offset: 0, 0
+  index: -1
+shock2_1
+  rotate: true
+  xy: 1190, 7
+  size: 393, 387
+  orig: 393, 387
+  offset: 0, 0
+  index: -1
+shock2_2
+  rotate: true
+  xy: 404, 2
+  size: 398, 391
+  orig: 398, 391
+  offset: 0, 0
+  index: -1
+shock2_3
+  rotate: true
+  xy: 797, 2
+  size: 398, 391
+  orig: 398, 391
+  offset: 0, 0
+  index: -1
+slash1-1
+  rotate: true
+  xy: 1579, 27
+  size: 373, 53
+  orig: 373, 53
+  offset: 0, 0
+  index: -1
+slash1-2
+  rotate: true
+  xy: 1634, 27
+  size: 373, 53
+  orig: 373, 53
+  offset: 0, 0
+  index: -1
+slash1-3
+  rotate: true
+  xy: 1890, 429
+  size: 373, 53
+  orig: 373, 53
+  offset: 0, 0
+  index: -1
+slash1-4
+  rotate: true
+  xy: 1945, 429
+  size: 373, 53
+  orig: 373, 53
+  offset: 0, 0
+  index: -1

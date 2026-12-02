@@ -1,0 +1,20 @@
+
+rossweisse_30134_attack_play2_target_wind.webp
+size: 1080,328
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+wind_a_11_1
+  rotate: false
+  xy: 2, 2
+  size: 534, 324
+  orig: 534, 324
+  offset: 0, 0
+  index: -1
+wind_a_11_2
+  rotate: false
+  xy: 538, 2
+  size: 534, 324
+  orig: 534, 324
+  offset: 0, 0
+  index: -1
