@@ -1,0 +1,281 @@
+/* Brigade Fantôme : visuels des pages 3.0 (tuiles, flux, barres, frise, roue des types, podium). Style « La toile » : noir, blanc os, rouge sang. */
+.v3{--gap:22px}
+.v3 .card.section{padding:clamp(20px,3.2vw,34px);margin:44px 0}
+.v3 .hero{margin-bottom:40px}
+.v3 h2{margin-bottom:.55em}
+.v3 h3{margin:1.4em 0 .6em}
+.v3 p{max-width:65ch;line-height:1.75;margin:.6em 0 1em}
+.v3 .list li{margin:12px 0;line-height:1.65}
+.v3 .lead{font-size:17px;color:var(--mute);max-width:60ch}
+.v3 .kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--blood2);font-weight:800;margin-bottom:8px;display:block}
+.v3 .note{font-size:13px;color:var(--mute);max-width:65ch;margin-top:18px;line-height:1.7}
+/* Tuiles chiffres clés */
+.vz-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:14px;margin:18px 0}
+.vz-tile{border:1px solid #2a2a2a;background:linear-gradient(180deg,#111,#070707);padding:18px 16px;display:flex;flex-direction:column;gap:6px;position:relative}
+.vz-tile .ic{width:30px;height:30px;color:var(--c,var(--bone))}
+.vz-tile .ic svg{width:100%;height:100%}
+.vz-tile .num{font-family:"Bodoni Moda","Cormorant Garamond",Georgia,serif;font-weight:900;font-size:30px;line-height:1;color:var(--c,#fff);font-variant-numeric:tabular-nums}
+.vz-tile .lab{font-size:13px;color:var(--mute);line-height:1.45}
+.vz-tile .lab b{color:var(--ink)}
+.vz-tile.hot{border-color:var(--blood)}
+.vz-tile a{color:inherit}
+/* Flux (étapes reliées par des flèches) */
+.vz-flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:18px 0}
+.vz-step{flex:1 1 150px;border:1px solid #2a2a2a;background:#0b0b0b;padding:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.vz-step .ic{width:28px;height:28px;color:var(--c,var(--bone))}.vz-step .ic svg{width:100%;height:100%}
+.vz-step b{font-size:15px}.vz-step span{font-size:13px;color:var(--mute);line-height:1.45}
+.vz-step .num{font-family:"Bodoni Moda",serif;font-weight:900;font-size:26px;color:var(--c,#fff);line-height:1}
+.vz-arrow{flex:0 0 34px;display:flex;align-items:center;justify-content:center;color:var(--blood2);font-size:22px}
+.vz-flow.col .vz-arrow{flex-basis:100%;height:26px}
+@media (max-width:640px){.vz-arrow{flex-basis:100%;height:26px;transform:rotate(90deg)}}
+/* Sources multiples vers un même résultat */
+.vz-merge{display:grid;grid-template-columns:1fr 46px minmax(140px,.7fr);gap:0;align-items:center;margin:18px 0}
+.vz-merge .src{display:flex;flex-direction:column;gap:10px}
+.vz-merge .to{font-size:28px;color:var(--blood2);text-align:center}
+@media (max-width:640px){.vz-merge{grid-template-columns:1fr}.vz-merge .to{transform:rotate(90deg)}}
+/* Barres */
+.vz-bars{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.vz-bar{display:grid;grid-template-columns:minmax(90px,170px) 1fr minmax(56px,auto);gap:12px;align-items:center;font-size:13px}
+.vz-bar .t{color:var(--mute);line-height:1.3}
+.vz-bar .tr{height:12px;background:#1c1c1c;position:relative;overflow:hidden}
+.vz-bar .fl{position:absolute;inset:0 auto 0 0;background:var(--c,var(--blood))}
+.vz-bar .vv{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+/* Jauge */
+.vz-gauge{margin:16px 0}.vz-gauge .tr{height:16px;background:#1c1c1c;position:relative}
+.vz-gauge .fl{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--blood),var(--blood2))}
+.vz-gauge .mk{position:absolute;top:-6px;bottom:-6px;width:2px;background:#fff}
+.vz-gauge .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:8px;gap:8px;flex-wrap:wrap}
+/* Frise des phases */
+.vz-tl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0;position:relative}
+@media (max-width:760px){.vz-tl{grid-template-columns:1fr}}
+.vz-ph{border:1px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#000),#060606 70%);padding:18px;display:flex;flex-direction:column;gap:12px}
+.vz-ph .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vz-ph .n{font-family:"Bodoni Moda",serif;font-weight:900;font-size:40px;line-height:1;color:var(--c)}
+.vz-ph h3{margin:0;font-size:20px}
+.vz-ph .weak{font-size:13px;line-height:1.5}
+.vz-ph ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#d8d0c4}.vz-ph li{margin:6px 0}
+.vz-ph .vz-bar{grid-template-columns:62px 1fr 48px}
+/* Mécaniques (icône + titre + une ligne) */
+.vz-mech{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin:18px 0}
+.vz-m{border:1px solid #2a2a2a;background:#0a0a0a;padding:16px;display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start}
+.vz-m .ic{width:38px;height:38px;color:var(--c,var(--blood2))}.vz-m .ic svg{width:100%;height:100%}
+.vz-m b{display:block;margin-bottom:4px}.vz-m span{font-size:13px;color:var(--mute);line-height:1.55;display:block}
+/* Roue des types */
+.vz-wheel{display:grid;grid-template-columns:minmax(260px,1.1fr) 1fr;gap:26px;align-items:center}
+@media (max-width:760px){.vz-wheel{grid-template-columns:1fr}}
+.vz-wheel svg{width:100%;max-width:600px;height:auto;display:block;margin:0 auto}
+/* Comparatif deux colonnes */
+.vz-cmp{display:grid;grid-template-columns:minmax(120px,1.2fr) 1fr 1fr;border:1px solid #2a2a2a;margin:18px 0}
+.vz-cmp>div{padding:12px 14px;border-top:1px solid #1d1d1d;display:flex;align-items:center;gap:8px;font-size:14px}
+.vz-cmp .h{font-weight:800;border-top:0;background:#0d0d0d;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.vz-cmp .h.p{color:var(--warn)}.vz-cmp .h.f{color:var(--ok)}
+.vz-cmp .k{color:var(--mute)}
+.vz-cmp .y{font-weight:800;font-variant-numeric:tabular-nums}.vz-cmp .no{color:#555}
+.vz-cmp .star{background:color-mix(in srgb,var(--ok) 10%,transparent)}
+/* Podium par type */
+.vz-pod{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin:18px 0}
+.vz-pt{border:1px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,#000),#050505 75%);padding:16px}
+.vz-pt .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.vz-pt .tp{font-family:"Bodoni Moda",serif;font-weight:900;font-size:22px;color:var(--c)}
+.vz-pt .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.vz-pc{display:flex;flex-direction:column;gap:6px}
+.vz-pc .im{position:relative;aspect-ratio:5/7;background:#111;border:1px solid #2a2a2a;overflow:hidden}
+.vz-pc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.vz-pc .rk{position:absolute;top:6px;left:6px;background:#000;color:var(--c);font-weight:900;font-family:"Bodoni Moda",serif;padding:0 8px;border:1px solid var(--c)}
+.vz-pc.first .im{border-color:var(--c)}
+.vz-pc b{font-size:14px;line-height:1.25}.vz-pc span{font-size:12px;color:var(--mute);line-height:1.45}
+.vz-pt .more{font-size:12px;color:var(--mute);margin-top:10px}
+/* Pastilles de stats */
+.vz-stats{display:flex;gap:6px;flex-wrap:wrap}.vz-stats span{font-size:12px;border:1px solid #2a2a2a;padding:2px 8px;color:#d8d0c4;font-variant-numeric:tabular-nums}
+.v3 .grid{gap:18px}
+/* Podium « À acheter en priorité » */
+.vz-podium{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:end;margin:22px 0 10px}
+@media (max-width:640px){.vz-podium{grid-template-columns:1fr}.vz-podium .pd{order:var(--o)!important}.vz-podium .blk{height:auto!important;min-height:54px}}
+.vz-podium .pd{display:flex;flex-direction:column;gap:10px}
+.vz-podium .pd .ic{width:34px;height:34px;color:var(--c)}.vz-podium .pd .ic svg{width:100%;height:100%}
+.vz-podium .pd b{font-size:16px;line-height:1.25}
+.vz-podium .pd .why{font-size:13px;color:#d8d0c4;line-height:1.5}
+.vz-podium .blk{border:1px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#000),#050505);display:flex;align-items:flex-start;justify-content:center;padding-top:10px}
+.vz-podium .blk span{font-family:"Bodoni Moda",serif;font-weight:900;font-size:40px;color:var(--c);line-height:1}
+.vz-dont{border:1px solid #5a1d27;background:#120709;padding:14px 16px;margin-top:14px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.vz-dont .ic{width:28px;height:28px;color:var(--blood2)}.vz-dont .ic svg{width:100%;height:100%}
+.vz-dont>div>b{color:var(--blood2);display:block;margin-bottom:4px}.vz-dont li b{color:#fff}.vz-dont ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:#d8d0c4}
+/* Parcours par profil */
+.vz-prof{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+@media (max-width:760px){.vz-prof{grid-template-columns:1fr}}
+.vz-prof .col{border:1px solid var(--c);padding:16px;background:#080808;display:flex;flex-direction:column;gap:10px}
+.vz-prof .col h3{margin:0;color:var(--c);font-size:20px}
+.vz-prof .col .sub{font-size:12px;color:var(--mute)}
+.vz-prof ol{margin:0;padding-left:20px;font-size:13px;line-height:1.6}.vz-prof li{margin:6px 0}
+.vz-calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin:18px 0}
+.vz-calc .box{border:1px solid #2a2a2a;background:#0a0a0a;padding:16px}
+.vz-calc .eq{font-family:"Bodoni Moda",serif;font-weight:900;font-size:22px;color:#fff;margin:6px 0}
+.vz-calc .box span{font-size:13px;color:var(--mute);line-height:1.55}
+/* ---------- Relief et mouvement (transform / opacity uniquement ; tout coupé avec prefers-reduced-motion) ---------- */
+.vz-tile,.vz-pt,.vz-ph,.vz-m,.vz-calc .box,.vz-podium .pd,.vz-step,.vz-prof .col{transform-style:preserve-3d;will-change:transform;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 2px 4px rgba(0,0,0,.35),0 10px 24px -8px rgba(0,0,0,.6)}
+.vz-tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0)}
+.vz-tilt:hover{box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 6px 10px rgba(0,0,0,.4),0 24px 48px -14px rgba(0,0,0,.8),0 0 0 1px color-mix(in srgb,var(--c,#fff) 45%,transparent)}
+.vz-tile,.vz-pt,.vz-ph,.vz-m,.vz-calc .box,.vz-pc .im{position:relative;overflow:hidden}
+/* Reflet qui suit la souris */
+.vz-tile::after,.vz-pt::after,.vz-ph::after,.vz-m::after,.vz-calc .box::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.10),transparent 45%)}
+.vz-tilt:hover::after{opacity:1}
+/* Brillance qui glisse sur les portraits */
+.vz-pc .im::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);transform:translateX(-60%);pointer-events:none}
+.vz-pc:hover .im::after,.vz-in .vz-pc .im::after{animation:vzShine 1.6s cubic-bezier(.3,.7,.2,1) .2s 1 both}
+@keyframes vzShine{to{transform:translateX(60%)}}
+.vz-pc .im{transition:transform .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 12px 28px -10px rgba(0,0,0,.9)}
+.vz-pc:hover .im{transform:translateY(-4px) scale(1.03)}
+/* Apparition au défilement (décalée) */
+.vz-rv{opacity:0;translate:0 18px;scale:.98;transition:opacity .7s ease,translate .7s cubic-bezier(.2,.8,.2,1),scale .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+.vz-rv.vz-in{opacity:1;translate:0 0;scale:1}
+/* Barres et jauges qui se remplissent */
+.vz-bar .fl,.vz-gauge .fl{transform-origin:left center;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0ms) + 150ms)}
+.vz-bar.vz-in .fl,.vz-gauge.vz-in .fl{transform:scaleX(1)}
+.vz-bar .fl::after,.vz-gauge .fl::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:vzSweep 2.8s ease-in-out 1.3s infinite}
+.vz-bar .tr,.vz-gauge .tr{overflow:hidden}
+@keyframes vzSweep{60%,100%{transform:translateX(100%)}}
+/* Frise des phases : halo qui pulse */
+.vz-ph::before{content:"";position:absolute;inset:-1px;pointer-events:none;box-shadow:0 0 0 1px var(--c),0 0 28px 2px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 40px -10px color-mix(in srgb,var(--c) 45%,transparent);opacity:.25;animation:vzPulse 3.2s ease-in-out infinite}
+.vz-ph:nth-child(2)::before{animation-delay:1.05s}.vz-ph:nth-child(3)::before{animation-delay:2.1s}
+@keyframes vzPulse{50%{opacity:.9}}
+.vz-ph .n{text-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent)}
+/* Podium : lueur et particules */
+.vz-podium{position:relative;isolation:isolate}
+.vz-podium::before{content:"";position:absolute;left:20%;right:20%;bottom:-10px;height:70%;z-index:-1;background:radial-gradient(ellipse at 50% 100%,rgba(255,226,122,.18),transparent 70%);animation:vzGlow 4s ease-in-out infinite}
+@keyframes vzGlow{50%{opacity:.45}}
+.vz-podium .blk{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 18px 30px -12px color-mix(in srgb,var(--c) 60%,transparent)}
+.vz-podium .blk span{text-shadow:0 0 22px color-mix(in srgb,var(--c) 80%,transparent)}
+.vz-pp{position:absolute;bottom:0;width:3px;height:3px;border-radius:50%;background:var(--bone);opacity:0;z-index:-1;animation:vzRise var(--t,6s) linear var(--w,0s) infinite}
+@keyframes vzRise{0%{transform:translateY(0);opacity:0}15%{opacity:.7}100%{transform:translateY(-220px);opacity:0}}
+/* Roue des types : anneaux qui tournent, flèches qui circulent, nœuds qui flottent */
+.vz-wheel svg .vz-spin{transform-box:fill-box;transform-origin:center;animation:vzSpin 40s linear infinite}
+.vz-wheel svg .vz-spin.r{animation-direction:reverse;animation-duration:32s}
+@keyframes vzSpin{to{transform:rotate(360deg)}}
+.vz-wheel svg line{stroke-dasharray:6 6;animation:vzDash 1.4s linear infinite}
+@keyframes vzDash{to{stroke-dashoffset:-12}}
+.vz-wheel svg g.nd{transform-box:fill-box;transform-origin:center;animation:vzFloat 4s ease-in-out infinite}
+.vz-wheel svg g.nd:nth-of-type(2n){animation-delay:-2s}
+@keyframes vzFloat{50%{transform:translateY(-4px)}}
+/* Icônes : léger relief */
+.vz-tile .ic,.vz-m .ic,.vz-step .ic{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c,#fff) 40%,transparent));transition:transform .35s}
+.vz-tilt:hover .ic{transform:translateZ(30px) scale(1.08)}
+.vz-tile .num{transform:translateZ(18px)}
+@media (hover:none){.vz-tilt{transform:none!important}}
+@media (prefers-reduced-motion:reduce){
+  .vz-rv{opacity:1!important;translate:none!important;scale:none!important;transition:none!important}
+  .vz-bar .fl,.vz-gauge .fl{transform:none!important;transition:none!important}
+  .v3 *,.v3 *::before,.v3 *::after{animation:none!important}
+  .vz-tilt{transform:none!important}.vz-pp{display:none}
+}
+/* ================= Direction artistique premium (pages 3.0) ================= */
+.v3{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");font-feature-settings:"lnum","tnum"}
+.v3 .serif,.vz-hero h1,.v3 .card.section>h2{font-family:"Bodoni Moda","Cormorant Garamond",Georgia,serif;font-weight:900;letter-spacing:-.015em}
+/* En-tête héroïque */
+.vz-hero{position:relative;overflow:hidden;isolation:isolate;border:1px solid #262626;margin:0 0 64px;padding:clamp(28px,5.5vw,68px);min-height:320px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(20px,4vw,48px);align-items:center;
+  background:var(--grain),radial-gradient(110% 130% at 88% 0%,rgba(208,18,47,.24),transparent 46%),radial-gradient(80% 90% at 0% 100%,rgba(240,220,176,.05),transparent 60%),linear-gradient(160deg,#151515,#050505 62%);box-shadow:0 30px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+.vz-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--blood),rgba(208,18,47,0) 60%)}
+.vz-hero .jp{position:absolute;z-index:-1;left:clamp(10px,3vw,40px);bottom:-.22em;font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;font-weight:900;font-size:clamp(110px,19vw,240px);line-height:1;color:rgba(255,255,255,.035);white-space:nowrap;pointer-events:none;letter-spacing:.05em}
+.vz-eyebrow{display:flex;align-items:center;gap:12px;font-size:11px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:var(--blood2);margin-bottom:18px}
+.vz-eyebrow::before{content:"";width:36px;height:1px;background:var(--blood2)}
+.vz-hero h1{font-size:clamp(40px,6.6vw,80px);line-height:.95;margin:0 0 18px;color:#fff;text-wrap:balance}
+.vz-hero .lead{font-size:clamp(15px,1.6vw,18px);color:#bdb4a8;max-width:46ch;line-height:1.7;margin:0}
+.vz-hero .lead a{color:var(--bone)}
+.vz-hero .facts{display:flex;gap:clamp(18px,3vw,36px);margin-top:28px;flex-wrap:wrap}
+.vz-hero .facts div{display:flex;flex-direction:column;gap:2px}
+.vz-hero .facts b{font-family:"Bodoni Moda",serif;font-weight:900;font-size:clamp(26px,3vw,36px);color:#fff;line-height:1}
+.vz-hero .facts span{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+.vz-por{justify-self:end;width:min(100%,250px);aspect-ratio:5/7;position:relative;transform:rotate(3deg);border:1px solid rgba(240,220,176,.35);padding:8px;background:linear-gradient(160deg,#1d1d1d,#090909);box-shadow:0 40px 70px -30px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.6),0 0 60px -20px rgba(208,18,47,.45)}
+.vz-por .ph{position:absolute;inset:8px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#3a1018,#0a0a0a 70%);display:flex;align-items:center;justify-content:center}
+.vz-por .ph i{font-style:normal;font-family:"Noto Serif JP","Yu Mincho",serif;font-size:72px;color:rgba(240,220,176,.18);font-weight:900}
+.vz-por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vz-por::after{content:"";position:absolute;inset:8px;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.16) 48%,transparent 60%);transform:translateX(-70%);animation:vzShine 5s ease-in-out 1.2s infinite;pointer-events:none}
+.vz-por .tag{position:absolute;left:-1px;bottom:18px;background:var(--blood);color:#fff;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;padding:5px 10px}
+@media (max-width:700px){.vz-hero{grid-template-columns:minmax(0,1fr) 108px;min-height:0;padding:26px 20px 30px;gap:16px;margin-bottom:44px}.vz-por{width:108px;transform:rotate(4deg);padding:5px}.vz-por .ph,.vz-por::after{inset:5px}.vz-por .tag{display:none}.vz-hero .jp{font-size:120px}.vz-hero h1{font-size:clamp(34px,10vw,46px)}.vz-hero .facts{grid-column:1/-1}}
+/* Sections : matière, filet rouge, titres */
+.v3 .card.section{background:var(--grain),linear-gradient(180deg,#131313 0%,#0a0a0a 55%,#070707 100%);border:1px solid #242424;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 24px 60px -36px rgba(0,0,0,.9);margin:56px 0;padding:clamp(22px,3.6vw,44px)}
+.v3 .card.section::before{content:"";position:absolute;left:-1px;top:-1px;width:72px;height:2px;background:var(--blood)}
+.v3 .card.section>h2{font-size:clamp(30px,4.2vw,46px);line-height:1.02;margin:0 0 22px;color:#fff;text-wrap:balance}
+.v3 .kicker{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.3em;margin-bottom:12px}
+.v3 .kicker::after{content:"";flex:0 0 28px;height:1px;background:currentColor;opacity:.6}
+.v3 h3{font-size:12px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--bone);margin:36px 0 14px;display:flex;align-items:center;gap:12px;font-family:Manrope,system-ui,sans-serif}
+.v3 h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#333,transparent)}
+.vz-sep{height:1px;margin:28px 0;background:linear-gradient(90deg,transparent,#3a3a3a 20%,var(--blood) 50%,#3a3a3a 80%,transparent)}
+/* Tuiles : chiffres énormes, matière */
+.vz-tiles{gap:16px}
+.vz-tile{background:var(--grain),linear-gradient(165deg,#191919,#0b0b0b 60%,#080808);border-color:#262626;padding:22px 20px 20px;gap:8px}
+.vz-tile .num{font-size:clamp(32px,3.6vw,46px);letter-spacing:-.02em}
+.vz-tile .lab{font-size:13px;line-height:1.55}
+.vz-tile.hot{border-color:color-mix(in srgb,var(--blood) 70%,#000);background:var(--grain),radial-gradient(120% 90% at 100% 0%,rgba(208,18,47,.18),transparent 55%),linear-gradient(165deg,#191919,#0b0b0b)}
+.vz-step,.vz-m,.vz-calc .box,.vz-prof .col{background:var(--grain),linear-gradient(165deg,#171717,#090909)}
+.vz-step .num{font-size:clamp(28px,3vw,36px)}
+.vz-calc .eq{font-size:clamp(20px,2.4vw,26px)}
+/* Lien d'action */
+.v3 .btn.ghost.small{letter-spacing:.06em}
+/* Mobile 390 px */
+@media (max-width:520px){
+  .v3 .card.section{margin:40px 0;padding:22px 16px}
+  .vz-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vz-tile{padding:16px 14px}.vz-tile .num{font-size:28px}.vz-tile .lab{font-size:12px}
+  .vz-bar{grid-template-columns:minmax(0,1fr) minmax(52px,auto);gap:6px 10px}.vz-bar .t{grid-column:1/-1}.vz-bar .tr{grid-column:1}
+  .vz-ph .vz-bar{grid-template-columns:56px minmax(0,1fr) 44px}.vz-ph .vz-bar .t{grid-column:auto}
+  .vz-cmp{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.9fr)}.vz-cmp>div{padding:10px 8px;font-size:12px}
+  .vz-merge .src{gap:8px}
+  .vz-pt .two{gap:8px}
+  .vz-podium .blk span{font-size:30px}
+  .v3 .tablewrap{overflow-x:auto}
+  .vz-hero .facts b{font-size:24px}
+}
+/* Questions du calculateur */
+.vz-ask{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:8px 0 22px}
+@media (max-width:760px){.vz-ask{grid-template-columns:1fr}}
+.vz-ask .q{border:1px solid #262626;background:var(--grain),linear-gradient(165deg,#171717,#090909);padding:20px}
+.vz-ask label{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;color:#fff;margin:0 0 6px}
+.vz-ask .qn{flex:0 0 26px;height:26px;border:1px solid var(--blood2);color:var(--blood2);display:inline-flex;align-items:center;justify-content:center;font-family:"Bodoni Moda",serif;font-weight:900}
+.vz-ask .help{font-size:13px;color:var(--mute);line-height:1.6;margin:4px 0 12px;max-width:none}
+.vz-ask .help.small{margin:10px 0 0;font-size:12px}
+.vz-ask .in{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vz-ask .in input{width:120px;font-size:22px;font-weight:800;padding:8px 12px;min-height:48px}
+.vz-ask .in span{color:var(--mute);font-size:13px}
+.vz-why{border:1px dashed #333;padding:16px 18px;margin:0 0 8px}
+.vz-why .ttl{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--bone);font-weight:800}
+.vz-why .vz-flow{margin:12px 0 0}
+/* Ma meilleure équipe Abysse */
+.vz-bestlist{display:flex;flex-direction:column;gap:16px}
+.vz-best{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;border:1px solid #262626;background:var(--grain),linear-gradient(165deg,#161616,#080808);padding:18px}
+.vz-best.top{border-color:color-mix(in srgb,var(--blood) 70%,#000);box-shadow:0 0 0 1px rgba(208,18,47,.25),0 24px 50px -30px rgba(208,18,47,.5)}
+.vz-best .rk{font-family:"Bodoni Moda",serif;font-weight:900;font-size:40px;line-height:1;color:var(--blood2)}
+.vz-best .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vz-best figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.vz-best .im{aspect-ratio:5/7;background:radial-gradient(circle at 50% 30%,#2a1016,#0a0a0a 70%);border:1px solid #2a2a2a;overflow:hidden;position:relative}
+.vz-best .im img{width:100%;height:100%;object-fit:cover;display:block}
+.vz-best figcaption b{font-size:13px;line-height:1.2;display:block}.vz-best figcaption span{font-size:11px;color:var(--mute);display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.vz-best figcaption .chip{font-size:10px;padding:1px 6px}
+.vz-best .st{display:flex;flex-direction:column;gap:8px}
+.vz-best .big{font-family:"Bodoni Moda",serif;font-weight:900;font-size:clamp(38px,5vw,56px);line-height:1;color:#fff}
+.vz-best .vz-bar{grid-template-columns:minmax(0,1fr) 2fr 36px}
+@media (max-width:760px){.vz-best{grid-template-columns:34px minmax(0,1fr)}.vz-best .st{grid-column:1/-1}.vz-best .rk{font-size:30px}}
+/* Combat rejoué */
+.vz-arena{border:1px solid #262626;background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--c,#9a6bff) 18%,transparent),transparent 60%),linear-gradient(180deg,#0e0e0e,#050505);padding:22px;display:flex;flex-direction:column;gap:26px}
+.vz-arena .boss{--c:#9a6bff;position:relative;border:1px solid var(--c);padding:16px 18px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#000),#060606);box-shadow:0 0 40px -12px var(--c);transition:box-shadow .4s,border-color .4s}
+.vz-arena .boss .ph{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--bone);display:flex;gap:8px;align-items:center}
+.vz-arena .boss .nm{font-family:"Bodoni Moda",serif;font-weight:900;font-size:clamp(24px,3vw,34px);margin:4px 0 10px}
+.vz-arena .hp{height:10px;background:#1c1c1c;overflow:hidden;position:relative}
+.vz-arena .hp i{position:absolute;inset:0;background:linear-gradient(90deg,var(--blood),var(--blood2));transform-origin:left;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.vz-arena .boss .hp i{background:linear-gradient(90deg,#1f8f6a,#2fd39a)}
+.vz-arena .meta{font-size:12px;color:#cfc6ba;margin-top:8px}
+.vz-arena .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vz-arena .pc{display:flex;flex-direction:column;gap:6px;transition:transform .35s,opacity .35s}
+.vz-arena .pc .im{position:relative;aspect-ratio:5/7;max-height:230px;border:1px solid #2a2a2a;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2a1016,#0a0a0a 70%)}
+.vz-arena .pc .im img{width:100%;height:100%;object-fit:cover}
+.vz-arena .pc.on{transform:translateY(-8px)}.vz-arena .pc.on .im{border-color:var(--bone);box-shadow:0 0 0 1px var(--bone),0 18px 40px -16px rgba(240,220,176,.6)}
+.vz-arena .pc.ko{opacity:.35;filter:grayscale(1)}
+.vz-arena .pc b{font-size:13px}.vz-arena .hpv{font-size:12px;color:#cfc6ba}
+.vz-arena .act{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);color:var(--bone);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:18px 8px 8px;text-align:center}
+.vz-arena .act:empty{display:none}
+.vz-arena .pop{position:absolute;right:10px;top:10px;font-family:"Bodoni Moda",serif;font-weight:900;font-size:22px;color:var(--blood2);opacity:0;pointer-events:none;text-shadow:0 2px 10px #000}
+.vz-arena .pop.heal{color:var(--ok)}
+.vz-arena .pop.go{animation:vzPop 1s ease-out both}
+@keyframes vzPop{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.vz-arena .pop.go{animation:none;opacity:1}.vz-arena .hp i{transition:none}}

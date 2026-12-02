@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pack Battle · Cinématiques LR 3D (essai 2)</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Serif+JP:wght@900&family=Outfit:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;600;700&family=Caprasimo&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;600&family=Archivo:wdth,wght@125,900&family=Saira+Condensed:wght@500;600;700;800;900&family=Kanit:ital,wght@0,700;1,600;1,800;1,900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="card-face.css?v=2">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--blood:#e3123a;--blood2:#ff3355;--ink:#f2f2f2;--mute:#9a9a9a;--line:#2a2a2a}
+*{box-sizing:border-box}
+html,body{margin:0;background:#050305;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
+header{padding:20px 18px 8px;max-width:980px;margin:auto}
+h1{margin:0;font-size:clamp(22px,5vw,34px)}
+header p{color:var(--mute);margin:6px 0 0;line-height:1.5;max-width:72ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bar button,.bar select{background:#151015;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+.bar button.on{background:var(--blood);border-color:var(--blood)}
+#view{position:relative;max-width:980px;margin:10px auto 0;aspect-ratio:16/10;max-height:78vh;background:#000;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+@media(max-width:700px){#view{aspect-ratio:9/14;border-radius:0;border-left:0;border-right:0}}
+#view canvas,#css{position:absolute;inset:0;width:100%!important;height:100%!important}
+#css,#fg{pointer-events:none}
+.face{width:440px;height:613px;position:relative;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face>.portrait-card{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;font-family:Outfit,sans-serif;pointer-events:none}
+.face>.foil,.face>.lit{position:absolute;inset:0;border-radius:5.3%;overflow:hidden;pointer-events:none;z-index:20}
+.face>.foil::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.5) 46%,rgba(255,120,150,.35) 50%,rgba(255,215,120,.25) 54%,transparent 64%);mix-blend-mode:screen;transform:translateX(var(--sx,-120%));will-change:transform}
+.face>.lit{z-index:19;mix-blend-mode:soft-light;background:radial-gradient(120% 90% at var(--lx,50%) var(--ly,35%),rgba(255,235,235,.55),rgba(255,80,110,.12) 45%,rgba(0,0,0,.55) 100%);opacity:var(--lo,.6)}
+#hud{display:none!important}
+#hud{position:absolute;left:0;right:0;bottom:2.5%;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
+#hud small{display:block;letter-spacing:10px;font-size:12px;color:#ff6b86}
+#hud b{display:block;font-size:clamp(22px,5vw,40px);text-shadow:0 0 24px rgba(255,51,85,.6)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.desc{max-width:980px;margin:10px auto 40px;padding:0 18px;color:var(--mute);font-size:14px;line-height:1.5}
+.desc b{color:var(--ink)}
+/* Mode intégré (Pack Battle) : seule la scène, plein cadre */
+html.emb,html.emb body{height:100%;overflow:hidden;background:#050305}
+html.emb header,html.emb .desc{display:none}
+html.emb #view{max-width:none;max-height:none;aspect-ratio:auto;height:100%;margin:0;border:0;border-radius:0}
+</style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('emb');</script>
+</head>
+<body>
+<header>
+  <h1>Cinématiques LR · 3D</h1>
+  <p>5 nouvelles propositions en vraie 3D : carte avec épaisseur et tranche métallique, reflets d’environnement, lumières, halo lumineux et caméra qui bouge. 5 à 6 secondes chacune. Choisis une cinématique, elle se lance ; « Rejouer » pour la revoir.</p>
+  <div class="bar" id="bar"></div>
+  <div class="bar"><label>Carte : <select id="cardSel"></select></label><button id="replay">↻ Rejouer</button></div>
+</header>
+<div id="view"><div id="load">Chargement de la scène 3D…</div><div id="hud"><small>LÉGENDAIRE · LR</small><b id="hudName"></b></div></div>
+<p class="desc" id="desc"></p>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// Cartes à 5★ comme dans le Pack Battle : nom, image, anime, numéro, PV (stats du jeu à 5★)
+const CARDS = [['Shanks', 'b80999bca5bca21d', 'One Piece', '#3161', 1501], ['Boros', 'e9af94f1d239156b', 'One-Punch Man', '#1485', 1544], ['Makima', 'f4f46d5a3e2fc448', 'Chainsaw Man', '#1808', 1532], ['Itachi Uchiha', '8dbd5986fe24e63c', 'Naruto', '#2833', 1555]];
+const ART = h => /^https?:/.test(h) ? h : 'https://yurocollection.fr/card-art/' + h + '.webp';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Face de carte identique au jeu (cadre, badge LR 秘, numéro, PV, nom, anime, étoiles)
+function gameFaceHTML(c, src) {
+  return `<div class="portrait-card anime-card-frame" style="--r:#ff414e"><span class="tcg-card-border" data-rarity="Secret" style="background:#ff414e" aria-hidden="true"></span><span class="tcg-card-portrait"><img src="${src}" alt="" draggable="false" width="300" height="430"></span><span class="tcg-card-shade" aria-hidden="true"></span><span class="cf3"><span class="cf3-tag" data-rarity="Secret" data-rarity-plain style="--tag:#ff414e;--tag-c:#ff414e"><b lang="ja" aria-hidden="true">秘</b><i>LR</i></span><span class="cf3-top"><small class="cf3-serial">${esc(c[3])}</small><span class="tcg-card-hp cf3-hp"><small>PV</small><b>${c[4]}</b></span></span><span class="tcg-card-header cf3-cap"><strong class="tcg-card-name cf3-name">${esc(c[0])}</strong><i class="cf3-rule" aria-hidden="true"></i><span class="cf3-row"><span class="tcg-card-series cf3-series">${esc(c[2])}</span><span class="card-evolution-stars">${'<i class="lit">★</i>'.repeat(c[5] ?? 5)}${'<i>★</i>'.repeat(5 - (c[5] ?? 5))}</span></span></span></span><span class="yuro-card-material" data-material-rarity="Secret" aria-hidden="true"><span class="yuro-material-shine"></span><span class="yuro-material-relief"></span><span class="yuro-material-glare"></span></span></div><div class="lit"></div><div class="foil"></div>`;
+}
+const Q = new URLSearchParams(location.search), EMB = Q.get('embed') === '1';
+let CARD = CARDS[0];
+if (EMB && Q.get('n')) CARD = [Q.get('n'), Q.get('img') || '', Q.get('a') || '', '#' + (Q.get('id') || ''), +Q.get('hp') || 0, Q.has('st') ? Math.max(0, Math.min(5, +Q.get('st') || 0)) : 5];   // étoiles (LR/TR à 0★ en Pack Battle)
+const view = document.getElementById('view'), mobile = matchMedia('(max-width:700px)').matches || (EMB && Q.get('m') === '1');
+const W = () => view.clientWidth, H = () => view.clientHeight;
+
+/* ---------- moteur ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.75)); renderer.setSize(W(), H());
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.prepend(renderer.domElement);
+const css = new CSS3DRenderer(); css.setSize(W(), H()); css.domElement.id = 'css'; view.appendChild(css.domElement);
+const fgR = new THREE.WebGLRenderer({ antialias: false, alpha: true }); fgR.setPixelRatio(Math.min(devicePixelRatio, 1.25)); fgR.setSize(W(), H()); fgR.domElement.id = 'fg'; view.appendChild(fgR.domElement);
+document.getElementById('load').remove();
+
+const scene = new THREE.Scene(), fgScene = new THREE.Scene(), cssScene = new THREE.Scene();
+scene.background = new THREE.Color(0x020103); scene.fog = new THREE.FogExp2(0x020103, .03);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+const ZK = 1.18; // recul global de la caméra (carte entière visible + titre)
+const cam = new THREE.PerspectiveCamera(mobile ? 50 : 38, W() / H(), .1, 200);
+const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W() / 2, H() / 2), 1.1, .55, .62); composer.addPass(bloom); composer.addPass(new OutputPass());
+addEventListener('resize', () => { cam.aspect = W() / H(); cam.updateProjectionMatrix(); renderer.setSize(W(), H()); fgR.setSize(W(), H()); css.setSize(W(), H()); composer.setSize(W(), H()); });
+
+const key = new THREE.SpotLight(0xffffff, 60, 30, .6, .6); key.position.set(3, 5, 6); scene.add(key, key.target);
+const rim = new THREE.PointLight(0xff2a4d, 40, 20); rim.position.set(-4, 1, -3); scene.add(rim);
+const fill = new THREE.PointLight(0xffc06a, 10, 20); fill.position.set(4, -2, 3); scene.add(fill);
+scene.add(new THREE.AmbientLight(0xffffff, .08));
+
+/* ---------- textures générées (aucune image externe dans le WebGL) ---------- */
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.redraw = () => { draw(c.getContext('2d'), w, h); t.needsUpdate = true; }; return t; }
+const backTex = canvasTex(512, 700, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h * .42, 20, w / 2, h / 2, h * .7); gr.addColorStop(0, '#5a0f22'); gr.addColorStop(1, '#0d0306'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,60,90,.35)'; g.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a) * 600, h / 2 + Math.sin(a) * 600); g.stroke(); }
+  for (let r = 50; r < 420; r += 55) { g.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  g.font = '900 230px "Noto Serif JP", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff3355'; g.shadowBlur = 40; g.fillStyle = '#ff3355'; g.fillText('月', w / 2, h / 2 + 10);
+  g.shadowBlur = 0; g.strokeStyle = '#d4a24c'; g.lineWidth = 10; g.strokeRect(16, 16, w - 32, h - 32);
+});
+const glowTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.15, 'rgba(255,120,145,.75)'); gr.addColorStop(.4, 'rgba(255,40,80,.22)'); gr.addColorStop(.7, 'rgba(255,0,50,.05)'); gr.addColorStop(1, 'rgba(255,0,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+
+/* ---------- carte : corps 3D (épaisseur, tranche métal), dos texturé, face = image en DOM alignée ---------- */
+const CW = 2.2, CH = 3.067, CT = .07;
+const cardG = new THREE.Group(); scene.add(cardG);
+const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xb3122f, metalness: 1, roughness: .22, clearcoat: 1, clearcoatRoughness: .1, emissive: 0x2a0008 });
+const body = new THREE.Mesh(new RoundedBoxGeometry(CW - .05, CH - .05, CT, 4, .1), edgeMat); cardG.add(body);
+const backM = new THREE.Mesh(new THREE.PlaneGeometry(CW - .12, CH - .12), new THREE.MeshPhysicalMaterial({ map: backTex, metalness: .5, roughness: .35, clearcoat: 1, emissive: 0xff1a40, emissiveMap: backTex, emissiveIntensity: .35 }));
+backM.position.z = -CT / 2 - .002; backM.rotation.y = Math.PI; cardG.add(backM);
+const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(CW - .02, CH - .02), new THREE.MeshBasicMaterial({ color: 0x000000 })); frontPlate.position.z = CT / 2 + .001; frontPlate.visible = false; // la face HTML couvre l'avant : pas de plaque carrée qui dépasse aux coins
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); halo.scale.set(5.2, 6.4, 1); halo.position.z = -.3; cardG.add(halo);
+const faceEl = document.createElement('div'); faceEl.className = 'face';
+const faceObj = new CSS3DObject(faceEl); cssScene.add(faceObj);
+function setFace() { faceEl.innerHTML = gameFaceHTML(CARD, ART(CARD[1])); const im = faceEl.querySelector('img'); im.onerror = () => { im.onerror = null; im.src = 'https://yurocollection.fr/card-art/' + CARD[1] + '.webp'; }; document.getElementById('hudName').textContent = CARD[0]; }
+setFace();
+
+/* ---------- particules ---------- */
+function sparks(n, size, color) {
+  const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), v = new Float32Array(n * 3);
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.userData.v = v;
+  const m = new THREE.PointsMaterial({ size, map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, sizeAttenuation: true });
+  return new THREE.Points(g, m);
+}
+const burst = sparks(mobile ? 220 : 420, .16, 0xffb0c0); fgScene.add(burst);
+const dust = sparks(mobile ? 300 : 600, .06, 0xff3355); scene.add(dust);
+function seedBurst(pts, speed = 6, origin = new THREE.Vector3()) { const p = pts.geometry.attributes.position.array, v = pts.geometry.userData.v; for (let i = 0; i < p.length; i += 3) { p[i] = origin.x; p[i + 1] = origin.y; p[i + 2] = origin.z; const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), s = speed * (.35 + Math.random() * .65); v[i] = Math.sin(ph) * Math.cos(th) * s; v[i + 1] = Math.sin(ph) * Math.sin(th) * s; v[i + 2] = Math.cos(ph) * s * .6 + 1.5; } pts.geometry.attributes.position.needsUpdate = true; }
+function stepBurst(pts, dt, drag = .9, grav = -1.5) { const p = pts.geometry.attributes.position.array, v = pts.geometry.userData.v, d = Math.pow(drag, dt * 10); for (let i = 0; i < p.length; i += 3) { v[i] *= d; v[i + 1] = v[i + 1] * d + grav * dt; v[i + 2] *= d; p[i] += v[i] * dt; p[i + 1] += v[i + 1] * dt; p[i + 2] += v[i + 2] * dt; } pts.geometry.attributes.position.needsUpdate = true; }
+function seedDust(pts, r = 8) { const p = pts.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { p[i] = (Math.random() - .5) * r * 2; p[i + 1] = (Math.random() - .5) * r * 1.4; p[i + 2] = -Math.random() * r; } pts.geometry.attributes.position.needsUpdate = true; }
+
+/* ---------- décor par cinématique ---------- */
+const extra = new THREE.Group(); scene.add(extra);
+const fgExtra = new THREE.Group(); fgScene.add(fgExtra);
+const add = (o, fg) => { (fg ? fgExtra : extra).add(o); return o; };
+const addMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
+function clearExtra() { for (const g of [extra, fgExtra]) while (g.children.length) { const o = g.children.pop(); o.traverse(x => { x.geometry?.dispose(); if (x.material && x.material.map !== backTex) x.material.dispose?.(); }); } }
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = x => 1 - Math.pow(1 - x, 3), eIn = x => x * x * x, eIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eBack = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const hud = document.getElementById('hud');
+const foil = x => faceEl.style.setProperty('--sx', (-120 + 240 * x) + '%');
+const shake = (amt, t) => amt ? [Math.sin(t * 91) * amt, Math.cos(t * 77) * amt] : [0, 0];
+
+/* ---------- les 5 cinématiques ---------- */
+const CINE = {
+  mono: { n: 'Monolithe', d: 'Dans le noir, la carte face cachée flotte et tourne lentement, un anneau de lumière rouge la scanne. La caméra tourne autour, la tension monte, puis la carte pivote d’un coup vers toi dans une explosion de lumière, et un reflet d’or parcourt la tranche.',
+    init() { const ring = add(new THREE.Mesh(new THREE.TorusGeometry(1.9, .02, 8, 96), addMat(0xff3355, 0))); ring.name = 'ring'; seedDust(dust); },
+    tick(t, dt) {
+      const ring = extra.getObjectByName('ring'), a = seg(t, 0, 3.2), b = seg(t, 3.2, 3.9), c = seg(t, 3.9, 6), o = lerp(-.9, .25, eIO(seg(t, 0, 3.9))), R = lerp(9, 6.2, eIO(a));
+      if (t < 3.9) cam.position.set(Math.sin(o) * R, lerp(1.2, .1, eIO(a)), Math.cos(o) * R); else cam.position.set(lerp(1.5, .35, eOut(c)), .08, lerp(6.2, 5.2, eOut(c)));
+      cam.lookAt(0, 0, 0);
+      const base = Math.PI + Math.sin(3.2 * 1.4) * .35, spin = t < 3.2 ? Math.PI + Math.sin(t * 1.4) * .35 : lerp(base, Math.PI * 4, eOut(b));
+      cardG.rotation.set(t < 3.9 ? Math.sin(t * 1.1) * .08 : 0, t < 3.9 ? spin : Math.sin(c * Math.PI) * .18, 0);
+      cardG.position.y = Math.sin(t * 1.6) * .08 * (1 - c);
+      ring.material.opacity = t < 3.4 ? Math.min(1, t) * .9 : Math.max(0, 1 - (t - 3.4) * 3); ring.position.y = Math.sin(t * 2.2) * 1.5; ring.rotation.x = Math.PI / 2;
+      halo.material.opacity = t < 3.9 ? .12 + .1 * Math.sin(t * 6) : lerp(1.4, .35, eOut(seg(t, 3.9, 5)));
+      bloom.strength = t < 3.85 ? .9 : lerp(3.2, 1.1, eOut(seg(t, 3.85, 4.8)));
+      rim.intensity = 40 + 30 * Math.sin(t * 3); edgeMat.emissiveIntensity = t > 3.9 ? lerp(2, .5, c) : .6;
+      if (!this.b && t >= 3.9) { this.b = 1; seedBurst(burst, 7); burst.material.opacity = 1; }
+      stepBurst(burst, dt); if (t > 3.9) burst.material.opacity = Math.max(0, 1 - (t - 3.9) / 2);
+      dust.material.opacity = .6; foil(seg(t, 4.3, 5.4)); hud.style.opacity = t > 4.5 ? 1 : 0;
+    } },
+  eclipse: { n: 'Éclipse', d: 'Une lune noire monte, sa couronne rouge et or s’embrase et projette des rayons. La carte surgit du cœur de l’éclipse en basculant vers toi, la caméra recule, puis se rapproche lentement de la carte.',
+    init() {
+      const moon = add(new THREE.Mesh(new THREE.SphereGeometry(2.4, 48, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }))); moon.name = 'moon'; moon.position.z = -4;
+      for (let i = 0; i < 3; i++) { const r = add(new THREE.Mesh(new THREE.RingGeometry(2.42, 2.42 + .25 + i * .35, 96), addMat([0xff3355, 0xffb347, 0xff2a4d][i], 0))); r.name = 'cor' + i; r.position.z = -4.05 - i * .01; }
+      for (let i = 0; i < 18; i++) { const ray = add(new THREE.Mesh(new THREE.PlaneGeometry(.12, 9), addMat(i % 2 ? 0xffb347 : 0xff3355, 0))); ray.name = 'ray' + i; ray.position.z = -4.2; ray.geometry.translate(0, 4.5 + 2.4, 0); }
+      seedDust(dust, 10);
+    },
+    tick(t, dt) {
+      const moon = extra.getObjectByName('moon'), m = seg(t, 0, 2), e = seg(t, 1.6, 3), c = seg(t, 2.6, 4), z = seg(t, 4, 6);
+      moon.position.y = lerp(-5, .3, eOut(m));
+      for (let i = 0; i < 3; i++) { const r = extra.getObjectByName('cor' + i); r.position.y = moon.position.y; r.material.opacity = eOut(e) * (.9 - i * .25) * (1 + .15 * Math.sin(t * 8 + i)); r.rotation.z = t * (.2 + i * .1); }
+      for (let i = 0; i < 18; i++) { const ray = extra.getObjectByName('ray' + i); ray.position.y = moon.position.y; ray.rotation.z = i / 18 * Math.PI * 2 + t * .15; ray.material.opacity = eOut(e) * (.18 + .12 * Math.sin(t * 5 + i * 1.7)); }
+      cam.position.set(Math.sin(t * .2) * .6, lerp(-.4, .2, eIO(seg(t, 0, 6))), lerp(10, lerp(7.2, 5.4, eIO(z)), eOut(seg(t, 0, 4)))); cam.lookAt(0, .1, 0);
+      cardG.position.set(0, lerp(.3, 0, eOut(c)), lerp(-4.2, 0, eOut(c)));
+      cardG.scale.setScalar(Math.max(.001, lerp(.05, 1, eBack(c))));
+      cardG.rotation.set(lerp(1.3, 0, eOut(c)) + Math.sin(t * 1.3) * .04 * z, lerp(-.6, 0, eOut(c)) + Math.sin(t * .9) * .12 * z, 0);
+      faceObj.visible = c > 0;
+      halo.material.opacity = c > 0 ? lerp(1.6, .45, eOut(seg(t, 2.6, 4.5))) : 0;
+      bloom.strength = lerp(1.2, 2.2, e) - seg(t, 4, 5);
+      if (!this.b && t >= 2.8) { this.b = 1; seedBurst(burst, 6, new THREE.Vector3(0, .2, -1)); burst.material.opacity = 1; }
+      stepBurst(burst, dt, .9, -.6); burst.material.opacity = Math.max(0, burst.material.opacity - dt * .45);
+      dust.material.opacity = .5; foil(seg(t, 3.8, 5)); hud.style.opacity = t > 4.2 ? 1 : 0;
+    } },
+  fracture: { n: 'Fracture', d: 'Le dos de la carte vibre de plus en plus fort, des fissures de lumière le parcourent, puis il explose en éclats de métal qui tournent dans l’espace. La LR apparaît au centre avec une onde de choc et une pluie d’étincelles.',
+    init() {
+      const nx = 4, ny = 5, mat = new THREE.MeshPhysicalMaterial({ map: backTex, metalness: .6, roughness: .3, clearcoat: 1, side: THREE.DoubleSide, emissive: 0xff1a40, emissiveMap: backTex, emissiveIntensity: .35 });
+      const sh = new THREE.Group(); sh.name = 'shards'; add(sh);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < 2; k++) {
+        const x0 = -CW / 2 + CW * i / nx, x1 = x0 + CW / nx, y0 = -CH / 2 + CH * j / ny, y1 = y0 + CH / ny;
+        const P = k ? [[x0, y0], [x1, y0], [x1, y1]] : [[x0, y0], [x1, y1], [x0, y1]];
+        const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3, g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(p => [p[0] - cx, p[1] - cy, 0]), 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(P.flatMap(p => [(p[0] + CW / 2) / CW, (p[1] + CH / 2) / CH]), 2)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat);
+        m.userData = { c: new THREE.Vector3(cx, cy, 0), v: new THREE.Vector3(cx * 2.2 + (Math.random() - .5), cy * 1.8 + (Math.random() - .5), 2 + Math.random() * 3), r: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6) };
+        sh.add(m);
+      }
+      const shock = add(new THREE.Mesh(new THREE.RingGeometry(.9, 1, 96), addMat(0xff6b86, 0)), true); shock.name = 'shock';
+      const crack = add(new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), addMat(0xff3355, 0))); crack.name = 'crack';
+      seedDust(dust);
+    },
+    tick(t, dt) {
+      const sh = extra.getObjectByName('shards'), sk = seg(t, .6, 2.6), ex = seg(t, 2.6, 4.4), shock = fgExtra.getObjectByName('shock'), crack = extra.getObjectByName('crack');
+      const [sx, sy] = shake(.06 * eIn(sk) * (t < 2.6 ? 1 : 0), t);
+      cam.position.set(sx + Math.sin(t * .3) * .4, sy + .1, lerp(7.5, 5.6, eIO(seg(t, 0, 6)))); cam.lookAt(0, 0, 0);
+      const pre = t < 2.6;
+      cardG.rotation.set(0, pre ? 0 : Math.sin(seg(t, 2.6, 6) * Math.PI) * .25, 0);
+      body.visible = backM.visible = faceObj.visible = !pre;
+      sh.visible = t < 4.4;
+      sh.children.forEach(m => { const u = m.userData; if (pre) { const j = eIn(sk) * .02; m.position.set(u.c.x + (Math.random() - .5) * j, u.c.y + (Math.random() - .5) * j, 0); m.rotation.set(0, 0, 0); } else { const k = eOut(ex); m.position.set(u.c.x + u.v.x * k * 2, u.c.y + u.v.y * k * 2, u.v.z * k * 2); m.rotation.set(u.r.x * k, u.r.y * k, u.r.z * k); } });
+      crack.material.opacity = pre ? eIn(sk) * (.25 + .25 * Math.sin(t * 40)) : 0; crack.position.z = .03;
+      cardG.scale.setScalar(pre ? 1 : lerp(.7, 1, eBack(seg(t, 2.6, 3.4))));
+      shock.material.opacity = pre ? 0 : Math.max(0, 1 - ex * 1.4); shock.scale.setScalar(lerp(.2, 7, eOut(ex)));
+      halo.material.opacity = pre ? .15 * eIn(sk) : lerp(2, .4, eOut(seg(t, 2.6, 4.5)));
+      bloom.strength = pre ? .8 + 1.4 * eIn(sk) : lerp(3.4, 1, eOut(seg(t, 2.6, 3.8)));
+      if (!this.b && t >= 2.6) { this.b = 1; seedBurst(burst, 9); burst.material.opacity = 1; }
+      stepBurst(burst, dt); burst.material.opacity = Math.max(0, burst.material.opacity - dt * .4);
+      dust.material.opacity = .45; foil(seg(t, 3.6, 4.8)); hud.style.opacity = t > 3.8 ? 1 : 0;
+    } },
+  blades: { n: 'Lames', d: 'Deux lames de lumière tranchent l’écran en X, l’espace se fend et s’ouvre comme deux portes. La carte tombe du haut en tournant deux fois sur elle-même, atterrit avec une onde au sol, et la caméra glisse autour d’elle.',
+    init() {
+      for (let i = 0; i < 2; i++) { const b = add(new THREE.Mesh(new THREE.BoxGeometry(16, .06, .06), addMat(0xffffff, 0)), true); b.name = 'blade' + i; const g2 = add(new THREE.Mesh(new THREE.PlaneGeometry(16, .5), addMat(0xff3355, 0)), true); g2.name = 'bglow' + i; }
+      for (let i = 0; i < 2; i++) { const p = add(new THREE.Mesh(new THREE.PlaneGeometry(14, 18), new THREE.MeshBasicMaterial({ color: 0x0b0408 }))); p.name = 'door' + i; p.position.z = 1.2; }
+      const ring = add(new THREE.Mesh(new THREE.RingGeometry(.9, 1, 96), addMat(0xff6b86, 0))); ring.name = 'land'; ring.rotation.x = -Math.PI / 2; ring.position.y = -1.7;
+      seedDust(dust);
+    },
+    tick(t, dt) {
+      const s1 = seg(t, .15, .55), s2 = seg(t, .55, .95), op = seg(t, 1.1, 1.8), dr = seg(t, 1.6, 3.2), orb = seg(t, 3.2, 6);
+      [s1, s2].forEach((s, i) => { const b = fgExtra.getObjectByName('blade' + i), g = fgExtra.getObjectByName('bglow' + i), a = i ? -.6 : .6; b.rotation.z = g.rotation.z = a; b.scale.x = g.scale.x = Math.max(.001, eOut(s)); b.material.opacity = s > 0 ? Math.max(0, 1 - seg(t, 1, 1.6)) : 0; g.material.opacity = b.material.opacity * .6; b.position.z = g.position.z = 2; });
+      for (let i = 0; i < 2; i++) { const d = extra.getObjectByName('door' + i); d.position.x = (i ? 1 : -1) * (7 + 9 * eIO(op)); d.rotation.y = (i ? -1 : 1) * .35 * eIO(op); d.visible = op < 1; }
+      const oa = lerp(0, .9, eIO(orb));
+      cam.position.set(Math.sin(oa) * lerp(6.4, 6, orb), lerp(.3, .6, eIO(orb)), Math.cos(oa) * lerp(6.4, 6, orb)); cam.lookAt(0, -.1, 0);
+      cardG.position.set(0, lerp(6, 0, eOut(dr)) + (dr >= 1 ? Math.sin((t - 3.2) * 1.6) * .05 : 0), 0);
+      cardG.rotation.set(0, lerp(-Math.PI * 4, 0, eOut(dr)), lerp(.25, 0, eOut(dr)));
+      const land = extra.getObjectByName('land'), lt = seg(t, 3.1, 4.2); land.material.opacity = lt > 0 ? 1 - lt : 0; land.scale.setScalar(lerp(.5, 5, eOut(lt)));
+      halo.material.opacity = dr > 0 ? lerp(.4, 1.1, dr) - .6 * seg(t, 3.4, 5) : 0;
+      bloom.strength = t < 1.2 ? 2.4 : 1.2 + 1.2 * (1 - seg(t, 3.1, 4));
+      if (!this.b && t >= 3.15) { this.b = 1; seedBurst(burst, 5, new THREE.Vector3(0, -1.5, 0)); burst.material.opacity = 1; }
+      stepBurst(burst, dt, .88, -2.5); burst.material.opacity = Math.max(0, burst.material.opacity - dt * .5);
+      dust.material.opacity = .4; foil(seg(t, 3.5, 4.6)); hud.style.opacity = t > 3.6 ? 1 : 0;
+    } },
+  vortex: { n: 'Vortex', d: 'Des milliers de particules rouges tourbillonnent autour de la caméra et convergent en spirale jusqu’à dessiner la silhouette de la carte. La matière se solidifie dans un flash, puis la carte se tourne vers toi et flotte avec un reflet holographique.',
+    init() {
+      const n = mobile ? 1600 : 3200, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), tgt = new Float32Array(n * 3), seed = new Float32Array(n);
+      for (let i = 0; i < n; i++) { let x, y; if (Math.random() < .55) { const s = Math.random() * 2 * (CW + CH); if (s < CW) { x = -CW / 2 + s; y = -CH / 2; } else if (s < CW + CH) { x = CW / 2; y = -CH / 2 + (s - CW); } else if (s < 2 * CW + CH) { x = CW / 2 - (s - CW - CH); y = CH / 2; } else { x = -CW / 2; y = CH / 2 - (s - 2 * CW - CH); } } else { x = (Math.random() - .5) * CW; y = (Math.random() - .5) * CH; } tgt[i * 3] = x; tgt[i * 3 + 1] = y; seed[i] = Math.random(); }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.userData = { tgt, seed };
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .07, map: glowTex, color: 0xff4d6d, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 })); pts.name = 'vx'; add(pts);
+    },
+    tick(t, dt) {
+      const pts = extra.getObjectByName('vx'), P = pts.geometry.attributes.position.array, { tgt, seed } = pts.geometry.userData, f = seg(t, .2, 3.2), sol = seg(t, 3.0, 3.6), turn = seg(t, 3.5, 4.6), fl = seg(t, 4.6, 6);
+      for (let i = 0; i < seed.length; i++) { const s = seed[i], k = eIO(clamp((f - s * .35) / .65)), r = lerp(4 + s * 6, 0, k), a = s * 40 + t * (2.4 - k * 2) + (1 - k) * 6; P[i * 3] = lerp(Math.cos(a) * r, tgt[i * 3], k); P[i * 3 + 1] = lerp(Math.sin(a) * r * .6 + (s - .5) * 8 * (1 - k), tgt[i * 3 + 1], k); P[i * 3 + 2] = lerp(Math.sin(a * .7) * r - 2, 0, k); }
+      pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = 1 - sol; pts.visible = sol < 1;
+      const vis = t >= 3.0; body.visible = backM.visible = faceObj.visible = vis;
+      cardG.scale.setScalar(vis ? lerp(.92, 1, eOut(sol)) : 1);
+      cardG.rotation.set(Math.sin(t * 1.1) * .06 * fl + lerp(0, .08, fl), lerp(Math.PI, 0, eBack(turn)) + Math.sin(t * .9) * .22 * fl, 0);
+      cardG.position.y = Math.sin(t * 1.5) * .08 * fl;
+      cam.position.set(Math.sin(t * .35) * lerp(2.5, .6, eIO(seg(t, 0, 4))), lerp(1, .15, eIO(seg(t, 0, 4))), lerp(9, 5.4, eIO(seg(t, 0, 4.6)))); cam.lookAt(0, 0, 0);
+      halo.material.opacity = vis ? lerp(1.8, .5, eOut(seg(t, 3.3, 4.8))) : .1 + .3 * f;
+      bloom.strength = lerp(1.6, 2.6, f) - (t > 3.6 ? 1.3 * seg(t, 3.6, 4.6) : 0);
+      if (!this.b && t >= 3.3) { this.b = 1; seedBurst(burst, 6); burst.material.opacity = 1; }
+      stepBurst(burst, dt, .9, -.8); burst.material.opacity = Math.max(0, burst.material.opacity - dt * .45);
+      dust.material.opacity = 0; foil((t * .45) % 1.4); hud.style.opacity = t > 4.4 ? 1 : 0;
+    } }
+};
+
+/* ---------- lecture ---------- */
+let cur = null, t0 = 0, last = 0;
+function reset() {
+  clearExtra(); cardG.position.set(0, 0, 0); cardG.rotation.set(0, 0, 0); cardG.scale.setScalar(1);
+  body.visible = backM.visible = faceObj.visible = true; halo.material.opacity = 0; burst.material.opacity = 0; dust.material.opacity = 0; edgeMat.emissiveIntensity = .6;
+  hud.style.opacity = 0; foil(0); bloom.strength = 1; rim.intensity = 40;
+}
+function play(k) { cur = CINE[k]; cur.b = 0; reset(); cur.init(); t0 = performance.now(); last = t0; document.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); document.getElementById('desc').innerHTML = `<b>${cur.n}</b> : ${cur.d}`; }
+function loop(now) {
+  requestAnimationFrame(loop); if (!cur) return;
+  const t = Math.min(6.5, (now - t0) / 1000), dt = Math.min(.05, (now - last) / 1000); last = now;
+  cur.tick(t, dt);
+  if (EMB) body.visible = false;   // intégré au Pack Battle : la tranche 3D dépassait sous la carte (Nicolas 30/11)
+  halo.material.opacity = Math.min(halo.material.opacity, t > 4.8 ? .14 : .45); bloom.strength = Math.min(bloom.strength, t > 4.8 ? .75 : 2.2);
+  cam.position.multiplyScalar(ZK);
+  faceObj.position.copy(cardG.position); faceObj.quaternion.copy(cardG.quaternion); faceObj.scale.setScalar(CW / 440 * cardG.scale.x); faceObj.translateZ(CT / 2 + .004); { const ry = Math.atan2(Math.sin(cardG.rotation.y), Math.cos(cardG.rotation.y)), rx = cardG.rotation.x; faceEl.style.setProperty('--lx', (50 - ry * 110).toFixed(1) + '%'); faceEl.style.setProperty('--ly', (32 + rx * 110).toFixed(1) + '%'); faceEl.style.setProperty('--lo', Math.min(1, .45 + Math.abs(ry) * .9 + Math.abs(rx) * .6).toFixed(2)); }
+  composer.render(); fgR.render(fgScene, cam); css.render(cssScene, cam);
+}
+const bar = document.getElementById('bar');
+Object.entries(CINE).forEach(([k, v], i) => bar.insertAdjacentHTML('beforeend', `<button data-k="${k}">${i + 1}. ${v.n}</button>`));
+bar.onclick = e => { const b = e.target.closest('[data-k]'); if (b) play(b.dataset.k); };
+document.getElementById('replay').onclick = () => play(document.querySelector('[data-k].on')?.dataset.k || 'mono');
+const sel = document.getElementById('cardSel'); CARDS.forEach((c, i) => sel.insertAdjacentHTML('beforeend', `<option value="${i}">${c[0]}</option>`));
+sel.onchange = () => { CARD = CARDS[+sel.value]; setFace(); document.getElementById('replay').click(); };
+document.fonts?.ready.then(() => backTex.userData.redraw());
+if (!EMB) play('mono');
+else { setFace(); const k = Q.get('k'); if (CINE[k]) { play(k); try { parent.postMessage({ cine: 'start' }, '*'); } catch (e) { /* rien */ } setTimeout(() => { try { parent.postMessage({ cine: 'done' }, '*'); } catch (e) { /* rien */ } }, 6300); } }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

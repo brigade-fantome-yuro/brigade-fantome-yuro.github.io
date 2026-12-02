@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pack Battle · Cinématiques d'évolution</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;600;700&family=Caprasimo&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;600&family=Archivo:wdth,wght@125,900&family=Saira+Condensed:wght@500;600;700;800;900&family=Kanit:ital,wght@0,700;1,600;1,800;1,900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="card-face.css?v=2">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#050305;color:#f2f2f2;font-family:Outfit,system-ui,sans-serif}
+header{padding:20px 18px 8px;max-width:980px;margin:auto}
+h1{margin:0;font-size:clamp(22px,5vw,32px)}
+header p{color:#9a9a9a;margin:6px 0 0;line-height:1.5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bar button{background:#151015;color:#f2f2f2;border:1px solid #2a2a2a;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+.bar button.on{background:#e3123a;border-color:#e3123a}
+#view{position:relative;max-width:520px;margin:12px auto 30px;aspect-ratio:9/15;max-height:82vh;border-radius:18px;overflow:hidden;border:1px solid #2a2a2a;background:#050307}
+@media(max-width:600px){#view{border-radius:0;border-left:0;border-right:0;max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cinématiques d'évolution</h1>
+  <p>Reproduites d'après celles du jeu : ingrédients, anneaux, carte qui se fend de lumière, flash, carte évoluée, « 進化 · ÉVEIL RÉUSSI ». Violet pour une UR, rouge (code LR) pour une LR. Dans le Pack Battle, elles se jouent dans le booster et déclenchent le multiplex.</p>
+  <div class="bar" id="bar"></div>
+</header>
+<div id="view"></div>
+<script type="module">
+import { evoCine } from './jeux/evo-cine.js?v=3';
+const A = h => 'https://yurocollection.fr/card-art/' + h + '.webp';
+const K = (n, a, r, hp, h) => ({ n, a, r, hp, img: A(h) });
+const BG = K('Black Goku', 'Dragon Ball', 'L', 510, '661e1f3aa115ed64'), BGR = K('Black Goku ( Rose )', 'Dragon Ball', 'M', 1049, '558e57d3e146e2ca');
+const TH = K('Thorfinn Karlsefni', 'Vinland Saga', 'M', 840, '4d421589a857dbb4'), THR = K('Thorfinn ( Rage )', 'Vinland Saga', 'M', 1247, 'b6102de932f5e221');
+const VG = K('Vegeta', 'Dragon Ball', 'M', 918, '53fcf389cf43fb47'), MVG = K('Majin Vegeta', 'Dragon Ball', 'S', 1715, 'cdde7c58fac21ef7');
+const IC = K('Ichigo Kurosaki', 'Bleach', 'M', 939, '83357af299c4a45b'), ICH = K('Ichigo ( Hollow Mask )', 'Bleach', 'M', 1168, '81d2cbb0598c4967'), ICM = K('Ichigo ( Mugetsu )', 'Bleach', 'S', 1631, '57cb2ed2ebe13020');
+const DEMOS = [
+  ['SSR → UR', [{ from: BG, to: BGR }]],
+  ['UR → UR évoluée', [{ from: TH, to: THR }]],
+  ['UR → LR', [{ from: VG, to: MVG }]],
+  ['Chaîne UR → UR → LR', [{ from: IC, to: ICH }, { from: ICH, to: ICM }]]
+];
+// précharge les illustrations
+DEMOS.flatMap(d => d[1]).forEach(s => [s.from, s.to].forEach(c => { const i = new Image(); i.src = c.img; }));
+const bar = document.getElementById('bar'), view = document.getElementById('view');
+let run = 0;
+function play(i) {
+  const id = ++run; view.innerHTML = '';
+  bar.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i));
+  evoCine(view, DEMOS[i][1], { keep: true }).then(() => { if (id !== run) return; });
+}
+DEMOS.forEach((d, i) => { const b = document.createElement('button'); b.textContent = d[0]; b.onclick = () => play(i); bar.appendChild(b); });
+const rb = document.createElement('button'); rb.textContent = '↻ Rejouer'; rb.onclick = () => play(Math.max(0, [...bar.querySelectorAll('button')].findIndex(b => b.classList.contains('on')))); bar.appendChild(rb);
+setTimeout(() => play(0), 400);
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+[
+ {
+  "id": 21,
+  "d": "2026-11-27",
+  "t": "Nouveau site : 1 accueil + 5 rubriques",
+  "x": "Le site change de visage : Accueil, Jouer, Collection, Marché et Guilde en haut de l'écran, une recherche globale (cartes, membres, pages) et un fil d'accueil avec ce qui bouge dans la Brigade.",
+  "h": "#accueil"
+ },
+ {
+  "id": 20,
+  "d": "2026-11-27",
+  "t": "Mercato YURO",
+  "x": "Nouveau mini-jeu dans Jouer : salons à plusieurs, enchères chronométrées et trios à monter entre membres. Invite la guilde depuis le salon.",
+  "h": "#jeux/mercato"
+ },
+ {
+  "id": 19,
+  "d": "2026-11-27",
+  "t": "Cosmétiques de collection",
+  "x": "Plus ta collection est complète, plus ton profil brille : badge Collectionneur à 85 %, cadre Aura de Nen à 90 %, pseudo Prisme à 95 % et titre « Légende de la collection » à 100 %.",
+  "h": "#collection/L/classement"
+ },
+ {
+  "id": 18,
+  "d": "2026-11-27",
+  "t": "Réglages des notifications",
+  "x": "Choisis quelles notifications tu reçois, sur le site et en push. Sur téléphone, un bandeau te propose de les activer.",
+  "h": "#notifs"
+ },
+ {
+  "id": 17,
+  "d": "2026-11-27",
+  "t": "Qui est en ligne ?",
+  "x": "En haut de l'écran, la pastille verte indique combien de membres de la Brigade sont sur le site en ce moment.",
+  "h": "#accueil"
+ },
+ {
+  "id": 16,
+  "d": "2026-11-25",
+  "t": "Import en 1 clic aussi sur téléphone",
+  "x": "Sur téléphone (iPhone et Android) : un favori « Import Brigade » envoie toute ta collection en un toucher depuis le jeu. Tuto en images sur la page.",
+  "h": "#clic"
+ },
+ {
+  "id": 15,
+  "d": "2026-11-25",
+  "t": "Import en 1 clic sur ordinateur",
+  "x": "Sur ordinateur, plus besoin de captures : ouvre ta sauvegarde du jeu, copie, colle, et toute ta collection (cartes, doublons, étoiles des LR) est à jour.",
+  "h": "#clic"
+ },
+ {
+  "id": 14,
+  "d": "2026-11-25",
+  "t": "Une seule page collection",
+  "x": "Collection Prestige rejoint Ma collection : les onglets « Univers à compléter », « Classement » et « Membres » y sont maintenant, à côté de tes doublons, manquantes et échanges.",
+  "h": "#collection/L/completer"
+ },
+ {
+  "id": 13,
+  "d": "2026-11-25",
+  "t": "Château : « Je veux atteindre la chambre… »",
+  "x": "Dans « Jouer une chambre », donne la chambre que tu vises : le site teste toutes les équipes possibles (avec tes LR ou toutes les LR) et te montre celles qui la passent, avec l'ordre de jeu. Clique sur une équipe pour regarder un combat gagnant.",
+  "h": "#chateausim"
+ },
+ {
+  "id": 12,
+  "d": "2026-11-25",
+  "t": "Château : la boucle sans Ayanokouji",
+  "x": "Pas d'Ayanokouji ? Le guide du château a maintenant un bloc « Vous n'avez pas Ayanokouji ? » avec la boucle Xebec · Makima · 3e carte, l'ordre de jeu et les chambres atteignables pour 5 équipes.",
+  "h": "#guide/chateau"
+ },
+ {
+  "id": 11,
+  "d": "2026-11-25",
+  "t": "Nouvelle vidéo de bienvenue",
+  "x": "Les nouveaux membres découvrent le site avec une vidéo d'une minute, juste après leur première connexion."
+ },
+ {
+  "id": 10,
+  "d": "2026-11-25",
+  "t": "Plafonds du château recalculés",
+  "x": "Les chambres max et plafonds de chaque équipe tiennent compte du meilleur ordre de jeu et de gardiens réalistes. Le simulateur t'indique aussi l'ordre à suivre.",
+  "h": "#chateau"
+ },
+ {
+  "id": 9,
+  "d": "2026-11-25",
+  "t": "Photo Discord sur les profils",
+  "x": "Les profils de la guilde affichent maintenant ta photo Discord.",
+  "h": "#guilde"
+ },
+ {
+  "id": 8,
+  "d": "2026-11-25",
+  "t": "Ma collection beaucoup plus rapide",
+  "x": "Fini le lag sur la collection, sur téléphone comme sur PC. Le graphique de valeur a des axes et le « +XXXX » est expliqué."
+ },
+ {
+  "id": 7,
+  "d": "2026-11-25",
+  "t": "Page Réglages",
+  "x": "Le partage de ta collection avec la guilde se règle maintenant dans ⚙️ Réglages (en bas du menu).",
+  "h": "#reglages"
+ },
+ {
+  "id": 6,
+  "d": "2026-11-25",
+  "t": "Grilles 4 par ligne et nouvelle police",
+  "x": "Tes LR et les fiches perso s'affichent par 4, avec le détail au toucher. Titres plus lisibles. Sur téléphone, glisse depuis le bord gauche pour revenir à l'accueil."
+ },
+ {
+  "id": 5,
+  "d": "2026-11-25",
+  "t": "Alertes refaites pour mobile",
+  "x": "La page Alertes est plus claire sur téléphone, avec un vrai pas-à-pas pour activer les notifications sur iPhone.",
+  "h": "#alertes"
+ },
+ {
+  "id": 4,
+  "d": "2026-11-25",
+  "t": "Marché : dernières transactions",
+  "x": "Nouvelle rubrique avec les ventes des dernières 24 h (LR et UR évoluées), vendeur, acheteur et filtres.",
+  "h": "#marche"
+ },
+ {
+  "id": 3,
+  "d": "2026-11-25",
+  "t": "Kakashi plus discret",
+  "x": "Sur Discord, les réponses de Kakashi ne sont visibles que par toi, aux couleurs du site."
+ },
+ {
+  "id": 2,
+  "d": "2026-11-24",
+  "t": "Tournoi de guildes : inscriptions",
+  "x": "Inscription au tournoi depuis Discord."
+ },
+ {
+  "id": 1,
+  "d": "2026-11-24",
+  "t": "Nouveau thème « La toile »",
+  "x": "Le site passe en noir et blanc avec des fils d'araignée, plus fluide sur mobile, et s'installe comme une appli."
+ }
+]
