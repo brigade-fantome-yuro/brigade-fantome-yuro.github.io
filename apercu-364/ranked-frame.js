@@ -55,16 +55,16 @@
     // L'humain choisit en premier : l'ordinateur réfléchit déjà à son propre coup (il ne voit pas celui de l'humain).
   }
   function EN(){return W.BF_DUEL||api.engine;}
-  function simple(Dx){try{var x=EN().policyStep(Dx);return x?x.mv:null;}catch(e){}return null;}
-  function aiPlay(s){var tok=++aiTok,g=gen,Dx=D;
+  // L'ordinateur = LE STRATÈGE uniquement (aucune IA simple) : s'il ne répond pas, on lui redemande le coup.
+  function aiPlay(s,tries){var tok=++aiTok,g=gen,Dx=D;tries=tries|0;
+    var again=function(){if(tok!==aiTok||g!==gen||D!==Dx)return;if(tries<4)setTimeout(function(){aiPlay(s,tries+1);},400);else note('Le Stratège ne répond pas : relance le combat.');};
     var done=function(mv){if(tok!==aiTok||g!==gen||D!==Dx)return;
-      if(!mv){if(O.remote)return;mv=simple(Dx);}
-      if(!mv)return;
+      if(!mv){if(O.remote)return;return again();}
       var go=function(){if(tok!==aiTok||g!==gen||D!==Dx)return;if(playing||!idle())return setTimeout(go,150);
-        if(!choose(s,mv)){if(O.remote){if(O.onBad)O.onBad(mv);return;}var m2=simple(Dx);if(m2)choose(s,m2);}};
+        if(!choose(s,mv)){if(O.remote){if(O.onBad)O.onBad(mv);return;}again();}};
       go();};
     if(O.aiPick){Promise.resolve().then(function(){return O.aiPick(Dx);}).then(done,function(){done(null);});}
-    else setTimeout(function(){done(simple(Dx));},700);}
+    else note('Ordinateur indisponible : seul le Stratège peut jouer.');}
   // Action cliquée par le joueur (boutons du jeu).
   function humanAction(action){if(!D)return;var s=viewSide();
     if(action==='abandon'){gen++;aiTok++;queued=null;D=Object.assign({},D,{winner:1-s});if(O.onQuit&&O.abandonQuits)return O.onQuit();push(snapshot());return;}
