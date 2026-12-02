@@ -140,7 +140,15 @@ var BF_ENGINE={version:'3.0',towerCreateBattle:bfCreate,create:bfCreate,advance:
  canFullPower:canFullPower,canHollowPurple:canHollowPurple,canRage:canRage,combatSpentSpecial:combatSpentSpecial,atomicLocked:atomicLocked,
  towerRoomStats:towerRoomStats,towerDayType:towerDayType,dayNow:bfDayNow,towerCoinFor:towerCoinFor,typeMultiplier:typeMultiplier,cardTypes:cardTypes,
  techniqueCategory:techniqueCategory,teamCategoryClash:teamCategoryClash,speedNextIndex:speedNextIndex,cardStarMultiplier:cardStarMultiplier};
-var BF_DUEL={version:'3.0',start:duelStart,step:duelStep,options:duelOptions,policy:duelPolicy,policyStep:duelPolicyStep,persp:duelPersp,ready:duelReady,winner:duelWinner,need:duelNeed,hide:duelHide,speed:unitSpeed,tbStart:tbStart,tbStep:tbStep,tbPolicy:tbPolicy,tbPolicyStep:tbPolicyStep,tbOrder:tbOrder};
+// Ranked du jeu depuis le 02/12 après-midi : TOUR PAR TOUR (ordre de vitesse). Les états D.tb suivent ces règles ; self.__bfSim=true remet les choix secrets simultanés.
+var BF_DUEL={version:'3.0b',tb:true,
+ start:function(A,B,s){return self.__bfSim?duelStart(A,B,s):tbStart(A,B,s);},
+ step:function(D,m){return D&&D.tb?tbStep(D,m):duelStep(D,m);},
+ options:function(D){if(!(D&&D.tb))return duelOptions(D);if(D.winner!=null||D.s==null)return [];var b=structuredClone(D.b);duelTeam(b,D.s).forEach(function(u,k){if(k!==D.next)u.acted=true;});return duelOptions({b:b,s:D.s,last:1-D.s,winner:null,pk:null,ex:D.ex||1,first:D.first});},
+ policy:function(D){return D&&D.tb?tbPolicy(D):duelPolicy(D);},
+ policyStep:function(D){return D&&D.tb?tbPolicyStep(D):duelPolicyStep(D);},
+ persp:duelPersp,ready:duelReady,winner:duelWinner,need:function(D){return D&&D.tb?(D.s==null?[]:[D.s]):duelNeed(D);},hide:duelHide,speed:unitSpeed,
+ tbStart:tbStart,tbStep:tbStep,tbPolicy:tbPolicy,tbPolicyStep:tbPolicyStep,tbOrder:tbOrder,simStart:duelStart,simStep:duelStep};
 (function(G){G.BFCastle=G.BFCastle||{};G.BFCastle.engine=BF_ENGINE;G.BFDuel=G.BFDuel||{};G.BFDuel.engine=BF_DUEL;})(typeof self!=='undefined'?self:globalThis);
 // ---- Histoire (Normal / Difficile / Cauchemar), raids, salle du temps, Abysse : combats lancés par les fonctions du jeu (hors ligne) ----
 // Les combats se jouent avec l'action locale du jeu (performStoryAction) ; les délais d'animation sont supprimés.

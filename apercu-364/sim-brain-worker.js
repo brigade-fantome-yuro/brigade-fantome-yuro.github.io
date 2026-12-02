@@ -5,7 +5,7 @@
 importScripts('engine3.js?v=364', 'rk-brain.js?v=364');
 const EN = self.BFDuel.engine;
 // Ranked 3.0 : le choix adverse en attente (pk) reste secret pour l'ordinateur (EN.hide).
-const flip = D => ({ b: EN.persp(D.b, 1), s: 1 - D.s, last: 1 - (D.last ?? 0), winner: D.winner == null ? null : D.winner === 'draw' ? 'draw' : 1 - D.winner, pk: null, ex: D.ex, first: D.first == null ? null : 1 - D.first });
+const flip = D => ({ b: EN.persp(D.b, 1), s: 1 - D.s, last: 1 - (D.last ?? 0), winner: D.winner == null ? null : D.winner === 'draw' ? 'draw' : 1 - D.winner, pk: null, ex: D.ex, first: D.first == null ? null : 1 - D.first, tb: D.tb, next: D.next });
 onmessage = ({ data }) => {
   try {
     const side = data.side || 0, F = side ? flip(data.from) : EN.hide(data.from);

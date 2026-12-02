@@ -8,14 +8,14 @@
   function names(){return (O&&O.names)||['Toi','Adversaire'];}
   function isAi(s){return !!(O&&O.ai&&O.ai[s]);}
   // Camp vu à l'écran : le camp humain ; si les deux sont humains, le camp qui choisit ; si aucun, le camp du bas.
-  function viewSide(){if(!O)return 0;var a0=isAi(0),a1=isAi(1);if(!a0&&a1)return 0;if(a0&&!a1)return 1;if(!a0&&!a1)return D&&D.winner==null?(D.pk?1-D.pk.side:D.s):0;return (O.bottom|0);}
+  function viewSide(){if(!O)return 0;var a0=isAi(0),a1=isAi(1);if(!a0&&a1)return 0;if(a0&&!a1)return 1;if(!a0&&!a1)return D&&D.winner==null?(D.tb?(D.s==null?0:D.s):(D.pk?1-D.pk.side:D.s)):0;return (O.bottom|0);}
   function team(b,s){return s?b.enemies:b.players;}
   function snapshot(o){o=o||{};var b=o.b||D.b,side=o.side!=null?o.side:viewSide(),picks=[null,null];
     if(o.picks)picks=o.picks;else if(D.pk){var p=D.pk;picks[p.side]=(p.side===side&&!isAi(p.side))?{active:p.i,action:p.a}:{hidden:true};}
     if(!o.picks&&queued&&D.winner==null)picks[queued.side]={active:queued.mv.i,action:queued.mv.a};
     var fin=D.winner!=null&&!o.mid,t=Date.now();
     var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t),kind:'ranked',
-      battle:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
+      battle:D.tb?{teams:[b.players,b.enemies],turn:D.s==null?0:D.s,next:Number.isInteger(D.next)?D.next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,winner:fin?D.winner:null,soloAssist:null}:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
         sim:{ex:D.ex||1,picks:picks,pending:o.pending||null,order:o.order||null,flip:!!o.flip},winner:fin?D.winner:null,soloAssist:null},
       eloDelta:[0,0],eloBefore:[0,0]};
     return {profile:{elo:0,wins:0,losses:0,draws:0},queue:null,match:m,history:[]};}
@@ -31,8 +31,9 @@
   function fresh(){gen++;rankedUI.seen={};rankedUI.seenAt={};try{rankedFinishVisual();}catch(e){}rankedUI.pendingSnapshot=null;rankedUI.active=0;rankedUI.target=0;push(snapshot());}
   function record(from,side,mv,after){H=H.slice(0,I+1);H.push({D:after,from:from,side:side,mv:mv});I=H.length-1;}
   // Un camp choisit (coup secret). Renvoie false si le coup est impossible.
-  function choose(side,mv){if(!D||D.winner!=null||D.s!==side)return false;var from=D,R;try{R=duelStep(D,mv);}catch(e){return false;}
+  function choose(side,mv){if(!D||D.winner!=null||D.s!==side)return false;var from=D,R;if(D.tb&&Number.isInteger(D.next))mv={i:D.next,a:mv.a,t:mv.t};try{R=EN().step(D,mv);}catch(e){return false;}
     record(from,side,mv,R);D=R;
+    if(R.tb){var st={side:side,prev:from.b,b:R.b,mv:R.last?{i:R.last.i,a:R.last.a,t:R.last.t}:mv};push(snapshot({last:lastOf(st)}));next();return true;}
     if(R.pk&&R.seq==null){push(snapshot());next();return true;}
     play(from,R);return true;}
   // Révélation de l'échange : les deux actions s'animent l'une après l'autre, comme sur le serveur du jeu.
@@ -53,7 +54,8 @@
     if(queued&&queued.side===s){var q=queued;queued=null;if(!choose(s,q.mv))paint();return;}
     // L'humain choisit en premier : l'ordinateur réfléchit déjà à son propre coup (il ne voit pas celui de l'humain).
   }
-  function simple(Dx){try{var m=duelPolicy(Dx);if(!m)return null;for(var j=0;j<m.order.length;j++){try{duelStep(Dx,{i:m.i,a:m.order[j],t:m.t});return {i:m.i,a:m.order[j],t:m.t};}catch(e){}}}catch(e){}return null;}
+  function EN(){return W.BF_DUEL||api.engine;}
+  function simple(Dx){try{var x=EN().policyStep(Dx);return x?x.mv:null;}catch(e){}return null;}
   function aiPlay(s){var tok=++aiTok,g=gen,Dx=D;
     var done=function(mv){if(tok!==aiTok||g!==gen||D!==Dx)return;
       if(!mv){if(O.remote)return;mv=simple(Dx);}
@@ -68,11 +70,12 @@
     if(action==='abandon'){gen++;aiTok++;queued=null;D=Object.assign({},D,{winner:1-s});if(O.onQuit&&O.abandonQuits)return O.onQuit();push(snapshot());return;}
     if(action==='timeout')return;
     if(D.winner!=null||playing||isAi(s))return;
-    var mv={i:rankedUI.active|0,a:action,t:rankedUI.target|0},pb=D.b;var mine=team(pb,s)[mv.i];
+    var mv={i:(D.tb&&Number.isInteger(D.next)&&D.s===s)?D.next:(rankedUI.active|0),a:action,t:rankedUI.target|0},pb=D.b;var mine=team(pb,s)[mv.i];
     if(!duelReady(mine)){note('Cette carte a déjà joué, est figée ou K.O.');return;}
     var foes=team(pb,1-s);if(!foes[mv.t]||foes[mv.t].hp<=0||foes[mv.t].banished){var t=foes.findIndex(function(u){return u.hp>0&&!u.banished;});mv.t=t<0?0:t;}
     // Coup vérifié tout de suite avec le moteur du jeu.
     try{duelAdvanceCore(duelPersp(pb,s),mv.a,mv.i,mv.t);}catch(e){note(e.message||'Action impossible.');return;}
+    if(D.tb){if(D.s!==s)return;if(!choose(s,mv))note('Action impossible.');return;}
     if(D.s===s){if(!choose(s,mv))note('Action impossible.');return;}
     // L'ordinateur n'a pas encore choisi : ton choix reste secret et part dès qu'il a choisi.
     if(D.pk&&D.pk.side===s)return;queued={side:s,mv:mv};push(snapshot());}
@@ -100,7 +103,7 @@
     mount:function(host,opts){O=opts||{};act=true;mount();},
     off:function(){act=false;gen++;aiTok++;queued=null;playing=false;},
     start:function(starter){if(!O)return;mount();if(starter==null)starter=Math.random()<.5?0:1;O.starter=starter;queued=null;aiTok++;playing=false;
-      D=duelStart(O.A,O.B,starter);H=[{D:D,from:null}];I=0;fresh();next();},
+      D=EN().start(O.A,O.B,starter);H=[{D:D,from:null}];I=0;fresh();next();},
     go:function(i){if(i<0||i>=H.length)return;aiTok++;queued=null;playing=false;I=i;D=H[i].D;fresh();next();},
     info:function(){return {hist:H,idx:I,D:D};},
     jump:function(Dx){if(!O)return;mount();aiTok++;queued=null;playing=false;D=Dx;H=[{D:Dx,from:null}];I=0;fresh();next();},
