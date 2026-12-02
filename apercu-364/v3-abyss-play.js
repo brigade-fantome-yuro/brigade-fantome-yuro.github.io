@@ -2,10 +2,10 @@
 // Chaque coup est noté par le coach (combats rejoués à partir de la position), flèches ‹ › pour revenir à n'importe quel coup.
 import { sec, chip, esc, fmt, TC } from './v3-viz.js';
 import { TECH3 } from './tech3.js?v=364';
-import { savedTeam } from './v3-abyss.js?v=364';
+import { savedTeam } from './v3-abyss.js?v=364p';
 
 let W = null, seq = 0; const wait = new Map();
-const call = msg => { if (!W) { W = new Worker('abyss-worker.js?v=364'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f || data.prog != null) return; wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
+const call = msg => { if (!W) { W = new Worker('abyss-worker.js?v=364p'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f || data.prog != null) return; wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
   return new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko }); W.postMessage({ ...msg, id }); }); };
 
 const ROLE = { healer: 'Soin +20 % des PV max', tank: '−20 % au prochain coup reçu', degats: '+20 % ATQ à la prochaine action', polyvalence: '30 % d\'esquive', stunner: '30 % d\'étourdir Ulquiorra' };
@@ -56,7 +56,7 @@ async function play(m, team, assist, N, ctx) {
     <aside class="card cs-side"><div class="pl-nav"><button class="btn" id="apPrev" aria-label="Coup précédent">‹</button><span class="small mute" id="apPos">Coup 0</span><button class="btn" id="apNext" aria-label="Coup suivant">›</button></div>
       <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap"><button class="btn ghost small" id="apHint">💡 Conseil du coach</button><button class="btn ghost small" id="apNew">↻ Nouveau combat</button></div>
       <div id="apAn"></div><ol class="pl-hist" id="apHist"></ol></aside></div>
-    <p class="small mute section">Le coach rejoue la suite du combat ${N} fois pour chaque coup possible (Ulquiorra vise et fait ses critiques au hasard, comme dans le jeu ; ton équipe finit le combat avec le meilleur jeu automatique : techniques de renvoi gardées pour les coups annoncés, soin juste avant les coups de zone). Un écart de quelques points reste dans la marge du hasard.</p>`;
+    <p class="small mute section">Le coach rejoue la suite du combat ${N} fois pour chaque coup possible (Ulquiorra vise et fait ses critiques au hasard, comme dans le jeu ; ton équipe finit le combat en joueur fort : à chaque coup, tous les coups permis sont essayés et le meilleur est gardé ; aucune IA simple). Un écart de quelques points reste dans la marge du hasard.</p>`;
   g.querySelector('#apHost').scrollIntoView({ behavior: 'smooth', block: 'start' });
   let FW;
   try { FW = await ctx.loadBattleFrame(g.querySelector('#apHost')); } catch (e) { g.querySelector('#apAn').innerHTML = '<div class="pl-an b">L\'écran de combat du jeu n\'a pas pu se charger. Recharge la page.</div>'; return; }

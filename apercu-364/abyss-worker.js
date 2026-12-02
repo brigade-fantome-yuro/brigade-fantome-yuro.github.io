@@ -1,5 +1,5 @@
 // Mode test Abysse : combats contre Ulquiorra simulés avec le moteur du jeu 3.0 (engine3.js), sans ticket.
-// L'équipe du joueur joue en automatique : techniques spéciales dès qu'elles sont prêtes, technique dès qu'elle est prête, sinon attaque.
+// L'équipe du joueur est jouée sans IA simple : à chaque coup, tous les coups permis sont essayés avec le moteur du jeu (voir smartStep).
 importScripts('engine3.js?v=364');
 const S = self.BFStory, RND = Math.random;
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -15,21 +15,16 @@ const snap = b => { const e = b.enemies[0] || {}, A = e.abyss || {};
 const DEF = /lelouch|frieren|yhwach/i;
 const catOf = p => { try { return techniqueCategory(cardById(p.cardId)); } catch (e) { return null; } };
 const nameOf = p => { try { return (cardById(p.cardId) || {}).name || p.name || ''; } catch (e) { return p.name || ''; } };
-function stratPolicy(b, R) {
-  const i = S.actor(b); if (i < 0) return null; const p = b.players[i], boss = b.enemies[0] || {}, A = boss.abyss || {}, acts = [];
-  if (canFullPower(p)) acts.push('ultimate'); if (canHollowPurple(p)) acts.push('purple'); if (canRage(p)) acts.push('rage');
-  const ready = !(p.cooldown > 0) && !combatSpentSpecial(p) && !atomicLocked(p, p, b), cat = catOf(p), def = cat === 'tank' || DEF.test(nameOf(p));
-  const big = (A.ph === 2 && A.osc <= 1) || (A.ph === 3 && ((A.lz && A.lz.n <= 1) || A.last)), soon = (A.ph === 2 && A.osc <= 2) || A.ph === 3;
-  const al = b.players.filter(u => u.hp > 0), miss = al.reduce((a, u) => a + (u.maxHp - u.hp), 0), tot = al.reduce((a, u) => a + u.maxHp, 0), low = al.some(u => u.hp / u.maxHp < .35);
-  const eye = ((A.eye || {})[p.cardId] || 0) >= 2;
-  let use = ready;
-  if (ready && cat === 'healer') use = R.heal ? (low || (soon && miss >= tot * .12)) : (miss >= tot * .2 || al.some(u => u.hp / u.maxHp < .4));
-  else if (ready && def && R.hold) use = big || A.ph === 1 || eye;
-  else if (ready && R.burst && !def) use = !(A.hmax > 0 && !(A.broke > 0) && A.hierro > 4) || eye;
-  if (use) acts.push('skill'); acts.push('attack');
-  return { i, acts, t: 0 };
-}
-function autoStep(b, R) { if (!R) return S.auto(b); const m = stratPolicy(b, R); if (!m) return null; for (const a of m.acts) { try { return { b: S.step(b, a, m.i, m.t), mv: { i: m.i, a, t: m.t } }; } catch (e) { } } return null; }
+// Aucune IA simple : chaque coup de notre équipe est choisi en essayant tous les coups permis (attaque, technique, coups spéciaux)
+// avec le moteur du jeu et en gardant la meilleure position (PV d'Ulquiorra, PV et cartes en vie de l'équipe). Ulquiorra est joué par le jeu.
+let SM_K = 0;
+function abVal(b) { if (b.result === 'won') return 99; if (b.result) return -99; const e = b.enemies[0] || {}, al = b.players.filter(u => u.hp > 0);
+  return -3 * (e.maxHp ? e.hp / e.maxHp : 0) + al.reduce((a, u) => a + u.hp / u.maxHp, 0) + .6 * al.length + .25 * (((e.abyss || {}).ph || 1) - 1); }
+function smartStep(b) { const { moves } = abLegal(b); if (!moves.length) return null; const live = Math.random; let best = null; SM_K++;
+  for (const m of moves) { if (m.a === 'assist') continue; Math.random = seeded(SM_K * 7919 + 17); let nb = null; try { nb = abMove(b, m); } catch (e) { nb = null; } Math.random = live; if (!nb) continue; const v = abVal(nb); if (!best || v > best.v) best = { m, v }; }
+  if (!best) return null; try { return { b: abMove(b, best.m), mv: best.m }; } catch (e) { return null; } }
+// R === 'strat' : LE STRATÈGE (chaque coup : la suite du combat rejouée pour chaque option, la meilleure est jouée).
+function autoStep(b, R) { if (R === 'strat') { const res = abCoach(b, null, 6), m = res && res[0] && res[0].m; if (!m) return null; try { return { b: abMove(b, m), mv: m }; } catch (e) { return null; } } return smartStep(b); }
 function fight(team, seed, keep, R, full) {
   Math.random = seeded(seed);
   try {
@@ -64,7 +59,7 @@ function abMove(b, m) {
 const AB_PR = { hold: 1, heal: 1, burst: 0 };
 function abRoll(b, seed) {
   Math.random = seeded(seed);
-  try { let n = 0; while (!b.result && n < 400) { const r = autoStep(b, AB_PR) || S.auto(b); if (!r) break; b = r.b; n++; } return { won: b.result === 'won', alive: b.players.filter(u => u.hp > 0).length }; }
+  try { let n = 0; while (!b.result && n < 400) { const r = smartStep(b); if (!r) break; b = r.b; n++; } return { won: b.result === 'won', alive: b.players.filter(u => u.hp > 0).length }; }
   finally { Math.random = RND; }
 }
 function abCoach(b, chosen, n) {
@@ -113,10 +108,12 @@ onmessage = ({ data }) => {
     if (kind === 'check') { postMessage({ id, r: S.teamOk(data.team.map(u => u.name)) }); return; }
     if (kind === 'rate') {
       const n = Math.max(1, Math.min(500, data.n | 0)), base = (data.seed | 0) || 1; let w = 0, turns = 0, ph = [0, 0, 0, 0];
-      for (let k = 0; k < n; k++) { const f = fight(data.team, base + k * 7919, false); if (f.won) { w++; turns += f.turn; } else ph[f.ph]++; if (k % 20 === 19) postMessage({ id, prog: (k + 1) / n }); }
+      const R = data.strat ? 'strat' : null; if (R) { try { bfStoryPrep(); } catch (e) { } state.qty = state.qty || {}; state.story.assist = null; if (data.assist) { state.qty[data.assist] = Math.max(1, state.qty[data.assist] || 0); state.story.assist = data.assist; } }
+      for (let k = 0; k < n; k++) { const f = fight(data.team, base + k * 7919, false, R); if (f.won) { w++; turns += f.turn; } else ph[f.ph]++; if (R || k % 20 === 19) postMessage({ id, prog: (k + 1) / n }); }
       postMessage({ id, r: { n, w, turns: w ? turns / w : 0, lostAt: ph } }); return;
     }
     if (kind === 'replay') { const f = fight(data.team, data.seed | 0 || 1, true, data.rules || null, !!data.full); postMessage({ id, r: f }); return; }
+    if (kind === 'stratWin') { try { bfStoryPrep(); } catch (e) { } state.qty = state.qty || {}; state.story.assist = null; if (data.assist) { state.qty[data.assist] = Math.max(1, state.qty[data.assist] || 0); state.story.assist = data.assist; } let f = null; for (let k = 0; k < 4; k++) { f = fight(data.team, (data.seed | 0) + k * 104729, true, 'strat'); postMessage({ id, prog: (k + 1) / 4 }); if (f.won) break; } postMessage({ id, r: f }); return; }
     if (kind === 'win') { let f = null; for (let k = 0; k < 60; k++) { f = fight(data.team, (data.seed | 0) + k * 104729, true, data.rules || null); if (f.won) break; } postMessage({ id, r: f }); return; }
     // Plusieurs équipes, mêmes combats pour chacune (graines identiques) : sert au classement « Ma meilleure équipe ».
     if (kind === 'rateMany') { const out = []; const n = Math.max(1, data.n | 0), base = (data.seed | 0) || 7;
@@ -126,12 +123,6 @@ onmessage = ({ data }) => {
         for (let k = 0; k < n; k++) { const f = fight(team, base + k * 7919, false, data.rules || null); if (f.won) { w++; turns += f.turn; } else { ph[f.ph]++; dmg += (f.ph - 1) + (1 - f.bossPct); } }
         out.push({ w, n, turns: w ? turns / w : 0, lostAt: ph, prog: dmg }); postMessage({ id, prog: (ti + 1) / data.teams.length }); });
       postMessage({ id, r: out }); return; }
-    // Stratégie : toutes les combinaisons de règles sur les mêmes 200 combats ; la meilleure est comparée au jeu de base.
-    if (kind === 'strat') { const n = Math.max(20, data.n | 0 || 200), base = (data.seed | 0) || 11, V = [];
-      for (const hold of [0, 1]) for (const heal of [0, 1]) for (const burst of [0, 1]) V.push({ hold, heal, burst });
-      const res = V.map((R, vi) => { let w = 0, ph = [0, 0, 0, 0], turns = 0; const RR = R.hold || R.heal || R.burst ? R : null;
-        for (let k = 0; k < n; k++) { const f = fight(data.team, base + k * 7919, false, RR); if (f.won) { w++; turns += f.turn; } else ph[f.ph]++; }
-        postMessage({ id, prog: (vi + 1) / V.length }); return { R, w, n, lostAt: ph, turns: w ? turns / w : 0 }; });
-      postMessage({ id, r: res }); return; }
+
   } catch (e) { postMessage({ id, err: String(e && e.message || e) }); }
 };

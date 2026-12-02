@@ -10,7 +10,7 @@ const DEF = /lelouch|frieren|yhwach/i;
 
 // Workers : un pour la liste des cartes, plusieurs en parallèle pour les classements.
 const pool = []; let seq = 0; const wait = new Map();
-function worker(k) { if (!pool[k]) { const w = new Worker('abyss-worker.js?v=364'); w.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; pool[k] = w; } return pool[k]; }
+function worker(k) { if (!pool[k]) { const w = new Worker('abyss-worker.js?v=364p'); w.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; pool[k] = w; } return pool[k]; }
 const ask = (k, msg, p) => new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko, p }); worker(k).postMessage({ ...msg, id }); });
 const NW = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
 async function rateAll(teams, n, onProg, seed = 7) {
@@ -59,7 +59,7 @@ export async function abyssBestPage(m, ctx = {}) {
       L = rank(T2, await rateAll(T2.map(t => t.map(unit)), 60, k => prog('Étape 2/4 : 25 meilleures × 60 combats', .45 + k * .25), 101));
       const T3 = L.slice(0, 5).map(x => x.t);
       L = rank(T3, await rateAll(T3.map(t => t.map(unit)), 200, k => prog('Étape 3/4 : 5 meilleures × 200 combats', .7 + k * .3), 9001));
-      // Étape 4 : LE STRATÈGE rejoue les 10 meilleures (il choisit chaque coup en simulant la suite) : l'IA simple sous-estime certaines équipes (ex. Seiichi / Lelouch / Yamamoto : 34 % en IA simple, ≈ 70 % avec le Stratège).
+      // Étape 4 : LE STRATÈGE rejoue les 10 meilleures (il choisit chaque coup en simulant la suite) : c'est son résultat qui fait le classement.
       const T4 = [...new Set([...T3, ...T2.slice(0, 10)])].slice(0, 10), SF = 6;
       const ST = new Array(T4.length); { const parts = Array.from({ length: NW }, () => []); T4.forEach((t, i) => parts[i % NW].push(i)); const dn = new Array(T4.length).fill(0);
         await Promise.all(parts.map((idx, k) => (async () => { for (const i of idx) { ST[i] = await ask(k, { kind: 'stratRate', team: T4[i].map(unit), n: SF, rollouts: 6, seed: 5000, assist: 408 }, p => { dn[i] = p; prog(`Étape 4/4 : le Stratège rejoue les ${T4.length} meilleures × ${SF} combats`, dn.reduce((a, b) => a + b, 0) / T4.length); }); } })())); }
@@ -80,7 +80,7 @@ function teamRow(x, i) {
   const r = x.r, p = pctOf(r), lost = r.n - r.w, L = r.lostAt || [0, 0, 0, 0];
   return `<div class="vz-best${i ? '' : ' top'}"><div class="rk">${i + 1}</div>
     <div class="cards">${x.t.map(c => `<figure><div class="im">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><figcaption><b>${short(c.n)}</b><span>${c.st}★ ${(c.t || []).map(chip).join('')}</span></figcaption></figure>`).join('')}</div>
-    <div class="st">${r.sn ? `<span class="big">${Math.round(r.sw / r.sn * 100)} %</span><span class="small"><b>Avec le Stratège :</b> ${r.sw} victoires sur ${r.sn} combats</span><span class="small mute">IA simple : ${p.toFixed(0)} %</span>` : `<span class="big">${p.toFixed(0)} %</span>`}<span class="small mute">${r.w} victoires sur ${r.n}${r.w ? ` · ${r.turns.toFixed(1).replace('.', ',')} manches` : ''}</span>
+    <div class="st">${r.sn ? `<span class="big">${Math.round(r.sw / r.sn * 100)} %</span><span class="small"><b>Avec le Stratège :</b> ${r.sw} victoires sur ${r.sn} combats</span><span class="small mute">Joueur fort : ${p.toFixed(0)} %</span>` : `<span class="big">${p.toFixed(0)} %</span>`}<span class="small mute">${r.w} victoires sur ${r.n}${r.w ? ` · ${r.turns.toFixed(1).replace('.', ',')} manches` : ''}</span>
       ${lost ? bars([1, 2, 3].map(k => ({ t: `S'arrête en phase ${k}`, v: L[k], max: r.n, lab: L[k], c: TC[PH[k - 1].t] }))) : '<p class="small" style="color:var(--ok)">Aucune défaite.</p>'}
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" data-view="${i}">👁 Voir la victoire (coup par coup ◀ ▶)</button><button class="btn ghost small" data-strat="${i}">Stratégie</button></div></div></div>`;
 }
@@ -95,7 +95,7 @@ function assistHTML(team, own) {
 }
 function drawResults(m, res, own) {
   const el = m.querySelector('#abRes'); if (!res.length) { el.innerHTML = ''; return; }
-  el.innerHTML = sec('Classement', 'Tes meilleures équipes', `<div class="vz-bestlist">${res.map(teamRow).join('')}</div><p class="note">200 combats simulés par équipe, jeu automatique (techniques dès qu'elles sont prêtes). Une victoire = les 3 phases battues ; un boss tombé avant la phase 3 (brûlure, saignement) passe à la phase suivante.</p>`);
+  el.innerHTML = sec('Classement', 'Tes meilleures équipes', `<div class="vz-bestlist">${res.map(teamRow).join('')}</div><p class="note">Classement fait par le Stratège : à chaque coup, il rejoue la suite du combat pour chaque option et joue la meilleure. Le chiffre « joueur fort » vient des étapes de tri (200 combats où chaque coup permis est essayé et le meilleur gardé, sans prévoir la suite). Aucune IA simple. Une victoire = les 3 phases battues.</p>`);
   try { el.insertAdjacentHTML('beforeend', assistHTML(res[0].t, own)); } catch (e) { /* rien */ }
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewFight(m, res[+b.dataset.view]));
   el.querySelectorAll('[data-strat]').forEach(b => b.onclick = async () => { b.disabled = true; await computeStrat(m, res[+b.dataset.strat]); b.disabled = false; });
@@ -103,17 +103,11 @@ function drawResults(m, res, own) {
 
 // ---------- Stratégie ----------
 const RULES_OF = new Map(); const keyOf = x => x.t.map(c => c.id + ':' + c.st).join(',');
-async function computeStrat(m, x) {
-  const el = m.querySelector('#abStrat'); el.innerHTML = sec('Stratégie', 'Calcul en cours…', '<div id="abSP"></div>');
-  const team = x.t.map(c => ({ name: c.n, stars: c.st }));
-  const res = await ask(1 % NW, { kind: 'strat', team, n: 200, seed: 9001 }, k => { const p = el.querySelector('#abSP'); if (p) p.innerHTML = `<div class="vz-gauge"><div class="tr"><span class="fl" style="width:${(k * 100).toFixed(0)}%;transform:none"></span></div><div class="lg"><span>8 façons de jouer × 200 combats</span><span>${Math.round(k * 100)} %</span></div></div>`; });
-  drawStrat(m, x, res); return res;
-}
-const RULE = { hold: ['shield', 'Réserver la technique de renvoi pour le coup annoncé'], heal: ['heart', 'Soigner juste avant les coups de zone'], burst: ['bolt', 'Techniques de dégâts quand le Hierro cède'] };
-function drawStrat(m, x, res) {
-  const el = m.querySelector('#abStrat'); if (!res || !res.length) return;
-  const base = res.find(v => !v.R.hold && !v.R.heal && !v.R.burst), best = res.slice().sort((a, b) => b.w - a.w || (a.R.hold + a.R.heal + a.R.burst) - (b.R.hold + b.R.heal + b.R.burst))[0];
-  const gain = best.w - base.w, on = Object.keys(RULE).filter(k => best.R[k]); RULES_OF.set(keyOf(x), on.length ? best.R : null);
+async function computeStrat(m, x) { drawStrat(m, x); }
+function drawStrat(m, x) {
+  const el = m.querySelector('#abStrat'); if (!x || !x.r) return;
+  RULES_OF.set(keyOf(x), null); const r = x.r, sp = r.sn ? Math.round(r.sw / r.sn * 100) : null;
+
   const cs = x.t, spd = c => Math.round((BASE3[c.id] || [0, 0, 100])[2]), order = cs.slice().sort((a, b) => spd(b) - spd(a));
   const has = f => cs.filter(f), heal = has(c => CAT3[c.id] === 'healer'), def = has(c => CAT3[c.id] === 'tank' || DEF.test(c.n)), dmg = has(c => !def.includes(c) && !heal.includes(c));
   const adv = t => cs.filter(c => (TYPES3[c.id] || c.t || []).includes(t)), weak = t => cs.filter(c => (TYPES3[c.id] || c.t || []).includes(BEATS[t]));
@@ -128,10 +122,10 @@ function drawStrat(m, x, res) {
     const L = (x.r.lostAt || [])[k + 1] || 0;
     return `<div class="vz-ph" style="--c:${TC[P.t]}"><div class="top"><span class="n">${k + 1}</span>${chip(P.t)}</div><h3>${P.name}</h3><div class="small mute">${L} défaite${L > 1 ? 's' : ''} sur ${x.r.n} ici</div><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`; };
   el.innerHTML = sec('Stratégie personnalisée', short(cs[0].n) + ' · ' + short(cs[1].n) + ' · ' + short(cs[2].n), `
-    ${tiles([['gift', (best.w / best.n * 100).toFixed(0) + ' %', `de victoires avec cette stratégie (${best.w}/${best.n})`, '#7fc79a', true], ['cycle', (base.w / base.n * 100).toFixed(0) + ' %', 'en jouant chaque technique dès qu\'elle est prête'], ['bolt', (gain >= 0 ? '+' : '') + gain, 'victoires sur les mêmes 200 combats', gain > 0 ? '#7fc79a' : '#9b928a']])}
+    ${tiles([['gift', sp != null ? sp + ' %' : '—', sp != null ? `de victoires avec le Stratège (${r.sw}/${r.sn})` : 'Stratège pas encore lancé sur cette équipe', '#7fc79a', true], ['cycle', Math.round(r.w / r.n * 100) + ' %', `en joueur fort, sans prévoir la suite (${r.w}/${r.n})`]])}
     <h3>Ordre de jeu (vitesse)</h3><div class="vz-flow">${order.map((c, i) => `${i ? '<span class="vz-arrow">→</span>' : ''}<div class="vz-step"><span class="num">${spd(c)}</span><b>${short(c.n)}</b><span>${CAT[CAT3[c.id]] || ''}</span></div>`).join('')}<span class="vz-arrow">·</span><div class="vz-step" style="--c:#9a6bff"><span class="num">112-122</span><b>Ulquiorra</b><span>selon la phase</span></div></div>
-    <h3>Règles retenues</h3>${on.length ? mech(on.map(k => [RULE[k][0], RULE[k][1], k === 'hold' ? `${names(def)} : seulement juste avant CERO OSCURAS, la Lanza ou le dernier Cero (librement en phase 1).` : k === 'heal' ? `${names(heal)} : juste avant les coups de zone, ou si un allié passe sous 35 %.` : `${names(dmg)} : attaque tant que le Hierro a plus de 4 points, technique ensuite.`, '#7fc79a'])) : '<p>Le plus simple est le meilleur ici : <b>chaque technique dès qu\'elle est prête</b>. Aucune règle testée ne fait mieux sur les mêmes 200 combats.</p>'}
-    <p class="note">Toujours : une carte à 2 attaques d'affilée lance sa technique si elle est prête (sinon elle devient « observée »). Cible : Ulquiorra est seul. Règles testées : ${Object.values(RULE).map(r => r[1].toLowerCase()).join(' ; ')}, et leurs combinaisons (8 façons de jouer, mêmes combats).</p>
+    <p class="note">Le Stratège ne suit aucune règle fixe : à chaque coup, il rejoue la suite du combat pour chaque option (attaque, technique, coups spéciaux) et garde la meilleure. Les repères ci-dessous résument ce qu'il fait le plus souvent.</p>
+
     <h3>Phase par phase</h3><div class="vz-tl">${[0, 1, 2].map(ph).join('')}</div>`);
 }
 
@@ -141,9 +135,9 @@ async function viewFight(m, x) {
   const el = m.querySelector('#abView'); el.innerHTML = sec('Combat', 'Recherche d\'un combat gagnant…', '');
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const rules = RULES_OF.get(keyOf(x)) || null;
-  const f = await ask(0, { kind: 'win', team: x.t.map(c => ({ name: c.n, stars: c.st })), seed: 31, rules });
+  const f = await ask(0, { kind: 'stratWin', team: x.t.map(c => ({ name: c.n, stars: c.st })), seed: 31, assist: 408 }, k => { el.innerHTML = sec('Combat', `Le Stratège joue le combat… ${Math.round(k * 100)} %`, ''); });
   const S = f.steps; let k = 0, play = true, tm = null;
-  el.innerHTML = sec('Combat pas à pas', `${f.won ? 'Victoire' : 'Défaite'} en ${S[S.length - 1].s.turn} manches`, `<p class="note" style="margin-top:0">${rules ? 'Joué avec la stratégie personnalisée ci-dessus.' : 'Jeu automatique : chaque technique dès qu\'elle est prête.'}</p><div class="vz-arena" id="abAr"></div>
+  el.innerHTML = sec('Combat pas à pas', `${f.won ? 'Victoire' : 'Défaite'} en ${S[S.length - 1].s.turn} manches`, `<p class="note" style="margin-top:0">${'Joué par le Stratège (chaque coup choisi en rejouant la suite du combat), avec Rimuru en aide.'}</p><div class="vz-arena" id="abAr"></div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn ghost small" data-k="0">⏮</button><button class="btn ghost small" data-k="-1">◀</button><button class="btn primary small" data-k="p">⏸ Pause</button><button class="btn ghost small" data-k="1">▶</button><button class="btn ghost small" data-k="9">⏭</button><span class="small mute" id="abK"></span></div>
     <ul class="list small" id="abLog" style="margin-top:12px"></ul>`);
   const ar = el.querySelector('#abAr');

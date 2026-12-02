@@ -77,18 +77,18 @@ export function abyssPage(m) { m.innerHTML = abyssGuide(); }
 
 // ---------- Mode test ----------
 let W = null, seq = 0; const wait = new Map();
-const call = (msg, onProg) => { if (!W) { W = new Worker('abyss-worker.js?v=364'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
+const call = (msg, onProg) => { if (!W) { W = new Worker('abyss-worker.js?v=364p'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
   return new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko, p: onProg }); W.postMessage({ ...msg, id }); }); };
 
 // Équipe enregistrée au mode test (ou la meilleure équipe simulée) et simulation de N combats : utilisé par « Quoi acheter ? ».
 export function savedTeam() { try { const t = JSON.parse(localStorage.bf_abyss_team || '[]'); if (Array.isArray(t) && t.length === 3 && t.every(x => x && x.name)) return t; } catch (e) { /* rien */ } return ABYSS_TEAMS[0].t.map(name => ({ name, stars: 0 })); }
-export async function rateTeam(team, n = 200, onProg) { const r = await call({ kind: 'rate', team, n, seed: (Math.random() * 1e9) | 0 }, onProg); const p = Math.round(r.w / r.n * 100); try { localStorage.bf_abyss_rate = String(p); } catch (e) { /* rien */ } return { p, ...r }; }
+export async function rateTeam(team, n = 12, onProg) { const r = await call({ kind: 'rate', strat: true, team, n: Math.min(24, n), seed: (Math.random() * 1e9) | 0 }, onProg); const p = Math.round(r.w / r.n * 100); try { localStorage.bf_abyss_rate = String(p); } catch (e) { /* rien */ } return { p, ...r }; }
 export async function abyssTestPage(m) {
   m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Abysse · simulation', title: 'Mode test Abysse', lead: 'Choisis 3 cartes et leurs étoiles, lance des combats contre Ulquiorra simulés avec le moteur du jeu 3.0. Aucun ticket dépensé. <a href="#guide/abysse-equipe">Trouver ma meilleure équipe →</a>', jp: '試練', img: PORTRAIT.lelouch, tag: 'Simulation' })}
     <div class="card section"><h2>Ton équipe</h2><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="small mute">Équipes conseillées :</span>${ABYSS_TEAMS.map((x, i) => `<button class="btn ghost small" data-abt="${i}">${x.t.map(n => esc(n.split(' (')[0].split(' ')[0])).join(' · ')} (≈ ${teamPct(x)} %)</button>`).join('')}</div><div id="abPick" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))"><div class="empty">Chargement du moteur 3.0…</div></div>
       <p class="small mute" id="abRule" style="margin-top:8px">Règle 3.0 : une seule carte par catégorie de technique (les types peuvent se répéter).</p>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-        <div><label for="abN">Combats</label><select id="abN"><option>50</option><option selected>100</option><option>200</option><option>500</option></select></div>
+        <div><label for="abN">Combats joués par le Stratège</label><select id="abN"><option>6</option><option selected>12</option><option>24</option></select></div>
         <button class="btn primary" id="abGo" disabled>Lancer les combats</button><button class="btn ghost" id="abOne" disabled>Rejouer un combat pas à pas</button></div>
       <div id="abOut" style="margin-top:12px"></div></div>
     <div class="card section" id="abRep" style="display:none"></div>
@@ -121,7 +121,7 @@ export async function abyssTestPage(m) {
   m.querySelectorAll('[data-abt]').forEach(b => b.onclick = () => { const x = ABYSS_TEAMS[+b.dataset.abt]; pick.querySelectorAll('.ab-slot').forEach((el, k) => { const c = byName.get(x.t[k].toLowerCase()); if (c) el.querySelector('.abC').value = label(c); el.querySelector('.abS').value = '0'; }); refresh(); });
   go.onclick = async () => { const t = refresh(); if (!t) return; go.disabled = one.disabled = true; const n = +m.querySelector('#abN').value;
     out.innerHTML = '<div class="msg">Combats en cours… <span id="abP">0 %</span></div>';
-    try { const r = await call({ kind: 'rate', team: t, n, seed: (Math.random() * 1e9) | 0 }, p => { const e = m.querySelector('#abP'); if (e) e.textContent = Math.round(p * 100) + ' %'; });
+    try { const r = await call({ kind: 'rate', strat: true, team: t, n, seed: (Math.random() * 1e9) | 0 }, p => { const e = m.querySelector('#abP'); if (e) e.textContent = Math.round(p * 100) + ' %'; });
       const pct = r.w / r.n * 100, L = r.lostAt;
       const lost = r.n - r.w; try { localStorage.bf_abyss_rate = String(Math.round(pct)); } catch (e) { /* rien */ }
       out.innerHTML = tiles([['gift', pct.toFixed(pct < 10 && pct > 0 ? 1 : 0).replace('.', ',') + ' %', `de victoires (<b>${r.w}</b> sur ${r.n})`, pct >= 50 ? '#7fc79a' : '#ff3b54', true], ['clock', r.w ? r.turns.toFixed(1).replace('.', ',') : '—', 'manches par victoire'], ['ticket', lost, 'tickets qu\'auraient coûté les défaites', '#9b928a']]) +
@@ -130,7 +130,7 @@ export async function abyssTestPage(m) {
     } catch (e) { out.innerHTML = `<div class="msg">Erreur : ${esc(e.message)}</div>`; }
     refresh(); };
   one.onclick = async () => { const t = refresh(); if (!t) return; one.disabled = true; const rep = m.querySelector('#abRep'); rep.style.display = ''; rep.innerHTML = '<div class="msg">Combat en cours…</div>';
-    try { const f = await call({ kind: 'replay', team: t, seed: (Math.random() * 1e9) | 0 }); showReplay(rep, f, team()); } catch (e) { rep.innerHTML = `<div class="msg">Erreur : ${esc(e.message)}</div>`; }
+    try { const f = await call({ kind: 'replay', rules: 'strat', team: t, seed: (Math.random() * 1e9) | 0 }); showReplay(rep, f, team()); } catch (e) { rep.innerHTML = `<div class="msg">Erreur : ${esc(e.message)}</div>`; }
     refresh(); };
 }
 

@@ -1,7 +1,7 @@
 // Brigade Fantôme : page « Boutiques & quoi acheter pour progresser » (MAJ 3.0 de YURO).
 // Prix et taux relevés dans le code du jeu 3.0 (01/12/2026) : packs, ECO.shop, towerCoinFor, PRESTIGE, cadres et titres.
 import { tile, tiles, bars, sec, hero, PORTRAIT } from './v3-viz.js';
-import { castleShopBlock, bindCastleShop } from './v3-buy.js';
+import { castleShopBlock, bindCastleShop } from './v3-buy.js?v=364p';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toLocaleString('fr-FR');
 const pct = v => String(v).replace('.', ',') + ' %';

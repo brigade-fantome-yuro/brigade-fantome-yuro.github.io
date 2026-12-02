@@ -11,15 +11,15 @@ import { duelRate } from './ranked.js?v=364';
 import * as SCAN from './scan.js?v=364';
 import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=364';
 import { itemsPage } from './v3-items.js?v=364';
-import { shopPage } from './v3-shop.js?v=364';
+import { shopPage } from './v3-shop.js?v=364p';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=364o';
 import { CAT3, teamCatOk } from './cards3.js?v=364';
-import { abyssPage, abyssTestPage } from './v3-abyss.js?v=364';
+import { abyssPage, abyssTestPage } from './v3-abyss.js?v=364p';
 import { passPage } from './v3-pass.js?v=364';
-import { buyPage } from './v3-buy.js?v=364';
-import { abyssBestPage } from './v3-abyss-best.js?v=364';
-import { abyssPlayPage } from './v3-abyss-play.js?v=364';
+import { buyPage } from './v3-buy.js?v=364p';
+import { abyssBestPage } from './v3-abyss-best.js?v=364p';
+import { abyssPlayPage } from './v3-abyss-play.js?v=364p';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });

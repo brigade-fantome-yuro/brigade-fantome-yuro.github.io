@@ -2,7 +2,7 @@
 // Chiffres du code du jeu 3.0 : ECO.shop (prix et limites par saison du château), ECO.starShards = 10, CARD_STAR_BONUS [0,1,3,5,7,10],
 // towerCoinFor (pièces = somme de 10 + floor(étage/5) jusqu'au record), ABYSS.reward. Seule boutique de récompenses du jeu : celle du château (tower-shop.js).
 import { tile, flow, gauge, mech, sec, podium, profiles, fmt, hero, PORTRAIT, IC } from './v3-viz.js';
-import { savedTeam, rateTeam } from './v3-abyss.js';
+import { savedTeam, rateTeam } from './v3-abyss.js?v=364p';
 
 export const SHOP = { ticket: { p: 150, max: 6 }, shard: { p: 25, max: 50 }, reset: { p: 100, max: 6 } };
 export const SHOP_ALL = SHOP.ticket.p * SHOP.ticket.max + SHOP.shard.p * SHOP.shard.max + SHOP.reset.p * SHOP.reset.max; // 2 750
@@ -59,7 +59,7 @@ export function bindCastleShop(root, id = 'cs') {
   P.addEventListener('input', draw); R.addEventListener('input', draw); draw();
   const T = root.querySelector('#' + id + 'T'), Tm = root.querySelector('#' + id + 'Tm');
   if (T) T.onclick = async () => { const team = savedTeam(), old = Tm.innerHTML; T.disabled = true; T.textContent = 'Simulation… 0 %';
-    try { const r = await rateTeam(team, 200, k => { T.textContent = 'Simulation… ' + Math.round(k * 100) + ' %'; }); P.value = r.p; draw();
+    try { const r = await rateTeam(team, 12, k => { T.textContent = 'Simulation… ' + Math.round(k * 100) + ' %'; }); P.value = r.p; draw();
       Tm.innerHTML = `<b>${r.w} victoires sur ${r.n}</b> pour ${team.map(x => short(x.name)).join(' · ')} · <a href="#guide/abysse-test">changer d'équipe</a>`; }
     catch (e) { Tm.innerHTML = 'Simulation impossible : ' + e.message + ' · ' + old; }
     T.disabled = false; T.textContent = 'Tester mon équipe'; };
