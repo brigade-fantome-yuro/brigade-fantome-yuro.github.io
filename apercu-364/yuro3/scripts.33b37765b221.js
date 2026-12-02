@@ -3088,5 +3088,3 @@ if(!globalThis.__yuroSkip)try{(function(){
 })();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"detail-compact.js");}
 globalThis.__yuroSkip=0;
-
-

@@ -1047,5 +1047,3 @@ Object.assign(globalThis,{detailTypeColor,detailDecorHTML,equipRailHTML});
 })();
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"card-detail-decor.js");}
 globalThis.__yuroSkip=0;
-
-

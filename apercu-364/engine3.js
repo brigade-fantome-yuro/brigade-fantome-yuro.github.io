@@ -1,11 +1,11 @@
 /* Moteur de combat YURO 3.0 pour les simulateurs de la Brigade Fantôme.
-   Le moteur est CELUI DU JEU (scripts du jeu du 01/12/2026, dossier yuro3/, repris avec l'accord du développeur) :
+   Le moteur est CELUI DU JEU (scripts du jeu du 02/12/2026, dossier yuro3/, repris avec l'accord du développeur) :
    mêmes règles, stats, vitesse, critiques, types, techniques, modules et gardiens que dans le jeu.
    Dans un worker, on charge le jeu derrière un environnement neutre (yuro3/shim.js) ; dans l'écran de combat, le jeu tourne dans la vraie page.
    Fichier généré par tools/build-engine3.py. */
 (function(G){
-var YV='20261201';
-var FILES=["i18n.7dec8aa0ddfc.js", "scripts.5d5eb5188579.js", "scripts.bd4b3ca65a4c.js", "scripts.6ceba2ab81c4.js", "scripts.b39e65d4b7c8.js", "scripts.52260dcc4fb4.js", "scripts.cfc86308745c.js", "scripts.dc723478c23a.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.028403fe1244.js", "scripts.11680c52bfb2.js"];
+var YV='20261202';
+var FILES=["i18n.ecf438f6a247.js", "scripts.11bdcfeb9ec6.js", "scripts.bd4b3ca65a4c.js", "scripts.884c2879ac80.js", "scripts.b39e65d4b7c8.js", "scripts.52260dcc4fb4.js", "scripts.077c03b031d6.js", "scripts.dc723478c23a.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.37efd45704c2.js", "scripts.11680c52bfb2.js"];
 // Base des fichiers : dossier de ce script (worker classique) ; un worker « blob » doit poser self.__bfBase (URL du site) avant importScripts.
 var BASE=G.__bfBase||(function(){try{var h=String(G.location&&G.location.href||'');return /^blob:|^data:/.test(h)?'':h.replace(/[^\/]*$/,'');}catch(e){return '';}})();
 if(typeof importScripts==='function'&&typeof towerActCore==='undefined'){importScripts(BASE+'yuro3/shim.js?v='+YV);FILES.forEach(function(f){try{importScripts(BASE+'yuro3/'+f+'?v='+YV);}catch(e){}});}

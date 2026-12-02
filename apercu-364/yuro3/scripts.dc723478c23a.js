@@ -2511,5 +2511,3 @@ function cardSpecialHTML(card){const t=cardSpecialTechniques(card);if(!t)return 
 if(!globalThis.__yuroSkip)try{if(typeof combatCardInfoHTML==='function'){const combatCardInfoBeforeSpecial=combatCardInfoHTML;combatCardInfoHTML=function(card){return cardSpecialHTML(card)+combatCardInfoBeforeSpecial.apply(this,arguments);};}
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"technique-info.js");}
 globalThis.__yuroSkip=0;
-
-

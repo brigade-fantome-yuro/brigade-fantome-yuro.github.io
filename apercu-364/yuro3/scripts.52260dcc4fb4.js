@@ -2610,5 +2610,3 @@ function duelSimPanelHTML(d){const b=d.battle,s=b.sim,pk=s.picks||[],order=s.pen
   return '<li class="so-sim-row '+(me?'is-ally':'is-foe')+(p?' is-set':'')+'">'+(u?'<img src="'+escapeHTML(u.image||'')+'" alt="">':'<span class="so-sim-q">'+(p?.hidden?'PRÊT':'')+'</span>')+'<span class="so-tag" aria-hidden="true">'+(pos>=0?'<b>'+(pos+1)+'</b>':'')+(me?'TOI':'ADV')+'</span><span class="so-sim-state">'+state+'</span></li>';};
  return '<aside class="speed-order so-sim" aria-label="Échange en cours"><p class="so-sim-head">Échange '+(s.ex||1)+' · manche '+(b.round||1)+'</p><ol>'+row(1-d.side)+'<li class="so-sim-vs" aria-hidden="true">VS</li>'+row(d.side)+'</ol><p class="so-sim-help">La carte la plus rapide joue en premier.</p></aside>';}
 globalThis.__yuroSkip=0;
-
-

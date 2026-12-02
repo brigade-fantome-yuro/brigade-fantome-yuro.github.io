@@ -1003,5 +1003,3 @@ if(!globalThis.__yuroSkip)try{save();
 if(!globalThis.__yuroSkip)try{if(initialRoute.animeIndex)history.replaceState(null,'',routeHash());
 }catch(e){globalThis.__yuroSkip=1;globalThis.__yuroBundleError(e,"app.js");}
 globalThis.__yuroSkip=0;
-
-
