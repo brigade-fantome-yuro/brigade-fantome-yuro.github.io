@@ -126,7 +126,7 @@ function duelPolicy(D){var pb=duelPersp(D.b,D.s),T=duelTargets(pb);if(!T.length)
   return {i:i,order:order,t:t};}
 function duelPolicyStep(D){var m=duelPolicy(D);if(!m)return null;for(const a of m.order){try{return {D:duelStep(D,{i:m.i,a:a,t:m.t}),mv:{i:m.i,a:a,t:m.t}};}catch(e){}}return null;}
 // ---- Ranked TOUR PAR TOUR (jeu du 02/12 après-midi) : chaque manche, toutes les cartes des deux camps jouent une fois, de la plus rapide à la plus lente (speedCmp du jeu). ----
-function tbStart(A,B,starter){var D=duelStart(A,B,starter|0);D.tb=1;return tbAdvance(D);}
+function tbStart(A,B,starter){var D=duelStart(A,B,starter|0);D.tb=1;D.b.log=['Le combat ranked commence. Chaque carte joue à son tour, de la plus rapide à la plus lente (les deux équipes mélangées).'];return tbAdvance(D);}
 function tbOrder(b){var L=[];[0,1].forEach(function(s){duelTeam(b,s).forEach(function(u,i){if(duelReady(u))L.push({s:s,i:i,u:u});});});L.sort(function(x,y){return speedCmp(x.u,y.u)||x.s-y.s||x.i-y.i;});return L;}
 function tbAdvance(D){var b=D.b;for(var g=0;g<6;g++){var w=duelWinner(b);if(w!=null){D.winner=w;D.s=null;D.next=null;return D;}var L=tbOrder(b);if(L.length){D.s=L[0].s;D.next=L[0].i;return D;}if(g&&b===D.b)b=D.b=structuredClone(b);duelRoundTicks(b);if(b.turn>60){D.winner=duelHpCap(b);D.s=null;D.next=null;return D;}}D.winner=duelHpCap(b);return D;}
 function tbStep(D,mv){if(D.winner!=null)throw Error('Match terminé.');var side=D.s,i=Number.isInteger(D.next)?D.next:mv.i;var r=duelRun(D.b,side,{i:i,a:mv.a,t:mv.t});if(!r)throw Error('Action impossible.');
