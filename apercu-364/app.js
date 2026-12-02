@@ -13,7 +13,7 @@ import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } f
 import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
-import { modulesPage } from './v3-modules.js?v=364x';
+import { modulesPage } from './v3-modules.js?v=364z';
 import { CAT3, teamCatOk } from './cards3.js?v=364';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=364y';
 import { passPage } from './v3-pass.js?v=364';
