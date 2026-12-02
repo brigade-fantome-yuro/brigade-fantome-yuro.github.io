@@ -27,7 +27,7 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
   var FILES=["i18n.ecf438f6a247.js", "scripts.11bdcfeb9ec6.js", "scripts.bd4b3ca65a4c.js", "scripts.884c2879ac80.js", "scripts.b39e65d4b7c8.js", "scripts.52260dcc4fb4.js", "scripts.077c03b031d6.js", "scripts.dc723478c23a.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.37efd45704c2.js", "scripts.11680c52bfb2.js"];
   var load=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=e.onerror=function(){res()};document.head.appendChild(e);});};
   for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
-  await load('engine3.js?v='+v);await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);
+  await load('engine3.js?v='+v);await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);await load('ranked-frame.js?v='+v);
   var f=document.createElement('script');f.src='fx.js?v='+v;f.onload=f.onerror=function(){var u=document.createElement('script');u.src='yuro-ui.js?v='+v;u.onload=u.onerror=function(){window.__bfReady=true;try{parent.postMessage('bf-frame-ready','*')}catch(e){}};document.body.appendChild(u);};document.body.appendChild(f);
 })();
 </script></body></html>
