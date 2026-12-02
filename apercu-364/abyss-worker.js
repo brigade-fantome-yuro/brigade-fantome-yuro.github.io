@@ -92,6 +92,13 @@ onmessage = ({ data }) => {
       Math.random = seeded((data.seed | 0) || 1); let b; try { b = S.create({ mode: 'abyss', team: data.team }); } finally { Math.random = RND; }
       AB_PL = { H: [b], M: [null], k: 0 }; postMessage({ id, r: abView() }); return;
     }
+    // Le Stratège joue l'Abysse : à chaque coup, toutes les options rejouées avec le moteur du jeu (comme le coach), on joue la meilleure.
+    if (kind === 'stratRate') { const F = Math.max(1, data.n | 0 || 6), N = Math.max(4, Math.min(16, data.rollouts | 0 || 6)); let w = 0, done = 0; const save = AB_PL;
+      for (let s = 0; s < F; s++) { try { bfStoryPrep(); } catch (e) { } state.qty = state.qty || {}; state.story.assist = null; if (data.assist) { state.qty[data.assist] = Math.max(1, state.qty[data.assist] || 0); state.story.assist = data.assist; }
+        Math.random = seeded(((data.seed | 0) || 5000) + s * 13); let b; try { b = S.create({ mode: 'abyss', team: data.team }); } finally { Math.random = RND; }
+        for (let g = 0; g < 300 && b && !b.result; g++) { const res = abCoach(b, null, N); const m = res && res[0] && res[0].m; if (!m) break; b = abMove(b, m); }
+        if (b && b.result === 'won') w++; done++; postMessage({ id, prog: done / F }); }
+      AB_PL = save; postMessage({ id, r: { w, n: F } }); return; }
     if (kind === 'pact') { const b = AB_PL.H[AB_PL.k], nb = abMove(b, data.m); AB_PL.H = AB_PL.H.slice(0, AB_PL.k + 1); AB_PL.M = AB_PL.M.slice(0, AB_PL.k + 1); AB_PL.H.push(nb); AB_PL.M.push(data.m); AB_PL.k++; postMessage({ id, r: abView() }); return; }
     if (kind === 'pgoto') { AB_PL.k = Math.max(0, Math.min(AB_PL.H.length - 1, data.k | 0)); postMessage({ id, r: abView() }); return; }
     if (kind === 'pcoach') { const k = data.k | 0, b = AB_PL.H[k - 1], m = AB_PL.M[k]; if (!b || !m) { postMessage({ id, r: null }); return; } postMessage({ id, r: { k, res: abCoach(b, m, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }

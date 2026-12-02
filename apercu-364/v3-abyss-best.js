@@ -37,7 +37,7 @@ export async function abyssBestPage(m, ctx = {}) {
   const byId = new Map(data.cards.map(c => [c.id, c])); CARDS = data.cards;
   const mine = Object.entries(own).map(([id, st]) => { const c = byId.get(+id); return c ? { ...c, st: Math.max(0, Math.min(5, +st || 0)) } : null; }).filter(Boolean);
   if (mine.length < 3) { root.innerHTML = sec('Ta collection', 'Il faut au moins 3 LR', `<p>Importe ta collection (ou ajoute tes LR et leurs étoiles) pour que le site connaisse tes cartes.</p><div class="row" style="gap:10px"><a class="btn primary" href="#meslr">Mes LR</a><a class="btn ghost" href="#guide/abysse-test">Tester une équipe à la main</a></div>`); return; }
-  const sig = mine.map(c => c.id + ':' + c.st).sort().join(',');
+  const sig = 'st3|' + mine.map(c => c.id + ':' + c.st).sort().join(',');
   let cache = null; try { cache = JSON.parse(localStorage.bf_abyss_best || 'null'); } catch (e) { /* rien */ }
   root.innerHTML = sec('Ta collection', `${mine.length} LR prises en compte`, `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="abGo">${cache && cache.sig === sig ? 'Relancer la recherche' : 'Trouver ma meilleure équipe'}</button><span class="small mute">Une carte par catégorie de technique · étoiles de ta collection${ctx.demo ? ' · aperçu : toutes les LR à 0★' : ''} · modules non comptés</span></div><div id="abProg"></div>`) + '<div id="abRes"></div><div id="abStrat"></div><div id="abView"></div>';
   const prog = (t, k) => { m.querySelector('#abProg').innerHTML = `<div class="vz-gauge" style="margin-top:16px"><div class="tr"><span class="fl" style="width:${(k * 100).toFixed(1)}%;transform:none"></span></div><div class="lg"><span>${t}</span><span>${Math.round(k * 100)} %</span></div></div>`; };
@@ -53,12 +53,20 @@ export async function abyssBestPage(m, ctx = {}) {
       for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let k = j + 1; k < P.length; k++) { const t = [P[i], P[j], P[k]]; if (okTrio(t)) trios.push(t); }
       if (!trios.length) throw new Error('aucune équipe valide (une carte par catégorie)');
       const unit = c => ({ name: c.n, stars: c.st }), rank = (L, R) => L.map((t, i) => ({ t, r: R[i] })).filter(x => x.r && !x.r.bad).sort((a, b) => b.r.w - a.r.w || b.r.prog - a.r.prog);
-      prog(`Étape 1/3 : ${trios.length} équipes × 12 combats`, 0);
-      let L = rank(trios, await rateAll(trios.map(t => t.map(unit)), 12, k => prog(`Étape 1/3 : ${trios.length} équipes × 12 combats`, k * .45)));
+      prog(`Étape 1/4 : ${trios.length} équipes × 12 combats`, 0);
+      let L = rank(trios, await rateAll(trios.map(t => t.map(unit)), 12, k => prog(`Étape 1/4 : ${trios.length} équipes × 12 combats`, k * .45)));
       const T2 = L.slice(0, 25).map(x => x.t);
-      L = rank(T2, await rateAll(T2.map(t => t.map(unit)), 60, k => prog('Étape 2/3 : 25 meilleures × 60 combats', .45 + k * .25), 101));
+      L = rank(T2, await rateAll(T2.map(t => t.map(unit)), 60, k => prog('Étape 2/4 : 25 meilleures × 60 combats', .45 + k * .25), 101));
       const T3 = L.slice(0, 5).map(x => x.t);
-      L = rank(T3, await rateAll(T3.map(t => t.map(unit)), 200, k => prog('Étape 3/3 : 5 meilleures × 200 combats', .7 + k * .3), 9001));
+      L = rank(T3, await rateAll(T3.map(t => t.map(unit)), 200, k => prog('Étape 3/4 : 5 meilleures × 200 combats', .7 + k * .3), 9001));
+      // Étape 4 : LE STRATÈGE rejoue les 10 meilleures (il choisit chaque coup en simulant la suite) : l'IA simple sous-estime certaines équipes (ex. Seiichi / Lelouch / Yamamoto : 34 % en IA simple, ≈ 70 % avec le Stratège).
+      const T4 = [...new Set([...T3, ...T2.slice(0, 10)])].slice(0, 10), SF = 6;
+      const ST = new Array(T4.length); { const parts = Array.from({ length: NW }, () => []); T4.forEach((t, i) => parts[i % NW].push(i)); const dn = new Array(T4.length).fill(0);
+        await Promise.all(parts.map((idx, k) => (async () => { for (const i of idx) { ST[i] = await ask(k, { kind: 'stratRate', team: T4[i].map(unit), n: SF, rollouts: 6, seed: 5000, assist: 408 }, p => { dn[i] = p; prog(`Étape 4/4 : le Stratège rejoue les ${T4.length} meilleures × ${SF} combats`, dn.reduce((a, b) => a + b, 0) / T4.length); }); } })())); }
+      const simple = new Map(L.map(x => [x.t, x.r]));
+      const L4 = T4.map((t, i) => ({ t, r: simple.get(t) || null, s: ST[i] })).filter(x => x.s);
+      const need = L4.filter(x => !x.r); if (need.length) { const R = await rateAll(need.map(x => x.t.map(unit)), 200, () => {}, 9001); need.forEach((x, j) => { x.r = R[j]; }); }
+      L = L4.sort((a, b) => b.s.w - a.s.w || pctOf(b.r) - pctOf(a.r)).map(x => ({ t: x.t, r: { ...x.r, sw: x.s.w, sn: x.s.n } }));
       const res = L.map(x => ({ t: x.t.map(c => ({ id: c.id, n: c.n, st: c.st, img: c.img, t: c.t, k: c.k })), r: x.r }));
       prog('Terminé', 1); show(res);
       const strat = await computeStrat(m, res[0]);
@@ -72,7 +80,7 @@ function teamRow(x, i) {
   const r = x.r, p = pctOf(r), lost = r.n - r.w, L = r.lostAt || [0, 0, 0, 0];
   return `<div class="vz-best${i ? '' : ' top'}"><div class="rk">${i + 1}</div>
     <div class="cards">${x.t.map(c => `<figure><div class="im">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div><figcaption><b>${short(c.n)}</b><span>${c.st}★ ${(c.t || []).map(chip).join('')}</span></figcaption></figure>`).join('')}</div>
-    <div class="st"><span class="big">${p.toFixed(0)} %</span><span class="small mute">${r.w} victoires sur ${r.n}${r.w ? ` · ${r.turns.toFixed(1).replace('.', ',')} manches` : ''}</span>
+    <div class="st">${r.sn ? `<span class="big">${Math.round(r.sw / r.sn * 100)} %</span><span class="small"><b>Avec le Stratège :</b> ${r.sw} victoires sur ${r.sn} combats</span><span class="small mute">IA simple : ${p.toFixed(0)} %</span>` : `<span class="big">${p.toFixed(0)} %</span>`}<span class="small mute">${r.w} victoires sur ${r.n}${r.w ? ` · ${r.turns.toFixed(1).replace('.', ',')} manches` : ''}</span>
       ${lost ? bars([1, 2, 3].map(k => ({ t: `S'arrête en phase ${k}`, v: L[k], max: r.n, lab: L[k], c: TC[PH[k - 1].t] }))) : '<p class="small" style="color:var(--ok)">Aucune défaite.</p>'}
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" data-view="${i}">👁 Voir la victoire (coup par coup ◀ ▶)</button><button class="btn ghost small" data-strat="${i}">Stratégie</button></div></div></div>`;
 }
