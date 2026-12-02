@@ -29,7 +29,7 @@
   }
   OB.build = async () => {
     const eng = await siteFile('engine3.js', t => /BF_DUEL/.test(t) && /tbPolicyStep/.test(t));
-    const brain = await siteFile('rk-brain.js', t => /kind === 'policy'/.test(t) && /tbMask/.test(t));
+    const brain = await siteFile('rk-brain.js', t => /function decide/.test(t) && /tbMask/.test(t) && !/kind === 'policy'/.test(t));
     const shim = await siteFile('yuro3/shim.js', t => /__bfShim/.test(t));
     // Scripts du jeu dans l'ordre de la page (la version du jeu en cours, même après une mise à jour du jeu).
     const game = [...document.scripts].map(s => s.src).filter(s => s && s.indexOf(location.origin) === 0 && /\/(i18n|scripts)\.[0-9a-f]+\.js(\?|$)/.test(s));
