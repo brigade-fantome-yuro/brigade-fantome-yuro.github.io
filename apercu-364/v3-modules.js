@@ -2,7 +2,7 @@
 // de chaque réglage (simulations moteur du jeu 3.0, mods3.js) et explication. Règles du jeu : 2 modules max par carte, jamais deux
 // fois la même stat ; PV +13 %, ATQ +13 %, vitesse +25 %, critique +25 points (60 % max) ; vitesse et critique : LR, EX et TRS seulement.
 import { hero, sec, esc, PORTRAIT } from './v3-viz.js';
-import { MODS_RK, MODS_AB } from './mods3.js';
+import { MODS_RK, MODS_AB } from './mods3.js?v=364o';
 import { BASE3, CAT3 } from './cards3.js';
 
 const ML = { hp: 'PV +13 %', atk: 'ATQ +13 %', spd: 'Vitesse +25 %', crit: 'Critique +25' };
@@ -41,7 +41,7 @@ export function modulesPage(m, ctx = {}) {
       <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mdMine"> Mes cartes seulement</label><input id="mdQ" placeholder="Rechercher une carte" style="flex:1;min-width:160px"></div>
       <p class="small mute" id="mdNote" style="margin:10px 0 0"></p><div class="pgrid4 md-grid" id="mdGrid" style="margin-top:10px"></div></div>
     ${sec('Priorité', 'Peu de modules ? Équipe ces cartes d\'abord (ranked)', `<ol class="list">${prio.slice(0, 10).map(({ id, x, p }) => `<li><b>${esc(x.n.split(' (')[0])}</b> : ${pill(p.m1)} puis ${pill(p.m2)}, <b>+${Math.round(p.gain)} points</b> de victoire (${pct(p.base)} → ${pct(p.v2)}).</li>`).join('')}</ol><p class="note">Classement par gain total des 2 modules en ranked. Les écarts de moins de 3-4 points sont dans la marge des simulations.</p>`)}
-    <p class="note">Simulations du 02/12/2026, moteur du jeu 3.0. Ranked : chaque LR à 5★ avec 2 partenaires de la méta, contre 6 équipes de la méta à 5★, 96 combats par réglage. Abysse : la meilleure équipe (Lelouch / Xebec 5★ / Yamamoto), 150 combats contre Ulquiorra par réglage, stratégie de la page Abysse.</p></div>`;
+    <p class="note">Simulations du 02/12/2026, moteur du jeu 3.0. Ranked (MAJ du 02/12 après-midi, combat au tour par tour : la vitesse décide de l'ordre des 6 cartes) : chaque LR à 5★ avec 2 partenaires, contre les 8 meilleures équipes LR du moment à 5★, 48 combats par réglage, coach des deux côtés. Abysse : la meilleure équipe (Lelouch / Xebec 5★ / Yamamoto), 150 combats contre Ulquiorra par réglage, stratégie de la page Abysse.</p></div>`;
   const draw = () => {
     const q = (m.querySelector('#mdQ').value || '').toLowerCase(), D = mode === 'rk' ? MODS_RK : MODS_AB;
     m.querySelector('#mdNote').textContent = mode === 'rk' ? 'Ranked : touche une carte pour voir ses 11 réglages et le pourquoi.' : 'Abysse : cartes de la meilleure équipe mesurées (Lelouch, Xebec, Yamamoto). Les autres cartes viendront avec les prochaines études.';
