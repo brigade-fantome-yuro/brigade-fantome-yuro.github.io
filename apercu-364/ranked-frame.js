@@ -79,6 +79,7 @@
   function note(m){try{if(typeof notify==='function')notify(m);}catch(e){}}
   // Le jeu parle à son serveur ranked : ici tout se passe en local.
   // Pages du site écrites pour l'ancien écran (tournoi, colisée, mercato, pack battle) : elles appellent encore renderInfinity / performInfinityAction.
+  try{if(!W.infinityPlayback)W.infinityPlayback=infinityPlayback;}catch(e){}
   var act=false,prevR=W.renderInfinity,prevP=W.performInfinityAction;
   W.renderInfinity=function(){if(act&&O&&D)return paint();return prevR&&prevR.apply(this,arguments);};
   W.performInfinityAction=function(a){if(act&&O&&D){try{rankedUI.active=infinityPlayback.active|0;rankedUI.target=infinityPlayback.target|0;}catch(e){}if(a==='replay'||a==='start')return api.start(O.starter);humanAction(a);return;}return prevP&&prevP.apply(this,arguments);};
