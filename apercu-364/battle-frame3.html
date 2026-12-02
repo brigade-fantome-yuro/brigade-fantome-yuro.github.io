@@ -9,6 +9,14 @@
 (function(){var f=window.fetch.bind(window);window.fetch=function(u,o){var s=String(u&&u.url||u);if(/^https?:/i.test(s)&&s.indexOf(location.origin)!==0&&!/yurocollection\.fr\/(assets|card-art)\//.test(s))return Promise.reject(new Error('hors ligne (simulateur)'));if(/^\/?api\//.test(s.replace(location.origin,'')))return Promise.reject(new Error('hors ligne (simulateur)'));return f(u,o);};try{Storage.prototype.setItem=(function(o){return function(k,v){if(/^yuro|^__/.test(k))return;return o.call(this,k,v);};})(Storage.prototype.setItem);}catch(e){}})();</script>
 
 <style>/* éléments de l'interface du jeu inutiles dans le simulateur */.mnav,.mnav-sheet,.qol-offline,#updateLogDialog,.yuro-install-banner,.site-footer,.topnav,.topbar,[data-infinity-action="guard"]{display:none!important}</style>
+<script>/* Fichiers du jeu chargés par le code (new Image, script) : copie locale si elle existe (cinématiques, sons, textures), sinon le fichier du jeu sur yurocollection.fr (affichage seulement). */
+(function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//,LOCAL=/^assets\/(pk|vfx|ui-fx|ga|abyss|afo-lev|garou-cos|higuruma)\//;
+var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return d.get.call(this);},set:function(v){var s=String(v);
+  if(R.test(s)){if(!LOCAL.test(s)&&!this.crossOrigin)s=Y+s;else{var im=this,orig=s;var fb=function(){im.removeEventListener('error',fb);if(im.__bfFb)return;im.__bfFb=1;try{im.removeAttribute('crossorigin');}catch(e){}d.set.call(im,Y+orig);};this.addEventListener('error',fb);}}
+  d.set.call(this,s);}});
+var sd=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');
+Object.defineProperty(HTMLScriptElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return sd.get.call(this);},set:function(v){var s=String(v);if(R.test(s)&&!LOCAL.test(s))s=Y+s;sd.set.call(this,s);}});})();</script>
 <script>/* Images du jeu (assets/, card-art/) : chemins relatifs au jeu, servis depuis yurocollection.fr. */
 (function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//;function f(el){try{if(el.tagName==='IMG'){var s=el.getAttribute('src');if(s&&R.test(s))el.setAttribute('src',Y+s);}var st=el.getAttribute&&el.getAttribute('style');if(st&&/url\((['"]?)(assets|card-art)\//.test(st))el.setAttribute('style',st.replace(/url\((['"]?)((assets|card-art)\/)/g,'url($1'+Y+'$2'));}catch(e){}}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){f(m.target);return;}m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;f(n);if(n.querySelectorAll)n.querySelectorAll('img,[style*="url("]').forEach(f);});});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});})();</script>
