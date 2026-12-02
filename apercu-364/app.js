@@ -1120,7 +1120,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=364'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=' + APP_V); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, day: DAY, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -2158,7 +2158,10 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=364'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+// Matchs ranked : uniquement LE STRATÈGE des deux côtés (st-duel-worker.js), plus aucune IA simple.
+let STW = null; const stWait = new Map(); let stSeq = 0;
+function stCall(msg) { if (!STW) { STW = new Worker('st-duel-worker.js?v=' + APP_V); STW.onmessage = ({ data }) => { if (data.prog != null && data.r == null) return; const f = stWait.get(data.id); if (f) { stWait.delete(data.id); f(data.r || { avg: 0, res: [] }); } }; } return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); STW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 // Moteur 3.0 : on n'envoie que la carte, ses étoiles et ses modules ; le moteur du jeu calcule PV, attaque, vitesse, critique et types (stats 3.0, nerfs compris).
 const engUnit = (c, st, mods) => ({ name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), stars: +st || 0, ...(mods && mods.length ? { mods } : {}) });
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
@@ -2208,21 +2211,22 @@ async function loadRMeta() { if (S.rmeta !== undefined) return S.rmeta; const { 
 const metaName = ids => ids.map(id => (LRS().find(c => c.id === id)?.n || '?').replace(/\s*\(.*$/, '')).join(' · ');
 // Force ranked avec le moteur du jeu (tour par tour depuis le 02/12) : matchs contre les meilleures équipes actuelles à 5★.
 const RSIM = new Map();
-function rankedSim(team, own, n = 10) {
-  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e1';
+function rankedSim(team, own, n = 2) {
+  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|st1';
   if (!RSIM.has(key)) RSIM.set(key, twCall({ kind: 'ranked', A: team.map(c => engUnit(c, own[c.id] || 0)), opps: oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) })), n }).then(r => ({ ...r, key: r.avg, engine: true })));
   return RSIM.get(key);
 }
+let STC = null; const stCards = () => STC || (STC = fetch('st-cards.json?v=' + APP_V).then(r => r.ok ? r.json() : {}).catch(() => ({})));
 async function bestRankedSim(own, onp, cur) {
   const sig = JSON.stringify(own); if (S.brBest && S.brBest.sig === sig) return S.brBest.v;
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null; const trios = [];
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
   const opps = oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) }));
-  const sc = []; const step = 12;
-  for (let i = 0; i < trios.length; i += step) { onp?.(i, trios.length + 8); const part = trios.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 2 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
-  sc.sort((a, b) => b.v - a.v); let best = null; const fin = sc.slice(0, 8);
+  // Tri : force de chaque carte mesurée par le Stratège (st-cards.json, 5★) × étoiles du joueur ; puis le Stratège joue les 6 meilleurs trios.
+  const SC = await stCards(); const val = c => (SC[c.n] ?? .35) * (.55 + .09 * (+own[c.id] || 0));
+  const sc = trios.map(t => ({ t, v: t.reduce((a, c) => a + val(c), 0) })).sort((a, b) => b.v - a.v); let best = null; const fin = sc.slice(0, 6);
   if (cur?.length === 3 && roleOk(cur) && !fin.some(x => x.t.every(c => cur.some(y => y.id === c.id)))) fin.push({ t: cur });
-  for (let i = 0; i < fin.length; i++) { onp?.(trios.length + i, trios.length + 8); const r = await rankedSim(fin[i].t, own); if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; }
+  for (let i = 0; i < fin.length; i++) { onp?.(i, fin.length); const r = await rankedSim(fin[i].t, own); if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; }
   S.brBest = { sig, v: best }; return best;
 }
 const forceTxt = r => { const byId = id => LRS().find(c => c.id === id);
@@ -2339,10 +2343,11 @@ function counterTeam(el, own, ci = 0) {
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
     if (!trios.length) { out.innerHTML = '<div class="msg">Il faut au moins 3 LR de rôles différents dans « Mes LR ».</div>'; return; }
     const opps = [{ name, B: opp.map((c, i) => engUnit(c, st[i])) }]; const go = el.querySelector('#ctrGo'); go.disabled = true;
-    const sc = []; const step = 16;
-    for (let i = 0; i < trios.length; i += step) { out.innerHTML = `<p class="small mute">Matchs simulés contre ${esc(name)} : ${Math.round(i / trios.length * 80)} %…</p>`; const part = trios.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 4 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
+    const SC = await stCards(); const val = c => (SC[c.n] ?? .35) * (.55 + .09 * (+own[c.id] || 0)); const TT = trios.map(t => ({ t, v: t.reduce((a, c) => a + val(c), 0) })).sort((a, b) => b.v - a.v).slice(0, 24).map(x => x.t);
+    const sc = []; const step = 4;
+    for (let i = 0; i < TT.length; i += step) { out.innerHTML = `<p class="small mute">Le Stratège joue les matchs contre ${esc(name)} : ${Math.round(i / TT.length * 80)} %…</p>`; const part = TT.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 1 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
     sc.sort((a, b) => b.v - a.v); const fin = sc.slice(0, 6), res = [];
-    for (let i = 0; i < fin.length; i++) { out.innerHTML = `<p class="small mute">Vérification des meilleurs trios : ${80 + Math.round(i / fin.length * 20)} %…</p>`; const r = await twCall({ kind: 'ranked', A: fin[i].t.map(c => engUnit(c, own[c.id] || 0)), opps, n: 30 }); res.push({ t: fin[i].t, w: r.avg }); }
+    for (let i = 0; i < fin.length; i++) { out.innerHTML = `<p class="small mute">Vérification des meilleurs trios : ${80 + Math.round(i / fin.length * 20)} %…</p>`; const r = await twCall({ kind: 'ranked', A: fin[i].t.map(c => engUnit(c, own[c.id] || 0)), opps, n: 4 }); res.push({ t: fin[i].t, w: r.avg }); }
     res.sort((a, b) => b.w - a.w); go.disabled = false;
     const nm = c => esc(c.n.replace(/\s*\(.*$/, ''));
     out.innerHTML = `<h3 style="margin:0 0 6px">Contre ${esc(name)} <span class="small mute">(${opp.map((c, i) => `${nm(c)} ${st[i]}★`).join(' · ')})</span></h3>

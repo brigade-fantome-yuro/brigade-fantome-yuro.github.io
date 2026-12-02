@@ -11,33 +11,23 @@ const mk = u => ({ name: u.name, image: u.image || '', rarity: u.rarity || 'Secr
 let DAY = null; // type du jour du château ('feu', 'plante'…) ; null = jour réel
 
 
-// Jeu du château : techniques dès qu'elles sont prêtes, sauf l'échange d'Aya (quand elle est basse) et le soin (quand l'équipe en a besoin).
-// Sans soigneur et au-delà du 1er seuil (Aya meurt en 2 coups) : elle échange avec le gardien le MOINS plein qui lui laisse de quoi encaisser un coup de plus, et réserve les gardiens pleins pour un échange plus rentable ensuite (boucle de secours sans soigneur ; testé : ×3 à ×4 de victoires sans soigneur après le seuil).
-function ayaTarget(b, p, T, gAtk, high) { if (p.maxHp > 2 * gAtk || b.players.some(u => u.hp > 0 && isHeal(u))) return high; const pc = j => b.enemies[j].hp / b.enemies[j].maxHp; const ok = T.filter(j => Math.round(pc(j) * p.maxHp) > gAtk); return ok.length ? ok.reduce((x, j) => pc(j) < pc(x) ? j : x, ok[0]) : high; }
 let ORD = 0, POL = null; // POL : ordre de jeu imposé (perm) et cible de la Domination de Makima (dom), testés pour chaque équipe
 const isMakima = p => /makima/i.test(p.name);
+// Aucune IA simple : chaque coup de notre équipe est choisi en essayant toutes les options (carte, action, cible) avec le moteur du jeu
+// et en gardant la meilleure position (PV des gardiens retirés, PV et cartes en vie). Les gardiens sont joués par le jeu lui-même.
+let CK = 0;
+const cAlive = b => b.enemies.map((e, j) => j).filter(j => b.enemies[j].hp > 0 && !b.enemies[j].banished);
+const cVal = b => { if (b.result === 'win') return 99; if (b.result) return -99; const al = b.players.filter(u => u.hp > 0);
+  return -2 * b.enemies.reduce((a, e) => a + Math.max(0, e.hp) / (e.maxHp || 1), 0) + al.reduce((a, u) => a + u.hp / u.maxHp, 0) + .7 * al.length; };
 function castleMove(b) {
-  // Ordre de jeu : POL.perm impose l'ordre ; sinon ORD=1 → Aya joue en dernier dans le tour, ORD=0 → ordre de l'équipe.
-  let i = -1; if (POL?.perm) { for (const k of POL.perm) { const q = b.players[k]; if (q && q.hp > 0 && !q.acted) { i = k; break; } } }
-  if (i < 0) { i = ORD ? b.players.findIndex(p => p.hp > 0 && !p.acted && !isAya(p)) : -1; if (i < 0) i = b.players.findIndex(p => p.hp > 0 && !p.acted); } if (i < 0) return null;
-  const p = b.players[i], T = b.enemies.map((e, j) => j).filter(j => b.enemies[j].hp > 0 && !b.enemies[j].banished); if (!T.length) return null;
-  const low = T.reduce((x, j) => b.enemies[j].hp < b.enemies[x].hp ? j : x, T[0]), high = T.reduce((x, j) => b.enemies[j].hp > b.enemies[x].hp ? j : x, T[0]);
-  const kill = T.filter(j => b.enemies[j].hp <= p.attack), atkT = kill.length ? kill[0] : low;
-  const ready = !(p.cooldown > 0) && !C.combatSpentSpecial(p) && !C.atomicLocked(p, p, b);
-  const gAtk = Math.max(...b.enemies.filter(e => e.hp > 0).map(e => e.attack || 0), 0);
-  const order = [];
-  if (C.canFullPower(p)) order.push(['ultimate', low]); if (C.canHollowPurple(p)) order.push(['purple', low]); if (C.canRage(p)) order.push(['rage', low]);
-  if (ready) {
-    // Boucle de la Brigade : le soin passe dès qu'un allié mourrait au prochain coup de gardien ; Aya échange quand un coup de plus la tuerait.
-    if (isAya(p)) {
-      if (p.hp <= gAtk || p.hp / p.maxHp <= .35) order.push(['skill', ayaTarget(b, p, T, gAtk, high)]);
-    }
-    else if (isHeal(p)) { const al = b.players.filter(u => u.hp > 0), miss = al.reduce((a, u) => a + (u.maxHp - u.hp), 0), tot = al.reduce((a, u) => a + u.maxHp, 0); if (al.some(u => u.hp <= gAtk && u.hp + Math.round(u.maxHp * .3) > gAtk) || miss >= tot * .3) order.push(['skill', low]); }
-    else if (isMakima(p) && POL?.dom === 'unstruck') { const U = T.filter(j => !b.enemies[j].struck && !(b.enemies[j].frozen > 0)); order.push(['skill', U.length ? U.reduce((x, j) => b.enemies[j].hp < b.enemies[x].hp ? j : x, U[0]) : low]); }
-    else order.push(['skill', low]);
-  }
-  order.push(['attack', atkT]);
-  return { i, order };
+  const T = cAlive(b); if (!T.length) return null; const O = [];
+  b.players.forEach((p, i) => { if (!(p.hp > 0) || p.acted) return; const acts = ['attack'];
+    if (!(p.cooldown > 0) && !C.combatSpentSpecial(p) && !C.atomicLocked(p, p, b)) acts.push('skill');
+    if (C.canHollowPurple(p)) acts.push('purple'); if (C.canRage(p)) acts.push('rage'); if (C.canFullPower(p)) acts.push('ultimate');
+    for (const a of acts) for (const t of T) O.push({ i, a, t }); });
+  if (!O.length) return null; const live = Math.random; let best = null; CK++;
+  for (const m of O) { Math.random = seeded(CK * 7919 + 3); let nb = null; try { nb = C.advance(b, m.a, m.i, m.t); } catch (e) { nb = null; } Math.random = live; if (!nb) continue; const v = cVal(nb); if (!best || v > best.v) best = { m, v }; }
+  return best ? { i: best.m.i, order: [[best.m.a, best.m.t]] } : null;
 }
 // Fin de combat : 1 = victoire ; sinon part des PV des gardiens retirée (sert à classer les équipes qui ne gagnent pas encore).
 let LASTB = null;
