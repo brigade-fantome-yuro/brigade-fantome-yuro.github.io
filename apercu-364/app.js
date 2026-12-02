@@ -843,11 +843,11 @@ function loadBattleFrame(host) {
         // Son activé par défaut (spectateurs compris) : le moindre clic ou toucher sur la page débloque le son du cadre de combat.
         if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame').forEach(fr => { try { const C = fr.contentWindow.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
         // Hauteur fixe : l'écran de combat du jeu se cale sur la hauteur de la fenêtre (vh), une hauteur automatique le ferait grandir sans fin.
-        const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800;
+        const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800; if (!hw) return;
           // Écran large : le cadre a la taille d'un écran d'ordinateur (mise en page du jeu 3.0 prévue pour ~1400 px), puis il est réduit pour tenir dans la colonne. Mobile : taille réelle.
           if (hw >= 700 && hw < BW) { const s = hw / BW; Object.assign(f.style, { width: BW + 'px', height: BH + 'px', transform: 'scale(' + s + ')', transformOrigin: '0 0' }); host.style.height = Math.round(BH * s) + 'px'; host.style.minHeight = '0'; }
           else { Object.assign(f.style, { width: '100%', transform: '', height: Math.round(Math.min(980, Math.max(600, window.innerHeight - 40))) + 'px' }); host.style.height = ''; } };
-        fit(); window.addEventListener('resize', fit); ok(W); }
+        fit(); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
       else if (Date.now() - t0 > 25000) ko(new Error('timeout')); else setTimeout(chk, 120); };
     chk();
   });
