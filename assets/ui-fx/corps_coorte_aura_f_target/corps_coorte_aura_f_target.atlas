@@ -1,0 +1,146 @@
+
+corps_coorte_aura_f_target.webp
+size: 800,1072
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+aura3_0001
+  rotate: false
+  xy: 2, 808
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+aura3_0002
+  rotate: false
+  xy: 2, 549
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+aura3_0003
+  rotate: false
+  xy: 361, 808
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+aura3_0004
+  rotate: false
+  xy: 2, 290
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+aura3_0005
+  rotate: false
+  xy: 361, 549
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+aura3_0006
+  rotate: false
+  xy: 2, 31
+  size: 357, 257
+  orig: 357, 257
+  offset: 0, 0
+  index: -1
+dust1
+  rotate: false
+  xy: 361, 122
+  size: 255, 209
+  orig: 255, 209
+  offset: 0, 0
+  index: -1
+dust2
+  rotate: false
+  xy: 361, 333
+  size: 256, 214
+  orig: 256, 214
+  offset: 0, 0
+  index: -1
+pati1_0001
+  rotate: false
+  xy: 720, 966
+  size: 78, 99
+  orig: 78, 99
+  offset: 0, 0
+  index: -1
+pati1_0002
+  rotate: false
+  xy: 720, 865
+  size: 78, 99
+  orig: 78, 99
+  offset: 0, 0
+  index: -1
+pati1_0003
+  rotate: false
+  xy: 720, 764
+  size: 78, 99
+  orig: 78, 99
+  offset: 0, 0
+  index: -1
+pati1_0004
+  rotate: false
+  xy: 720, 663
+  size: 78, 99
+  orig: 78, 99
+  offset: 0, 0
+  index: -1
+pati2_0001
+  rotate: false
+  xy: 618, 183
+  size: 86, 102
+  orig: 86, 102
+  offset: 0, 0
+  index: -1
+pati2_0002
+  rotate: false
+  xy: 706, 183
+  size: 86, 102
+  orig: 86, 102
+  offset: 0, 0
+  index: -1
+pati2_0003
+  rotate: false
+  xy: 623, 79
+  size: 86, 102
+  orig: 86, 102
+  offset: 0, 0
+  index: -1
+pati2_0004
+  rotate: false
+  xy: 711, 79
+  size: 86, 102
+  orig: 86, 102
+  offset: 0, 0
+  index: -1
+pati3_0001
+  rotate: false
+  xy: 619, 418
+  size: 118, 129
+  orig: 118, 129
+  offset: 0, 0
+  index: -1
+pati3_0002
+  rotate: true
+  xy: 361, 2
+  size: 118, 129
+  orig: 118, 129
+  offset: 0, 0
+  index: -1
+pati3_0003
+  rotate: true
+  xy: 492, 2
+  size: 118, 129
+  orig: 118, 129
+  offset: 0, 0
+  index: -1
+pati3_0004
+  rotate: false
+  xy: 619, 287
+  size: 118, 129
+  orig: 118, 129
+  offset: 0, 0
+  index: -1

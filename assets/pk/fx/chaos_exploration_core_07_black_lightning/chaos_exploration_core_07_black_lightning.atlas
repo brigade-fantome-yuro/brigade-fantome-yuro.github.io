@@ -1,0 +1,111 @@
+
+chaos_exploration_core_07_black_lightning.webp
+size: 1984,624
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+black_lightning_010000
+  rotate: true
+  xy: 2, 362
+  size: 254, 896
+  orig: 254, 896
+  offset: 0, 0
+  index: -1
+black_lightning_010001
+  rotate: true
+  xy: 2, 106
+  size: 254, 896
+  orig: 254, 896
+  offset: 0, 0
+  index: -1
+black_lightning_010002
+  rotate: true
+  xy: 900, 362
+  size: 254, 896
+  orig: 254, 896
+  offset: 0, 0
+  index: -1
+black_lightning_010003
+  rotate: true
+  xy: 900, 106
+  size: 254, 896
+  orig: 254, 896
+  offset: 0, 0
+  index: -1
+black_lightning_030000
+  rotate: true
+  xy: 2, 2
+  size: 102, 234
+  orig: 102, 234
+  offset: 0, 0
+  index: -1
+black_lightning_030001
+  rotate: false
+  xy: 1798, 130
+  size: 102, 234
+  orig: 102, 234
+  offset: 0, 0
+  index: -1
+black_lightning_030002
+  rotate: true
+  xy: 238, 2
+  size: 102, 234
+  orig: 102, 234
+  offset: 0, 0
+  index: -1
+black_lightning_030003
+  rotate: true
+  xy: 474, 2
+  size: 102, 234
+  orig: 102, 234
+  offset: 0, 0
+  index: -1
+black_ligntning_020000
+  rotate: true
+  xy: 975, 32
+  size: 72, 256
+  orig: 72, 256
+  offset: 0, 0
+  index: -1
+black_ligntning_020001
+  rotate: true
+  xy: 1233, 32
+  size: 72, 256
+  orig: 72, 256
+  offset: 0, 0
+  index: -1
+black_ligntning_020002
+  rotate: true
+  xy: 1491, 32
+  size: 72, 256
+  orig: 72, 256
+  offset: 0, 0
+  index: -1
+black_ligntning_020003
+  rotate: false
+  xy: 1902, 108
+  size: 72, 256
+  orig: 72, 256
+  offset: 0, 0
+  index: -1
+lightning_03
+  rotate: true
+  xy: 1749, 45
+  size: 59, 176
+  orig: 59, 176
+  offset: 0, 0
+  index: -1
+lightning_05
+  rotate: false
+  xy: 1798, 366
+  size: 184, 250
+  orig: 184, 250
+  offset: 0, 0
+  index: -1
+lightning_06
+  rotate: false
+  xy: 710, 37
+  size: 263, 67
+  orig: 263, 67
+  offset: 0, 0
+  index: -1

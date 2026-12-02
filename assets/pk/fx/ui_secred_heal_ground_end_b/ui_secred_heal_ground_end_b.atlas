@@ -1,0 +1,363 @@
+
+ui_secred_heal_ground_end_b.png
+size: 1056,1064
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+flash
+  rotate: false
+  xy: 776, 801
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+grass_01_01
+  rotate: false
+  xy: 497, 386
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_02
+  rotate: false
+  xy: 497, 251
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_03
+  rotate: true
+  xy: 493, 165
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_04
+  rotate: true
+  xy: 628, 165
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_05
+  rotate: false
+  xy: 742, 30
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_06
+  rotate: true
+  xy: 763, 171
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_01_07
+  rotate: false
+  xy: 889, 270
+  size: 82, 133
+  orig: 82, 133
+  offset: 0, 0
+  index: -1
+grass_02_01
+  rotate: false
+  xy: 422, 266
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+grass_02_02
+  rotate: false
+  xy: 422, 162
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+grass_02_03
+  rotate: false
+  xy: 973, 171
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+grass_02_04
+  rotate: false
+  xy: 898, 166
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+grass_02_05
+  rotate: false
+  xy: 826, 67
+  size: 69, 102
+  orig: 69, 102
+  offset: 0, 0
+  index: -1
+grass_03_01
+  rotate: false
+  xy: 101, 926
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_03_02
+  rotate: false
+  xy: 101, 793
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_03_03
+  rotate: false
+  xy: 101, 660
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_03_04
+  rotate: false
+  xy: 101, 228
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_03_05
+  rotate: true
+  xy: 327, 681
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_03_06
+  rotate: true
+  xy: 460, 681
+  size: 46, 131
+  orig: 46, 131
+  offset: 0, 0
+  index: -1
+grass_04_01
+  rotate: false
+  xy: 2, 2
+  size: 76, 128
+  orig: 76, 128
+  offset: 0, 0
+  index: -1
+grass_04_02
+  rotate: false
+  xy: 80, 2
+  size: 76, 128
+  orig: 76, 128
+  offset: 0, 0
+  index: -1
+grass_04_03
+  rotate: false
+  xy: 973, 275
+  size: 76, 128
+  orig: 76, 128
+  offset: 0, 0
+  index: -1
+grass_05_01
+  rotate: false
+  xy: 2, 750
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_02
+  rotate: false
+  xy: 2, 441
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_03
+  rotate: false
+  xy: 2, 132
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_04
+  rotate: true
+  xy: 158, 960
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_05
+  rotate: true
+  xy: 467, 960
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_06
+  rotate: true
+  xy: 158, 861
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_05_07
+  rotate: true
+  xy: 467, 861
+  size: 97, 307
+  orig: 97, 307
+  offset: 0, 0
+  index: -1
+grass_06_01
+  rotate: true
+  xy: 221, 670
+  size: 57, 104
+  orig: 57, 104
+  offset: 0, 0
+  index: -1
+grass_06_02
+  rotate: true
+  xy: 158, 3
+  size: 57, 104
+  orig: 57, 104
+  offset: 0, 0
+  index: -1
+grass_06_03
+  rotate: true
+  xy: 264, 3
+  size: 57, 104
+  orig: 57, 104
+  offset: 0, 0
+  index: -1
+grass_07_01
+  rotate: true
+  xy: 158, 729
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_02
+  rotate: true
+  xy: 457, 729
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_03
+  rotate: true
+  xy: 756, 669
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_04
+  rotate: false
+  xy: 101, 361
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_05
+  rotate: false
+  xy: 158, 62
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_06
+  rotate: false
+  xy: 233, 370
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_07
+  rotate: false
+  xy: 290, 71
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_08
+  rotate: false
+  xy: 365, 370
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_09
+  rotate: true
+  xy: 753, 537
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_07_10
+  rotate: true
+  xy: 752, 405
+  size: 130, 297
+  orig: 130, 297
+  offset: 0, 0
+  index: -1
+grass_08
+  rotate: false
+  xy: 897, 58
+  size: 102, 106
+  orig: 102, 106
+  offset: 0, 0
+  index: -1
+grass_09
+  rotate: true
+  xy: 149, 664
+  size: 63, 70
+  orig: 63, 70
+  offset: 0, 0
+  index: -1
+grass_glow2
+  rotate: false
+  xy: 593, 569
+  size: 158, 158
+  orig: 158, 158
+  offset: 0, 0
+  index: -1
+grass_glow2_2
+  rotate: false
+  xy: 592, 409
+  size: 158, 158
+  orig: 158, 158
+  offset: 0, 0
+  index: -1
+grass_glow2_3
+  rotate: false
+  xy: 581, 249
+  size: 158, 158
+  orig: 158, 158
+  offset: 0, 0
+  index: -1
+grass_glow2_4
+  rotate: false
+  xy: 422, 2
+  size: 158, 158
+  orig: 158, 158
+  offset: 0, 0
+  index: -1
+grass_glow2_5
+  rotate: false
+  xy: 582, 5
+  size: 158, 158
+  orig: 158, 158
+  offset: 0, 0
+  index: -1
+leaf_1
+  rotate: false
+  xy: 741, 255
+  size: 146, 148
+  orig: 146, 148
+  offset: 0, 0
+  index: -1
+leaf_2
+  rotate: false
+  xy: 497, 521
+  size: 93, 158
+  orig: 93, 158
+  offset: 0, 0
+  index: -1

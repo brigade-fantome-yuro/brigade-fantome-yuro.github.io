@@ -63,7 +63,7 @@ function forbid(G, c) {
 function teamErr(G, ids) {
   if (!Array.isArray(ids) || ids.length !== 3 || new Set(ids).size !== 3) return 'Il faut 3 cartes différentes.';
   const cs = ids.map(card); if (cs.some(c => !c)) return 'Carte inconnue.';
-  const roles = cs.map(c => c.c).filter(Boolean); if (new Set(roles).size !== roles.length) return 'Une seule carte par rôle.';
+  const roles = cs.map(c => c.c).filter(Boolean); if (new Set(roles).size !== roles.length) return 'Une seule carte par catégorie de technique (règle 3.0).';
   for (const c of cs) { const f = forbid(G, c); if (f) return `${c.n} : ${f.toLowerCase()}.`; }
   const r = G.rule;
   if (r?.id === 'healer1' && !cs.some(c => c.c === 'healer')) return 'Il faut un healer.';
@@ -522,7 +522,7 @@ let SIMW = null;
 function simBots(G, m) {
   const team = i => (G.teams[G.members[i].uid] || []).map(id => unit(card(id), G.fmt.stars));
   try {
-    if (!SIMW) { const url = new URL('castle-engine.js?v=' + (Z.ctx.APP_V || ''), location.href).href; SIMW = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(url)});const E=self.BFDuel.engine;onmessage=({data})=>{let D=E.start(data.A,data.B,data.s),mv=[];for(let g=0;g<400&&D.winner==null;g++){const x=E.policyStep(D);if(!x)break;D=x.D;mv.push({...x.mv,s:x.D?0:0});}const hp=t=>t.reduce((a,u)=>a+Math.max(0,u.hp),0);postMessage({id:data.id,w:D.winner==null?-1:D.winner==='draw'?-1:D.winner,hp:[hp(D.b.players),hp(D.b.enemies)]});};`], { type: 'text/javascript' }))); }
+    if (!SIMW) { const url = new URL('engine3.js?v=' + (Z.ctx.APP_V || ''), location.href).href, base = new URL('./', location.href).href; SIMW = new Worker(URL.createObjectURL(new Blob([`self.__bfBase=${JSON.stringify(base)};importScripts(${JSON.stringify(url)});const E=self.BFDuel.engine;onmessage=({data})=>{let D=E.start(data.A,data.B,data.s),mv=[];for(let g=0;g<400&&D.winner==null;g++){const x=E.policyStep(D);if(!x)break;D=x.D;mv.push({...x.mv,s:x.D?0:0});}const hp=t=>t.reduce((a,u)=>a+Math.max(0,u.hp),0);postMessage({id:data.id,w:D.winner==null?-1:D.winner==='draw'?-1:D.winner,hp:[hp(D.b.players),hp(D.b.enemies)]});};`], { type: 'text/javascript' }))); }
   } catch (e) { SIMW = null; }
   const done = r => { if (!Z?.G || Z.G !== G || m.w != null) return; m.sim = 0; if (r.w === -1) { m.seed = 1 + Math.floor(Math.random() * 2147483000); m.moves = []; log(G, `${m.label} : égalité entre les IA, combat rejoué.`); commit(); return; } m.w = r.w === 0 ? m.a : m.b; m.hp = r.hp; log(G, `${m.label} : ${G.members[m.w].name} bat ${G.members[m.w === m.a ? m.b : m.a].name} (combat simulé entre IA).`); roundDone(G); commit(); };
   if (!SIMW) { setTimeout(() => done({ w: Math.random() < .5 ? 0 : 1, hp: [0, 0] }), 3000); return; }

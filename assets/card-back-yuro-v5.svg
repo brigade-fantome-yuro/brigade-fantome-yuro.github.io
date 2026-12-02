@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 460" preserveAspectRatio="none">
+<!-- Dos de carte YURO v5 (08/11) : nuit, vagues seigaiha dessinées à la main, liseré rouge, double cadre or et crème, ornements d'angle.
+     Le médaillon et le sceau hanko sont dans card-back-yuro-v5-seal.svg (posé au centre, reste rond quelle que soit la carte). -->
+<defs>
+<radialGradient id="n" cx="50%" cy="48%" r="70%"><stop offset="0" stop-color="#211b2b"/><stop offset=".55" stop-color="#14111b"/><stop offset="1" stop-color="#09080d"/></radialGradient>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="330" y2="460"><stop offset="0" stop-color="#f7e6b4"/><stop offset=".42" stop-color="#c39a52"/><stop offset=".62" stop-color="#ecd08e"/><stop offset="1" stop-color="#9d7438"/></linearGradient>
+<!-- seigaiha : rangées d'écailles concentriques ; ordre de peinture = rangée du haut d'abord, chaque tuile répète le bon recouvrement -->
+<g id="w"><circle r="8" fill="#14111b"/><circle r="8" fill="none" stroke="#e6c47e" stroke-opacity=".2" stroke-width=".55"/><circle r="5.9" fill="none" stroke="#e6c47e" stroke-opacity=".15" stroke-width=".5"/><circle r="3.8" fill="none" stroke="#e6c47e" stroke-opacity=".12" stroke-width=".45"/><circle r="1.8" fill="none" stroke="#e6c47e" stroke-opacity=".1" stroke-width=".4"/></g>
+<pattern id="s" width="16" height="8" patternUnits="userSpaceOnUse" patternTransform="translate(165 4)">
+<use href="#w" x="8" y="-4"/><use href="#w" x="0" y="0"/><use href="#w" x="16" y="0"/><use href="#w" x="8" y="4"/><use href="#w" x="0" y="8"/><use href="#w" x="16" y="8"/><use href="#w" x="8" y="12"/>
+</pattern>
+<radialGradient id="v" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#1c1724" stop-opacity=".97"/><stop offset=".34" stop-color="#1a1522" stop-opacity=".82"/><stop offset=".62" stop-color="#14111b" stop-opacity="0"/><stop offset="1" stop-color="#050407" stop-opacity=".55"/></radialGradient>
+<g id="c" fill="none" stroke="url(#g)">
+<path d="M31 62V31h31" stroke-width="1.3"/><path d="M36 50V36h14" stroke-width=".7" stroke-opacity=".7"/>
+<path d="M40 40l7 0l-7 7z" fill="#e8433a" stroke="none"/>
+<path d="M54 31l4-4 4 4-4 4z" stroke-width=".8"/><path d="M31 54l-4 4 4 4 4-4z" stroke-width=".8"/>
+</g>
+</defs>
+<rect width="330" height="460" fill="url(#n)"/>
+<rect x="24" y="24" width="282" height="412" rx="7" fill="url(#s)"/>
+<rect x="24" y="24" width="282" height="412" rx="7" fill="url(#v)"/>
+<!-- liseré rouge, puis cadre or, puis filet crème -->
+<rect x="15.5" y="15.5" width="299" height="429" rx="11" fill="none" stroke="#e8433a" stroke-width="2"/>
+<rect x="21" y="21" width="288" height="418" rx="8.5" fill="none" stroke="url(#g)" stroke-width="1.5"/>
+<rect x="25" y="25" width="280" height="410" rx="6" fill="none" stroke="#f2ece0" stroke-opacity=".28" stroke-width=".6"/>
+<use href="#c"/><use href="#c" transform="matrix(-1 0 0 1 330 0)"/><use href="#c" transform="matrix(1 0 0 -1 0 460)"/><use href="#c" transform="matrix(-1 0 0 -1 330 460)"/>
+<!-- ornements haut / bas : filet, losange, trois points -->
+<g fill="none" stroke="url(#g)" stroke-width=".9">
+<path d="M118 46h38M174 46h38"/><path d="M165 39l7 7-7 7-7-7z"/><path d="M118 414h38M174 414h38"/><path d="M165 407l7 7-7 7-7-7z"/>
+</g>
+<g fill="#e8433a"><circle cx="165" cy="46" r="2"/><circle cx="165" cy="414" r="2"/></g>
+<g fill="#ecd08e" fill-opacity=".8"><circle cx="112" cy="46" r="1.2"/><circle cx="218" cy="46" r="1.2"/><circle cx="112" cy="414" r="1.2"/><circle cx="218" cy="414" r="1.2"/></g>
+</svg>

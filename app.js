@@ -1,12 +1,25 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=363';
+import * as CFG from './config.js?v=364';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=363';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=363';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=364';
+import { TECH3 } from './tech3.js?v=364';
+import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=364';
+import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=363';
-import * as SCAN from './scan.js?v=363';
+import { duelRate } from './ranked.js?v=364';
+import * as SCAN from './scan.js?v=364';
+import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=364';
+import { itemsPage } from './v3-items.js?v=364';
+import { shopPage } from './v3-shop.js?v=364y';
+import { cardsV3Page } from './v3-cards.js?v=364';
+import { modulesPage } from './v3-modules.js?v=364x';
+import { CAT3, teamCatOk } from './cards3.js?v=364';
+import { abyssPage, abyssTestPage } from './v3-abyss.js?v=364y';
+import { passPage } from './v3-pass.js?v=364';
+import { buyPage } from './v3-buy.js?v=364y';
+import { abyssBestPage } from './v3-abyss-best.js?v=364p';
+import { abyssPlayPage } from './v3-abyss-play.js?v=364y';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -41,7 +54,8 @@ const ROUTES = [
   ['accueil', 'Accueil', 'home'], ['kakashi', 'Kakashi Bot', 'bot'], ['meslr', 'Mes LR', 'users'],
   ['sep', 'Château de l\'infini'], ['chateausim', 'Jouer une chambre (simulateur)', 'layers'], ['guide/chateau', 'Guide du château', 'book'], ['equipe/chateau', 'Meilleure équipe', 'layers'], ['calculs', 'Calculateurs', 'calc'],
   ['sep', 'Ranked'], ['guide/ranked', 'Guide ranked', 'book'], ['equipe/ranked', 'Meilleure équipe', 'layers'], ['simulateur', 'Jouer un match (simulateur)', 'layers'],
-  ['sep', 'Salle du temps'], ['guide/temps', 'Guide et calculateur', 'calc'],
+  ['sep', 'Abysse'], ['guide/abysse-equipe', 'Ma meilleure équipe', 'layers'], ['guide/abysse-jouer', 'Jouer contre Ulquiorra (simulateur)', 'layers'], ['guide/abysse-test', 'Mode test Abysse', 'layers'], ['guide/abysse', 'Ulquiorra (fiche)', 'book'],
+  ['sep', 'Salle du temps'], ['guide/temps', 'Guide', 'book'], ['guide/passe', 'Passe de combat', 'cal'], ['guide/acheter', 'Quoi acheter ?', 'calc'], ['guide/modules', 'Modules', 'layers'],
   ['sep', 'Collection et Prestige'], ['collection', 'Ma collection', 'check'], ['checklist', 'Collection Prestige', 'check'], ['guide/prestige', 'Guide Prestige', 'book'], ['guide/eveil', 'Éveil des cartes', 'book'], ['guide/raids', 'Raids et farm', 'book'],
   ['sep', 'Cartes'], ['persos', 'Fiches perso', 'users'],
   ['sep', 'Marché'], ['prix', 'Prix marché', 'chart'], ['transactions', 'Dernières transactions', 'chart'], ['alertes', 'Alertes marché', 'bell'],
@@ -119,6 +133,8 @@ async function loadKB() {
   const c = await kvGet('kb3'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
   if (!kb) kb = await fetchKB(); else if (Date.now() - c.t > 1800e3) fetchKB().catch(() => { });
   S.kb = kb;
+  // MAJ 3.0 : la catégorie de technique de chaque carte vient du jeu 3.0 (cards3.js), quelle que soit la donnée enregistrée.
+  for (const c of [...(kb.cards || []), ...(kb.ex_cards || [])]) if (c && Object.prototype.hasOwnProperty.call(CAT3, c.id)) c.c = CAT3[c.id] || undefined;
   setTwoShot(kb.twoshot);
   await loadPrices();
 }
@@ -291,7 +307,8 @@ const NAV2_TREE = () => [
   { t: 'Jouer', ic: 'layers', g: [
     { n: 'Château', i: [['Simulateur', 'chateausim'], ['Calculateur', 'calculs'], ['Meilleure équipe', 'equipe/chateau'], ['Guide', 'guide/chateau']] },
     { n: 'Ranked', i: [['Jouer un match', 'simulateur'], ['Meilleure équipe', 'equipe/ranked'], ['Guide', 'guide/ranked']] },
-    { n: 'Farm', i: [['Salle du temps', 'guide/temps'], ['Raids et farm', 'guide/raids']] },
+    { n: 'Abysse', i: [['Ma meilleure équipe', 'guide/abysse-equipe'], ['Simulateur', 'guide/abysse-jouer'], ['Mode test', 'guide/abysse-test'], ['Ulquiorra', 'guide/abysse']] },
+    { n: 'Farm', i: [['Quoi acheter ?', 'guide/acheter'], ['Modules', 'guide/modules'], ['Salle du temps', 'guide/temps'], ['Raids et farm', 'guide/raids'], ['Items', 'guide/items'], ['Boutiques', 'guide/boutiques'], ['Passe de combat', 'guide/passe'], ['Nouveautés 3.0', 'guide/maj3'], ['Cartes 3.0', 'guide/cartes3']] },
     { n: 'Mini-jeux', i: [['Mercato YURO', 'jeux'], ['Colisée', 'jeux/colisee'], ['Pack Battle', 'jeux/pack']] }] },
   { t: 'Collection', ic: 'check', g: [
     { n: 'Ma collection', i: [['Mes cartes', 'collection/A/moi'], ['Doublons', 'collection/A/doublons'], ['Manquantes', 'collection/A/manquantes'], ['Échanges', 'collection/A/echanges'], ['Mise à jour', 'clic']] },
@@ -307,7 +324,7 @@ const NAV2_TREE = () => [
     { n: 'Tournoi', i: [['Tournoi de guildes', 'tournoi'], ...(S.profile?.role === 'admin' ? [['Arène (bêta)', 'arene']] : [])] },
     { n: 'Calendrier', i: [['Calendrier', 'calendrier']] },
     { n: 'Kakashi', i: [['Kakashi', 'kakashi']] },
-    { n: 'Plus', i: [['Espace Discord', 'discord'], ['Nouveautés du jeu', 'nouveautes'], ['Lexique', 'lexique'], ['Réglages', 'reglages'], ...(S.profile?.role === 'admin' ? [['Administration', 'admin']] : [])] }] },
+    { n: 'Plus', i: [['Espace Discord', 'discord'], ['MAJ 3.0', 'guide/maj3'], ['Nouveautés du jeu', 'nouveautes'], ['Lexique', 'lexique'], ['Réglages', 'reglages'], ...(S.profile?.role === 'admin' ? [['Administration', 'admin']] : [])] }] },
 ];
 // Où suis-je ? L'outil dont la route ressemble le plus au lien actuel (même page, puis mêmes segments ; la rareté de la collection compte peu).
 function nav2Where(h) {
@@ -436,7 +453,7 @@ async function accueil2(m) {
     <div id="n2age"></div><a class="n2mxs" id="n2mxs" href="#jeux/mercato" hidden></a>
     <div class="n2home"><div class="n2feed" id="n2feed"><div class="skel"><i></i><i></i><i></i></div></div>
     <aside class="n2side"><div class="card n2mxc" id="n2mxc"><span class="n2k">Mercato YURO</span><p class="small mute" style="margin:6px 0 0">Chargement…</p></div><div class="card n2val" id="n2val"><span class="small mute">Valeur de ta collection</span><div class="cd">…</div></div>
-      <div class="card"><b>Raccourcis</b><div class="n2links">${[['#clic', 'Mise à jour en 1 clic'], ['#equipe/ranked', 'Meilleure équipe ranked'], ['#chateausim', 'Simulateur du château'], ['#prix', 'Prix du marché'], ['#collection/A/manquantes', 'Mes cartes manquantes']].map(x => `<a href="${x[0]}">${x[1]}</a>`).join('')}</div></div>
+      <div class="card"><b>Raccourcis</b><div class="n2links">${[['#clic', 'Mise à jour en 1 clic'], ['#guide/acheter', 'Quoi acheter ?'], ['#guide/abysse-test', 'Mode test Abysse'], ['#guide/passe', 'Passe de combat'], ['#guide/maj3', 'Nouveautés 3.0'], ['#equipe/ranked', 'Meilleure équipe ranked'], ['#chateausim', 'Simulateur du château'], ['#guide/abysse-jouer', 'Simulateur de l\'Abysse'], ['#prix', 'Prix du marché'], ['#collection/A/manquantes', 'Mes cartes manquantes']].map(x => `<a href="${x[0]}">${x[1]}</a>`).join('')}</div></div>
       <div class="card"><b>Kakashi</b><p class="small mute" style="margin:4px 0 10px">Une question sur YURO ou sur le site ? Le bot de la Brigade te répond.</p><a class="btn" href="#kakashi">Demander à Kakashi</a></div>
       ${standalone() ? '' : `<div class="card small"><b>📲 Installer le site comme une app</b><div class="mute" style="margin-top:4px">${isIOS() ? 'Sur iPhone : Partager → Sur l\'écran d\'accueil.' : 'Menu du navigateur (⋮) → Installer l\'application.'}</div></div>`}</aside></div>`;
   const [news, ev, txr, lrr, rk, snap] = await Promise.all([loadNews().catch(() => []), loadEvents().catch(() => []),
@@ -493,7 +510,7 @@ P.accueil = m => {
     <div class="row" style="margin-top:14px"><a class="btn primary" href="#kakashi">${ico('bot')} Demander à Kakashi</a><a class="btn" href="#prix">${ico('chart')} Voir les prix</a></div></section>
     ${standalone() ? '' : `<div class="card section installcard"><div class="row"><div style="flex:1;min-width:220px"><b>📲 Installer le site comme une app</b><div class="small mute">${isIOS() ? 'Sur iPhone : touche <b>Partager</b> (le carré avec une flèche) puis <b>Sur l\'écran d\'accueil</b>. Ouvre ensuite la Brigade depuis l\'icône : c\'est aussi obligatoire pour recevoir les alertes sur iPhone.' : 'Une icône sur ton écran d\'accueil, le site en plein écran et les alertes du marché comme une vraie app. Si le bouton n\'apparaît pas : menu du navigateur (⋮) → <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.'}</div></div>${isIOS() ? '' : '<button class="btn primary" id="inst" style="display:none">Installer</button>'}</div></div>`}
     <div class="grid">
-      ${[['guide/chateau', 'Château de l\'infini', 'La boucle Aya, le focus et les chambres limites par étoile.'], ['guide/prestige', 'Prestige', 'Jetons, univers à compléter, booster Prestige.'], ['guide/temps', 'Salle du temps', 'Farmer du KI et des boosters efficacement.'], ['guide/ranked', 'Ranked', 'Construire son équipe et gagner ses matchs.']]
+      ${[['guide/acheter', 'Quoi acheter ?', 'Les priorités de chaque boutique, chiffrées, selon ton niveau.'], ['guide/abysse-test', 'Mode test Abysse', 'Teste ton équipe contre Ulquiorra sans dépenser de ticket.'], ['guide/chateau', 'Château de l\'infini', 'Type du jour, pièces et boutique de saison (3.0).'], ['guide/temps', 'Salle du temps', 'Gardiens fixes : quelle équipe prendre en 3.0.'], ['guide/ranked', 'Ranked', 'Vitesse, choix secrets : construire son équipe 3.0.'], ['guide/passe', 'Passe de combat', 'Saison 1 : missions, voie gratuite et premium.'], ['guide/prestige', 'Prestige', 'Jetons, univers à compléter, booster Prestige.']]
       .map(g => `<a class="card" href="#${g[0]}"><span class="chip">Guide</span><h3 style="margin-top:10px">${g[1]}</h3><p class="mute small">${g[2]}</p></a>`).join('')}
     </div>
     <div class="section"><div class="row"><h2 style="margin:0">Le marché en ce moment</h2><span class="sp"></span><a href="#prix" class="btn ghost">Tout voir</a></div>
@@ -558,56 +575,22 @@ function noAyaBlock() {
 }
 
 P.guide = (m, key) => {
-  if (key === 'eveil') return evoGuide(m); if (key === 'raids') return raidGuide(m); if (key === 'roles') { location.hash = '#persos'; return; }
-  const g = S.kb.guides?.[key]; if (!g) { m.innerHTML = '<div class="empty">Guide introuvable.</div>'; return; }
+  if (key === 'maj3') return maj3Page(m); if (key === 'temps') return tempsPage(m); if (key === 'chateau') return castlePage(m);
+  if (key === 'abysse') return abyssPage(m); if (key === 'abysse-test') return abyssTestPage(m); if (key === 'abysse-jouer') return abyssPlayPage(m, { loadBattleFrame }); if (key === 'abysse-equipe') return loadMyLR().then(() => abyssBestPage(m, { own: S.mylr?.cards || {} })); if (key === 'passe') return passPage(m); if (key === 'acheter') return buyPage(m);
+  if (key === 'modules') return loadMyLR().then(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: S.mylr?.cards || {} })).catch(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: {} }));
+  if (key === 'items') return itemsPage(m); if (key === 'boutiques') return shopPage(m); if (key === 'cartes3') return cardsV3Page(m);
+  if (key === 'eveil') return evoGuide(m); if (key === 'raids') { raidGuide(m); try { m.insertAdjacentHTML('afterbegin', raidsV3()); } catch (e) { /* rien */ } return; } if (key === 'roles') { location.hash = '#persos'; return; }
+  const g = GUIDES3[key] || S.kb.guides?.[key]; if (!g) { m.innerHTML = '<div class="empty">Guide introuvable.</div>'; return; }
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">Guide</span><h1 style="margin-top:12px">${esc(g.title)}</h1></section>
-    ${key === 'temps' ? tempsCalc() : ''}
-    ${key === 'chateau' && (CASTLE_NOAYA_LIVE || (S.profile.role === 'admin' && new URLSearchParams(location.search).has('brouillon'))) ? noAyaBlock() : ''}
-    ${key === 'chateau' ? castleWidget() + `<div class="card section"><h2 class="ctitle">Les boucles d'Aya</h2><p class="focusnote"><b>Le focus :</b> tout le monde tape le même gardien tant que l'échange n'est pas fait. Dès qu'un gardien est échangé, on l'achève en priorité, puis on revient au gardien de départ.</p><div class="loops">${loopSVG(false)}${loopSVG(true)}</div>
-      <div class="wzc"><h3 style="margin-top:16px">Boucle de secours sans soigneur (après le 1er seuil)</h3>
-      <p class="small">Elle permet de <b>repousser le plafond de la boucle sans soigneur</b> et d'aller chercher <b>quelques chambres de plus</b> après le 1er seuil, là où la boucle normale ne gagne plus.</p>
-      <p class="small"><b>Uniquement si l'équipe n'a aucun soigneur</b> (ni Seiichi ni Rimuru), et seulement <b>après le 1er seuil</b>, quand Aya meurt en 2 coups. Avant le seuil, ou avec un soigneur, joue les boucles du dessus : celle-ci y fait moins bien.</p>
-      <div class="loops">${loopSVG('wz')}</div>
-      <ol class="list small"><li>Aya encaisse un coup.</li><li>Elle échange avec un gardien <b>pas plein</b> qui lui laisse de quoi encaisser <b>un coup de plus</b> (ex. Aya 3★ : 1 318 PV, gardien à 60 % → Aya remonte à 790 PV et l'échangé tombe à son ancien pourcentage).</li><li>Elle encaisse ce coup de plus (790 → 130 PV) et doit <b>tenir</b> jusqu'à ce que son échange soit de nouveau prêt (4 tours de recharge) : il faut que les gardiens visent les autres cartes.</li><li>2e échange avec un gardien <b>plein</b>, Aya au plus bas : le gardien tombe presque à 0, on l'achève.</li></ol>
-      <p class="small"><b>Chances de réussite :</b> environ <b>5 à 7 % de victoires par essai</b> juste après le seuil (chambres seuil +4 à seuil +20 ; ex. Aya 3★ / Makima 3★ / Xebec 4★ : 6 % à la 576, 7 % à la 580, 5 % à la 590, 0 % à la 600), d'après nos simulations avec le moteur du jeu. C'est donc <b>une grosse part de hasard</b> : tout dépend du fait qu'Aya survive assez longtemps pour récupérer son 2e échange, c'est-à-dire que les gardiens ne la visent pas au mauvais moment. Une défaite ne coûte rien : compte 15 à 20 essais par chambre.</p></div></div>${castleReal()}` : ''}
-    ${g.sections.filter(s => !(key === 'chateau' && /mur des 500/i.test(s.h))).map(s => `<div class="card section"><h2>${esc(s.h)}</h2>${(s.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${s.list ? `<ul class="list">${s.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('')}`;
-  if (key === 'chateau') bindCastle();
-  if (key === 'temps') bindTemps();
+    ${key === 'temps' ? tempsV3() : ''}
+    ${key === 'chateau' ? castleV3() : ''}
+    ${(key === 'chateau' || key === 'temps') ? '' : g.sections.filter(s => !(key === 'chateau' && /mur des 500/i.test(s.h))).map(s => `<div class="card section"><h2>${esc(s.h)}</h2>${(s.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${s.list ? `<ul class="list">${s.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('')}`;
+  if (key === 'chateau' || key === 'temps') bindV3(m);
   if (key === 'prestige') prestigeImgs(m);
 };
 async function prestigeImgs(m) {
   const { data } = await sb.from('content').select('data').eq('key', 'prestige_imgs').maybeSingle(); const L = data?.data?.imgs || []; if (!L.length) return;
   const d = document.createElement('div'); d.className = 'card section'; d.innerHTML = `<h2>Le tuto en images</h2><div class="pimgs">${L.map((u, i) => `<img src="${u}" alt="Tuto Prestige, image ${i + 1}" loading="lazy">`).join('')}</div>`; m.appendChild(d);
-}
-// Salle du temps : chiffres du salon #salle-du-temps du Discord de la Brigade.
-const TEMPS = { kiWin: 20, p: .06, pity: 16, lrPerBooster: .000205 };
-const winsPerBooster = (() => { let e = 0, q = 1; for (let k = 0; k < TEMPS.pity; k++) { e += q; q *= 1 - TEMPS.p; } return e; })(); // ≈ 10,5
-const GEN = { c: ['Commune', 150, 29], r: ['Rare', 201, 40], e: ['Épique', 269, 54], l: ['Légendaire', 356, 75], m: ['Mythique', 648, 121] };
-function tempsCalc() {
-  return `<div class="card section"><h2>Calculateur de farm</h2><p class="mute small">Choisis ton équipe de farm et la durée : le site calcule ton KI par minute en simulant tes combats de la salle (formule exacte des gardiens), calé sur nos mesures en jeu, puis estime le KI, les boosters et ta chance d'avoir au moins une LR.</p>
-  <label>Ton équipe de farm</label><div class="row picks" id="tp" style="margin:6px 0 12px"></div>
-  <div class="grid" style="margin-bottom:12px"><div><div class="mute small">KI par minute (mesure simulée)</div><div class="cd" id="tk">—</div></div><div><div class="mute small">Durée d'un combat</div><div class="cd" id="tf">—</div></div></div>
-  <div class="row"><div style="flex:1;min-width:80px"><label for="td">Jours</label><input id="td" type="number" min="0" value="0"></div><div style="flex:1;min-width:80px"><label for="th">Heures</label><input id="th" type="number" min="0" value="8"></div><div style="flex:1;min-width:80px"><label for="tn">Minutes</label><input id="tn" type="number" min="0" value="0"></div></div>
-  <p class="small mute" id="tmh" style="margin-top:8px"></p><div id="to" class="calcout"></div>
-  <p class="small mute" style="margin-top:12px">Ce sont des estimations, pas des garanties : le rythme varie selon la vitesse du serveur, et les boosters et les LR dépendent du hasard des taux de drop. Base : Replay auto + vitesse ×2, +${TEMPS.kiWin} KI par victoire, booster dans ${TEMPS.p * 100} % des victoires et garanti au ${TEMPS.pity}e combat sans booster (≈ 1 booster toutes les ${winsPerBooster.toFixed(1).replace('.', ',')} victoires).</p></div>`;
-}
-function bindTemps() {
-  let team = [];
-  const unit = v => { if (!v) return null; if (v[0] === 'g') { const g = GEN[v[1]]; return { id: -1, n: g[0] + ' 0★', hp: g[1], atk: g[2], k: v[1] === 'm' ? { k: 'hit', m: 1.8, cd: 3 } : { k: 'none' } }; } const c = LRS().find(x => x.id === +v); if (!c) return null; const st = S.mylr?.cards?.[c.id] || 0; const s = statsAt(c, st); return { id: c.id, n: `${c.n} ${st}★`, hp: s.hp, atk: s.atk }; };
-  const opts = sel => { const own = S.mylr?.cards || {}; const L = LRS().filter(c => own[c.id] != null);
-    return `<option value="">— vide —</option><optgroup label="Cartes peu chères (0★)">${Object.entries(GEN).map(([k, g]) => `<option value="g${k}" ${sel === 'g' + k ? 'selected' : ''}>${g[0]} 0★</option>`).join('')}</optgroup>${L.length ? `<optgroup label="Mes LR">${L.map(c => `<option value="${c.id}" ${sel === String(c.id) ? 'selected' : ''}>${esc(c.n)} ${own[c.id] || 0}★</option>`).join('')}</optgroup>` : ''}`; };
-  const f = () => { const T = team.map(unit).filter(Boolean); const min = (+$('#td').value || 0) * 1440 + (+$('#th').value || 0) * 60 + (+$('#tn').value || 0);
-    if (!T.length) { $('#tk').textContent = '—'; $('#tf').textContent = '—'; $('#to').innerHTML = ''; return; }
-    const r = farmRate(T); const k = r.ki;
-    $('#tk').textContent = fmt(k); $('#tf').textContent = r.secPerFight.toFixed(1).replace('.', ',') + ' s';
-    const veg = T.some(u => u.id === 1083), lr = T.filter(u => u.id > 0 && u.id !== 1083).length;
-    $('#tmh').textContent = r.winRate < .95 ? `Attention : ton équipe perd ${Math.round((1 - r.winRate) * 100)} % de ses combats, et une défaite ne rapporte rien.` : veg ? 'Vegeta en tête : son EXPLOSION FINALE met les 3 gardiens K.O. d\'un coup. C\'est la meilleure équipe de farm.' : lr ? 'Des LR dans l\'équipe : les gardiens prennent leurs PV, les combats sont plus longs et les techniques plus lentes. Des Communes 0★ farment plus vite.' : 'Les gardiens s\'adaptent à ton équipe : des cartes faibles finissent vite les combats. Avec Vegeta en tête, tu ferais environ +67 %.';
-    const ki = k * min, wins = ki / TEMPS.kiWin, bo = wins / winsPerBooster, p = 1 - Math.pow(1 - TEMPS.lrPerBooster, bo);
-    $('#to').innerHTML = `<div><div class="mute small">KI gagné</div><div class="cd">${fmt(Math.round(ki))}</div></div><div><div class="mute small">Victoires</div><div class="cd">${fmt(Math.round(wins))}</div></div><div><div class="mute small">Boosters gagnés</div><div class="cd">≈ ${fmt(Math.round(bo))}</div></div><div><div class="mute small">Chance d'au moins 1 LR</div><div class="cd">${p < .1 ? (p * 100).toFixed(1).replace('.', ',') : Math.round(p * 100)} %</div></div>`; };
-  const draw = () => { $('#tp').innerHTML = [0, 1, 2].map(i => `<select data-slot="${i}" aria-label="Carte ${i + 1}">${opts(team[i] || '')}</select>`).join(''); $('#tp').querySelectorAll('select').forEach(sl => sl.onchange = () => { team[+sl.dataset.slot] = sl.value; f(); }); f(); };
-  ['#td', '#th', '#tn'].forEach(id => $(id).oninput = f);
-  team = ['gc', 'gc', 'gc']; draw();
-  loadMyLR().then(() => { if (S.mylr?.cards?.[1083] != null) team = ['1083', 'gc', 'gc']; draw(); }).catch(() => {});
 }
 
 function castleWidget() {
@@ -618,11 +601,12 @@ function bindCastle() {
   $('#cr').oninput = f; f();
 }
 
+const TYPE_FR = { feu: 'Feu', eau: 'Eau', plante: 'Plante', lumiere: 'Lumière', ombre: 'Ombre', roche: 'Roche', sang: 'Sang' };
 P.persos = m => {
   const all = S.kb.cards || []; const EX = (S.kb.ex_cards || []).filter(c => c.r === 'Exclusive').map(c => ({ ...c, ex: true, t: c.t }));
   const TR = all.filter(c => c.r); const LR = all.filter(c => !c.r); let tab = 'lr';
   const statsOf = (c, st) => c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st);
-  m.innerHTML = `<h1>Fiches perso</h1><p class="mute">Les ${LR.length} LR, les ${EX.length} EX et les ${TR.length} Transcendantes du jeu, avec leurs techniques et leurs stats exactes de 0★ à 5★.</p>
+  m.innerHTML = `<h1>Fiches perso</h1><p class="mute">Les ${LR.length} LR, les ${EX.length} EX et les ${TR.length} Transcendantes du jeu, avec leurs techniques (textes du jeu 3.0), leurs types, leur vitesse, leur critique et leurs stats exactes de 0★ à 5★.</p>
     <div class="row"><input id="q" placeholder="Rechercher une carte ou un anime" style="flex:1;min-width:200px"><select id="rf" style="width:auto"><option value="">Tous les rôles</option>${Object.entries(ROLE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="st" style="width:auto">${[0, 1, 2, 3, 4, 5].map(s => `<option value="${s}">${s}★</option>`).join('')}</select>
     <select id="so" style="width:auto" aria-label="Trier"><option value="">Ordre du jeu</option><option value="hyb">Meilleures stats (PV + ATQ)</option><option value="atk">Attaque</option><option value="hp">PV</option></select>
@@ -640,7 +624,8 @@ P.persos = m => {
       return `<div class="card pcard">${iu ? `<div class="pimg"><img loading="lazy" src="${iu}" alt="${esc(c.n)}"></div>` : ''}<div class="row"><span class="chip ${c.r === 'Transcendant' ? 'warn' : 'red'}">${c.ex ? 'EX' : c.r || 'LR'}</span>${c.c ? `<span class="chip">${ROLE[c.c] || c.c}</span>` : ''}${c.p ? '<span class="chip">Éveil</span>' : ''}</div>
       <h3 style="margin-top:10px">${esc(c.n)}</h3><div class="mute small">${esc(c.a)}</div>
       <div class="row" style="margin:10px 0"><span><b>${fmt(s.hp)}</b> <span class="mute small">PV</span></span><span><b>${fmt(s.atk)}</b> <span class="mute small">ATQ</span></span>${so === 'hyb' ? `<span class="small mute">= ${fmt(s.hp + s.atk)}</span>` : ''}${p ? `<span class="sp"></span><span class="small bone">${fmt(p.median)} KI</span>` : ''}</div>
-      ${(c.t || []).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
+      ${B3[c.id] ? `<div class="row small" style="margin:-4px 0 10px;gap:12px">${(T3[c.id] || []).map(x => `<span class="chip">${esc(TYPE_FR[x] || x)}</span>`).join('')}<span>Vitesse <b>${B3[c.id][2]}</b></span><span>Critique <b>${B3[c.id][3]} %</b></span></div>` : ''}
+      ${(TECH3[c.id] ? TECH3[c.id].map(t => [t[0], t[1] + (t[2] ? ' (' + t[2] + ')' : '')]) : (c.t || [])).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
     };
     $('#cl').innerHTML = list.map(({ c, s }, i) => { const iu = c.ex ? c.img : lrImg(c); return `<button class="pmini" data-i="${i}">${iu ? `<img loading="lazy" src="${iu}" alt="">` : '<div class="noimg" style="aspect-ratio:3/3.8"></div>'}<span class="pm-r">${c.ex ? 'EX' : c.r === 'Transcendant' ? 'TR' : 'LR'}</span>${so ? `<span class="rank">${i + 1}</span>` : ''}<span class="pm-b"><b>${esc(c.n)}</b><small>${fmt(s.hp)} PV · ${fmt(s.atk)} ATQ</small></span></button>`; }).join('') || '<div class="empty">Aucune carte.</div>';
     $('#cl').querySelectorAll('.pmini').forEach(b => b.onclick = () => { const d = document.createElement('div'); d.className = 'modal'; d.innerHTML = `<div class="mbox">${full(list[+b.dataset.i], +b.dataset.i)}<div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Fermer</button></div></div>`; d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); }; document.body.appendChild(d); });
@@ -653,23 +638,26 @@ P.persos = m => {
 P.calculs = m => {
   const cards = S.kb.cards.filter(c => !c.r);
   const opts = cards.map(c => `<option value="${c.id}" ${c.id === 953 ? 'selected' : ''}>${esc(c.n)}</option>`).join('');
+  // Soigneur : Rimuru (30 % des PV de la carte) ou Seiichi n★ (soin fixe = 25 % de ses PV max, règles 3.0).
+  const sei = { id: 3248 }, HEAL_OPTS = `<option value="r">Rimuru : 30 % des PV max de la carte</option>${[0, 1, 2, 3, 4, 5].map(k => `<option value="s${k}" ${k === 1 ? 'selected' : ''}>Seiichi ${k}★ : +${fmt(healOn(0, sei, k))} PV</option>`).join('')}`;
+  const healOf = (v, hp) => v === 'r' ? true : healOn(hp, sei, +v.slice(1));
   m.innerHTML = `<h1>Calculateurs du château</h1>
-  <div class="card section"><span class="chip ok">✓ Vérifié avec les formules du jeu</span><p class="small mute" style="margin-top:10px">Stats des gardiens chambre par chambre, stats exactes de chaque carte par étoile, soin de 30 % des PV max arrondi comme dans le jeu, et dégâts reçus égaux à l'attaque du gardien (contrôlé en combat). Les passifs ne sont pas comptés (bouclier de Frieren, résurrections de Boros et Seiichi, esquives).</p></div>
-  <div class="card section"><h2>Two-shot</h2><p class="mute small">Dernière chambre où ta carte survit à 2 coups de gardien <b>avec au moins 1 PV</b> (à 0 PV, elle est morte) : sans soin, et avec un soin de 30 % entre les deux coups (Seiichi ou Rimuru). C'est la limite de la boucle ; la chambre que ton équipe atteint vraiment se lit dans <a href="#equipe/chateau">Meilleure équipe</a> (combats simulés).</p>
-    <div class="row"><div style="flex:2;min-width:200px"><label for="c1">Carte</label><select id="c1">${opts}</select></div><div style="flex:1;min-width:110px"><label for="s1">Étoiles</label><select id="s1">${[0, 1, 2, 3, 4, 5].map(s => `<option>${s}</option>`).join('')}</select></div></div>
+  <div class="card section"><span class="chip ok">✓ Formules du jeu 3.0</span><p class="small mute" style="margin-top:10px">Stats des gardiens 3.0 chambre par chambre (sans le bonus de type du jour : ±30 % selon le type de ta carte), stats exactes de chaque carte par étoile, soins 3.0 du jeu (Seiichi : 25 % de ses PV max à chacun ; Rimuru : 30 % des PV max de chaque allié), et dégâts reçus égaux à l'attaque du gardien (contrôlé en combat). Les passifs ne sont pas comptés (bouclier de Frieren, résurrections de Boros et Seiichi, esquives).</p></div>
+  <div class="card section"><h2>Two-shot</h2><p class="mute small">Dernière chambre où ta carte survit à 2 coups de gardien <b>avec au moins 1 PV</b> (à 0 PV, elle est morte) : sans soin, et avec un soin entre les deux coups. MAJ 3.0 : SUZAKU de Seiichi rend à chacun <b>25 % des PV max de Seiichi</b> (même soin pour toute l'équipe) ; Rimuru rend <b>30 % des PV max de chaque allié</b>. C'est la limite de la boucle ; la chambre que ton équipe atteint vraiment se lit dans <a href="#equipe/chateau">Meilleure équipe</a> (combats simulés).</p>
+    <div class="row"><div style="flex:2;min-width:200px"><label for="c1">Carte</label><select id="c1">${opts}</select></div><div style="flex:1;min-width:110px"><label for="s1">Étoiles</label><select id="s1">${[0, 1, 2, 3, 4, 5].map(s => `<option>${s}</option>`).join('')}</select></div><div style="flex:2;min-width:200px"><label for="hl1">Soigneur</label><select id="hl1">${HEAL_OPTS}</select></div></div>
     <div id="o1" class="grid" style="margin-top:14px"></div>
     <div class="tablewrap" style="margin-top:16px"><table><thead><tr><th>Étoiles</th><th class="n">PV</th><th class="n">Sans soin</th><th class="n">Avec 1 soin</th></tr></thead><tbody id="t1"></tbody></table></div></div>
   <div class="card section"><h2>Au combientième coup ma carte meurt</h2>
-    <div class="row"><div style="flex:2;min-width:200px"><label for="c2">Carte</label><select id="c2">${opts}</select></div><div style="flex:1;min-width:110px"><label for="s2">Étoiles</label><select id="s2">${[0, 1, 2, 3, 4, 5].map(s => `<option>${s}</option>`).join('')}</select></div><div style="flex:1;min-width:110px"><label for="r2">Chambre</label><input id="r2" type="number" value="600" min="1" max="3000"></div><div style="flex:1;min-width:150px"><label for="h2">Soins de 30 % reçus</label><select id="h2">${[0, 1, 2, 3].map(s => `<option>${s}</option>`).join('')}</select></div></div>
+    <div class="row"><div style="flex:2;min-width:200px"><label for="c2">Carte</label><select id="c2">${opts}</select></div><div style="flex:1;min-width:110px"><label for="s2">Étoiles</label><select id="s2">${[0, 1, 2, 3, 4, 5].map(s => `<option>${s}</option>`).join('')}</select></div><div style="flex:1;min-width:110px"><label for="r2">Chambre</label><input id="r2" type="number" value="100" min="1" max="3000"></div><div style="flex:1;min-width:150px"><label for="h2">Soins reçus</label><select id="h2">${[0, 1, 2, 3].map(s => `<option>${s}</option>`).join('')}</select></div><div style="flex:2;min-width:200px"><label for="hl2">Soigneur</label><select id="hl2">${HEAL_OPTS}</select></div></div>
     <div id="o2" style="margin-top:14px"></div></div>`;
   const byId = id => cards.find(c => c.id === +id);
-  const f1 = () => { const c = byId($('#c1').value), s = +$('#s1').value;
-    $('#o1').innerHTML = `<div><div class="mute small">Sans soin</div><div class="cd">Chambre ${twoShotRoom(null, c, s, false)}</div></div><div><div class="mute small">Avec 1 soin de 30 %</div><div class="cd">Chambre ${twoShotRoom(null, c, s, true)}</div></div><div><div class="mute small">PV</div><div class="cd">${fmt(statsAt(c, s).hp)}</div></div>`;
-    $('#t1').innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<tr><td>${k}★</td><td class="n">${fmt(statsAt(c, k).hp)}</td><td class="n">${twoShotRoom(null, c, k, false)}</td><td class="n"><b>${twoShotRoom(null, c, k, true)}</b></td></tr>`).join(''); };
-  const f2 = () => { const c = byId($('#c2').value), s = +$('#s2').value, r = Math.max(1, +$('#r2').value || 1), heals = +$('#h2').value; const hp = statsAt(c, s).hp, atk = towerAt(null, r).atk;
-    let v = hp, n = 0, h = heals, after2 = null; while (v > 0 && n < 99) { v -= atk; n++; if (n === 2) after2 = v; if (v > 0 && h > 0) { v = Math.min(hp, v + Math.max(1, Math.round(hp * .3))); h--; } }
-    $('#o2').innerHTML = `<p>Chambre <b>${r}</b> : un gardien a <b>${fmt(towerAt(null, r).hp)}</b> PV et tape <b>${fmt(atk)}</b>. ${esc(c.n)} ${s}★ a <b>${fmt(hp)}</b> PV${heals ? ` et reçoit ${heals} soin${heals > 1 ? 's' : ''} de 30 % entre les coups` : ''} : elle meurt au <b class="red">${n}e coup</b>.${after2 > 0 ? ` Après 2 coups il lui reste <b>${fmt(after2)} PV</b> (${(after2 / hp * 100).toFixed(1).replace('.', ',')} %).` : ''}</p>`; };
-  ['c1', 's1'].forEach(i => $('#' + i).oninput = f1); ['c2', 's2', 'r2', 'h2'].forEach(i => $('#' + i).oninput = f2); f1(); f2();
+  const f1 = () => { const c = byId($('#c1').value), s = +$('#s1').value, hv = $('#hl1').value, hk = k => healOf(hv, statsAt(c, k).hp), hp = statsAt(c, s).hp, hs = hk(s);
+    $('#o1').innerHTML = `<div><div class="mute small">Sans soin</div><div class="cd">Chambre ${twoShotRoom(null, c, s, false)}</div></div><div><div class="mute small">Avec 1 soin (+${fmt(hs === true ? Math.round(hp * .3) : hs)} PV)</div><div class="cd">Chambre ${twoShotRoom(null, c, s, hs)}</div></div><div><div class="mute small">PV</div><div class="cd">${fmt(hp)}</div></div>`;
+    $('#t1').innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<tr><td>${k}★</td><td class="n">${fmt(statsAt(c, k).hp)}</td><td class="n">${twoShotRoom(null, c, k, false)}</td><td class="n"><b>${twoShotRoom(null, c, k, hk(k))}</b></td></tr>`).join(''); };
+  const f2 = () => { const c = byId($('#c2').value), s = +$('#s2').value, r = Math.max(1, +$('#r2').value || 1), heals = +$('#h2').value; const hp = statsAt(c, s).hp, atk = towerAt(null, r).atk, hv = healOf($('#hl2').value, hp), amt = hv === true ? Math.max(1, Math.round(hp * .3)) : hv;
+    let v = hp, n = 0, h = heals, after2 = null; while (v > 0 && n < 99) { v -= atk; n++; if (n === 2) after2 = v; if (v > 0 && h > 0) { v = Math.min(hp, v + amt); h--; } }
+    $('#o2').innerHTML = `<p>Chambre <b>${r}</b> : un gardien a <b>${fmt(towerAt(null, r).hp)}</b> PV et tape <b>${fmt(atk)}</b>. ${esc(c.n)} ${s}★ a <b>${fmt(hp)}</b> PV${heals ? ` et reçoit ${heals} soin${heals > 1 ? 's' : ''} de ${fmt(amt)} PV entre les coups` : ''} : elle meurt au <b class="red">${n}e coup</b>.${after2 > 0 ? ` Après 2 coups il lui reste <b>${fmt(after2)} PV</b> (${(after2 / hp * 100).toFixed(1).replace('.', ',')} %).` : ''}</p>`; };
+  ['c1', 's1', 'hl1'].forEach(i => $('#' + i).oninput = f1); ['c2', 's2', 'r2', 'h2', 'hl2'].forEach(i => $('#' + i).oninput = f2); f1(); f2();
 };
 
 function series(card, win) {
@@ -722,7 +710,7 @@ P.prix = m => {
   m.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Prix marché</h1><span class="live" title="Mis à jour en direct"><i></i>EN DIRECT</span></div>
     <p class="mute">Ventes réelles du marché (LR classiques), calculées comme le guide des prix : <b class="bone">médiane</b>, <b class="bone">bon prix</b> (bonne affaire) et <b class="bone">max conseillé</b> (au-delà tu paies trop cher). La tendance compare les 7 derniers jours à la semaine d'avant. Touche une carte pour voir sa courbe.</p>
     <div class="row"><input id="q" placeholder="Rechercher une carte" style="flex:1;min-width:200px"><div class="tabs" style="margin:0" id="wn">${['24h', '7j', '30j'].map(w => `<button data-w="${w}" class="${w === win ? 'on' : ''}">${w}</button>`).join('')}</div></div>
-    <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th data-k="card">Carte</th><th class="n" data-k="median">Médiane</th><th class="n hide-sm" data-k="good">Bon prix</th><th class="n hide-sm" data-k="max">Max conseillé</th><th class="n" data-k="trend">Tendance 7 j</th><th class="hide-sm">7 jours</th><th class="n hide-sm" data-k="sales">Ventes</th></tr></thead><tbody id="tb"></tbody></table></div><details class="card section cmpbox"><summary><b>Comment lire ces prix ?</b></summary><div class="small" style="margin-top:8px;line-height:1.6"><p><b>Cote (médiane)</b> : le prix habituel. Sur les vraies ventes des 7 derniers jours, la moitié s’est vendue plus cher, l’autre moitié moins cher.</p><p><b>Bon prix</b> : un prix bas mais réaliste. On classe les ventes des 7 derniers jours du moins cher au plus cher : 25 % des ventes se sont faites à ce prix ou moins (arrondi au millier). Ce n’est pas une moyenne.</p><p><b>Max conseillé</b> : au-dessus, 75 % des ventes se sont faites moins cher : tu paies trop.</p><p><b>Écart</b> : de combien l’annonce la moins chère dépasse le bon prix. 0 % ou moins (en vert) : vraie bonne affaire. Une carte à +15 % peut encore être sous sa cote.</p><p class="mute">Seules les vraies ventes comptent (pas les prix affichés des annonces). Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Les prix aberrants (moins de 40 % ou plus de 300 % du prix médian, par exemple un 0 oublié) restent affichés mais ne comptent pas dans les moyennes.</p></div></details>
+    <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th data-k="card">Carte</th><th class="n" data-k="median">Médiane</th><th class="n hide-sm" data-k="good">Bon prix</th><th class="n hide-sm" data-k="max">Max conseillé</th><th class="n" data-k="trend">Tendance 7 j</th><th class="hide-sm">7 jours</th><th class="n hide-sm" data-k="sales">Ventes</th></tr></thead><tbody id="tb"></tbody></table></div><details class="card section cmpbox"><summary><b>Comment lire ces prix ?</b></summary><div class="small" style="margin-top:8px;line-height:1.6"><p><b>Cote (médiane)</b> : le prix habituel. Sur les vraies ventes des 7 derniers jours, la moitié s’est vendue plus cher, l’autre moitié moins cher.</p><p><b>Bon prix</b> : un prix bas mais réaliste. On classe les ventes des 7 derniers jours du moins cher au plus cher : 25 % des ventes se sont faites à ce prix ou moins (arrondi au millier). Ce n’est pas une moyenne.</p><p><b>Max conseillé</b> : au-dessus, 75 % des ventes se sont faites moins cher : tu paies trop.</p><p><b>Écart</b> : de combien l’annonce la moins chère dépasse le bon prix. 0 % ou moins (en vert) : vraie bonne affaire. Une carte à +15 % peut encore être sous sa cote.</p><p class="mute">Seules les vraies ventes comptent (pas les prix affichés des annonces). Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Depuis la mise à jour 3.0, toutes les ventes réelles comptent dans les moyennes.</p></div></details>
     <p class="small mute" id="upd"></p>`;
   const draw = () => {
     const q = $('#q').value.toLowerCase(), d = days[win];
@@ -743,7 +731,7 @@ P.prix = m => {
 
 /* ---------- Dernières transactions (comme le comptoir du jeu, LR + UR évo, 24 h) ---------- */
 // Transactions 31 j gardées sur l'appareil (IndexedDB) ; chaque mise à jour ne demande que les ventes postérieures à la dernière connue.
-// Sans la colonne img (l'image vient du catalogue). Relecture complète au plus une fois par 24 h (ventes relevées en retard).
+// Sans la colonne img (l'image vient du catalogue). Relecture complète au plus une fois par 7 jours (ventes relevées en retard).
 const TX_SEL = 'card,rarity,price,sold_at,buyer,seller,prestige';
 const TX = { rows: null, full: 0, busy: null, at: 0 };
 function txSync() {
@@ -765,7 +753,7 @@ P.transactions = async m => {
     <input id="txw" class="txin" list="txwho" placeholder="Un pseudo YURO" style="flex:1;min-width:200px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><datalist id="txwho"></datalist></div>
     <div id="txs"></div>
     <div id="txl" class="section"><div class="empty">Chargement…</div></div>
-    <p class="small mute">Les pseudos viennent du comptoir du marché, relevé toutes les 15 secondes depuis le 25/11 au soir. Les ventes plus anciennes peuvent rester « non relevé ». Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Les prix aberrants (moins de 40 % ou plus de 300 % du prix médian, par exemple un 0 oublié) restent affichés mais ne comptent pas dans les moyennes.</p>`;
+    <p class="small mute">Les pseudos viennent du comptoir du marché, relevé toutes les 15 secondes depuis le 25/11 au soir. Les ventes plus anciennes peuvent rester « non relevé ». Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Depuis la mise à jour 3.0, toutes les ventes réelles comptent dans les moyennes.</p>`;
   const img = r => r.img || lrImg({ n: r.card }) || '';
   const hh = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const dd = d => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
@@ -849,13 +837,17 @@ P.transactions = async m => {
 function loadBattleFrame(host) {
   if (host.__bfW && host.__bfW.__bfReady) return Promise.resolve(host.__bfW);
   return new Promise((ok, ko) => {
-    host.innerHTML = ''; const f = document.createElement('iframe'); f.className = 'cs-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.setAttribute('allowfullscreen', ''); f.src = 'battle-frame.html?v=' + APP_V; host.appendChild(f);
+    host.innerHTML = ''; const f = document.createElement('iframe'); f.className = 'cs-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.setAttribute('allowfullscreen', ''); f.src = 'battle-frame3.html?v=' + APP_V; host.appendChild(f);
     const t0 = Date.now();
     const chk = () => { const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { host.__bfW = W; window.BFCastle = W.BFCastle; window.BFDuel = W.BFDuel; W.__bfNotify = m => toast(m);
         // Son activé par défaut (spectateurs compris) : le moindre clic ou toucher sur la page débloque le son du cadre de combat.
         if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame').forEach(fr => { try { const C = fr.contentWindow.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
         // Hauteur fixe : l'écran de combat du jeu se cale sur la hauteur de la fenêtre (vh), une hauteur automatique le ferait grandir sans fin.
-        const fit = () => { f.style.height = Math.round(Math.min(980, Math.max(600, window.innerHeight - 40))) + 'px'; }; fit(); window.addEventListener('resize', fit); ok(W); }
+        const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800; if (!hw) return;
+          // Écran large : le cadre a la taille d'un écran d'ordinateur (mise en page du jeu 3.0 prévue pour ~1400 px), puis il est réduit pour tenir dans la colonne. Mobile : taille réelle.
+          if (hw >= 700 && hw < BW) { const s = hw / BW; Object.assign(f.style, { width: BW + 'px', height: BH + 'px', transform: 'scale(' + s + ')', transformOrigin: '0 0' }); host.style.height = Math.round(BH * s) + 'px'; host.style.minHeight = '0'; }
+          else { Object.assign(f.style, { width: '100%', transform: '', height: Math.round(Math.min(980, Math.max(600, window.innerHeight - 40))) + 'px' }); host.style.height = ''; } };
+        fit(); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
       else if (Date.now() - t0 > 25000) ko(new Error('timeout')); else setTimeout(chk, 120); };
     chk();
   });
@@ -878,7 +870,7 @@ P.simulateur = m => {
   const rar = c => c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret';
   const def = [[1070, 3248, 3247], [308, 1070, 128]];
   const slot = (p, i, id) => pickRow(ALL, lab, p, i, id, 'plCards');
-  m.innerHTML = `<h1>Jouer un match ranked</h1><p class="mute">Le vrai combat du jeu : même écran de duel, mêmes techniques (RAGE de Broly, HOLLOW PURPLE, Haki de Roger et de Xebec…) et mêmes animations. Choisis les deux équipes (n'importe quelles cartes, n'importe quelles étoiles), puis jouez chacun votre tour. Chaque coup est analysé par le coach : bon coup, imprécision ou erreur, avec la raison. Les flèches ‹ › te ramènent à n'importe quel coup pour en essayer un autre.</p>
+  m.innerHTML = `<h1>Jouer un match ranked</h1><p class="mute">Le vrai combat du jeu : même écran de duel, mêmes techniques (RAGE de Broly, HOLLOW PURPLE, Haki de Roger et de Xebec…) et mêmes animations. Choisis les deux équipes (n'importe quelles cartes, n'importe quelles étoiles), puis joue comme en Ranked depuis la mise à jour du 02/12 : tour par tour, chaque carte des deux équipes joue une fois par manche, de la plus rapide à la plus lente. Chaque coup est analysé par le coach : bon coup, imprécision ou erreur, avec la raison. Les flèches ‹ › te ramènent à n'importe quel coup pour en essayer un autre.</p>
   <datalist id="plCards">${ALL.map(c => `<option value="${esc(lab(c))}">`).join('')}</datalist>
   <div id="plSetup"><div class="pl-vs"><div class="card pl-teamcard"><h2>Ton équipe</h2>${def[0].map((id, i) => slot('a', i, id)).join('')}</div><div class="pl-vsmark" aria-hidden="true">VS</div>
   <div class="card pl-teamcard"><h2>Équipe adverse</h2>${def[1].map((id, i) => slot('b', i, id)).join('')}</div></div>
@@ -952,10 +944,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=363'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=' + APP_V); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=363'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=' + APP_V); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1004,6 +996,7 @@ async function mxInvitePanel(m, arg) {
 
 /* ---------- Simulateur du Château de l'infini : écran de combat et moteur du jeu, analyse de chaque coup ---------- */
 P.chateausim = m => {
+  let CS_PRE = null; try { CS_PRE = JSON.parse(sessionStorage.getItem('bf-cs-spec') || 'null'); sessionStorage.removeItem('bf-cs-spec'); } catch (e) { /* rien */ }
   const EXS = (S.kb.ex_cards || []).filter(c => c.r === 'Exclusive').map(c => ({ ...c, ex: true }));
   const ALL = [...(S.kb.cards || []), ...EXS];
   const cnt = {}; ALL.forEach(c => cnt[c.n] = (cnt[c.n] || 0) + 1);
@@ -1012,13 +1005,17 @@ P.chateausim = m => {
   const stOf = (c, st) => c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st);
   const rar = c => c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret';
   const slot = (i, id) => pickRow(ALL, lab, 'cs', i, id, 'csCards', 'css');
+  const MODV = { hp: 13, atk: 13, spd: 25, crit: 25 }, csMods = i => (($('#csm' + i)?.value) || '').split(',').filter(Boolean).map(k => ({ s: k, v: MODV[k] }));
   m.innerHTML = `<h1>Jouer une chambre du château</h1><p class="mute">Le vrai combat du jeu : même écran, mêmes techniques, mêmes gardiens et mêmes animations. Choisis ton équipe (n'importe quelles cartes, n'importe quelles étoiles) et la chambre, puis joue. Chaque coup est analysé : bon coup, imprécision ou erreur, avec la raison. Les flèches ‹ › te ramènent à n'importe quel coup pour en essayer un autre.</p>
   <datalist id="csCards">${ALL.map(c => `<option value="${esc(lab(c))}">`).join('')}</datalist>
   <div id="csGoal" class="card section"><h2>🎯 Je veux atteindre la chambre…</h2><p class="small mute" style="margin-top:4px">Le site teste toutes les équipes possibles (une carte par rôle) avec le moteur du jeu et les 6 ordres de jeu, puis te montre celles qui passent cette chambre. Choisis-en une pour regarder un combat gagnant.</p>
     <div class="pl-row"><div class="pl-slot"><label for="cgRoom">Chambre visée</label><input id="cgRoom" type="number" min="1" max="5000" value="600"></div><div class="pl-slot"><label for="cgMode">Avec quelles cartes</label><select id="cgMode"><option value="mine">Mes LR</option><option value="all">Toutes les LR (5★)</option></select></div></div>
     <div class="row section"><button class="btn primary" id="cgGo">Trouver les équipes</button><span id="cgErr" class="small mute"></span></div><div id="cgOut"></div></div>
-  <div id="csSetup" class="card section"><h2>Ton équipe</h2><div class="pl-picks3">${[953, 3248, 499].map((id, i) => slot(i, id)).join('')}</div>
-  <div class="pl-row"><div class="pl-slot"><label for="csRoom">Chambre</label><input id="csRoom" type="number" min="1" max="5000" value="500"></div><div class="pl-slot"><label for="csN">Précision de l'analyse</label><select id="csN"><option value="12">Rapide</option><option value="24" selected>Normale</option><option value="48">Fine (plus lent)</option></select></div></div>
+  <div id="csSetup" class="card section"><h2>Ton équipe</h2><div class="pl-picks3">${(CS_PRE?.ids || [385, 3244, 1083]).map((id, i) => slot(i, id)).join('')}</div>
+  <div class="pl-row">${[0, 1, 2].map(i => `<div class="pl-slot"><label for="csm${i}">Modules carte ${i + 1}</label><select id="csm${i}"><option value="">Aucun module</option><option value="hp">+13 % PV</option><option value="atk">+13 % attaque</option><option value="spd">+25 % vitesse</option><option value="crit">+25 % critique</option><option value="hp,hp">+13 % PV ×2</option><option value="atk,atk">+13 % attaque ×2</option><option value="hp,atk">PV + attaque</option><option value="atk,spd">attaque + vitesse</option><option value="atk,crit">attaque + critique</option><option value="spd,crit">vitesse + critique</option></select></div>`).join('')}</div>
+  <p class="small mute" style="margin:2px 0 6px">Modules (2 max par carte, fabriqués avec 50 poudres ou gagnés dans l'Abysse) : +13 % PV ou attaque ; vitesse et critique +25 % seulement sur les LR.</p>
+  <div class="pl-row"><div class="pl-slot"><label for="csDay">Type des gardiens</label><select id="csDay"><option value="">Celui d'aujourd'hui</option><option value="lumiere">Lumière (dimanche)</option><option value="feu">Feu (lundi)</option><option value="plante">Plante (mardi)</option><option value="eau">Eau (mercredi)</option><option value="roche">Roche (jeudi)</option><option value="ombre">Ombre (vendredi)</option><option value="sang">Sang (samedi)</option></select></div>
+  <div class="pl-slot"><label for="csRoom">Chambre</label><input id="csRoom" type="number" min="1" max="5000" value="500"></div><div class="pl-slot"><label for="csN">Précision de l'analyse</label><select id="csN"><option value="12">Rapide</option><option value="24" selected>Normale</option><option value="48">Fine (plus lent)</option></select></div></div>
   <div class="row section"><button class="btn primary" id="csGo">Entrer dans la chambre</button><button class="btn ghost" id="csSpecB">👁 Voir une victoire à cette chambre</button><button class="btn ghost" id="csCeilB">📊 Plafond de cette équipe</button><span id="csErr" class="red small"></span></div><div id="csCeil"></div></div>
   <div id="csGame" style="display:none"><div class="cs-wrap"><div class="cs-stage" id="csHost"></div><aside class="card cs-side"><div class="pl-nav"><button class="btn" id="csPrev" aria-label="Coup précédent">‹</button><span class="small mute" id="csPos">Coup 0</span><button class="btn" id="csNext" aria-label="Coup suivant">›</button></div><div id="csAn"></div><ol class="pl-hist" id="csHist"></ol><div class="row section"><button class="btn ghost" id="csNew">Changer d'équipe</button></div></aside></div></div>
   <p class="small mute section">Comment l'IA juge : pour chaque coup possible (quelle carte, quelle action, quelle cible), elle rejoue la suite de la chambre des dizaines de fois (les gardiens visent au hasard, comme dans le jeu) et compare tes chances de victoire. Les mêmes tirages au sort servent pour tous les coups, et les meilleurs sont rejoués 6 fois plus pour les départager. Le coach donne alors un seul meilleur coup et explique pourquoi. Un coup reste « bon » tant qu'il n'y avait pas nettement mieux : moins de 8 points d'écart (ou dans la marge des tirages) = bon coup, 8 à 20 = imprécision, plus de 20 = vraie erreur.</p>`;
@@ -1077,15 +1074,15 @@ P.chateausim = m => {
   }
   // Chiffres de l'équipe choisie (même avec des cartes qu'on n'a pas) : chambre sûre, jouable, max et plafond réel, avec le moteur du jeu.
   $('#csCeilB').onclick = async () => {
-    const T = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); return c ? engUnit(c, +$('#css' + i).value) : null; });
+    const T = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); return c ? engUnit(c, +$('#css' + i).value, csMods(i)) : null; }), DAY = $('#csDay').value || null;
     if (T.includes(null)) { $('#csErr').textContent = 'Une carte n\'est pas reconnue : choisis-la dans la liste.'; return; }
     $('#csErr').textContent = ''; const btn = $('#csCeilB'); btn.disabled = true; $('#csCeil').innerHTML = '<p class="mute small" style="margin-top:12px">Combats simulés chambre par chambre avec le moteur du jeu (quelques secondes)…</p>';
-    const r = await twCall({ kind: 'castle', team: T, catalog: castleCatalog(), n: 100 }); btn.disabled = false; lastCeil = r.ceil; lastPol = r.pol || null;
+    const r = await twCall({ kind: 'castle', team: T, catalog: castleCatalog(), n: 100, day: DAY }); btn.disabled = false; lastCeil = r.ceil; lastPol = r.pol || null;
     if ($('#csCeil')) $('#csCeil').innerHTML = `<h3 style="margin-top:16px">Ce que cette équipe peut atteindre</h3>${simBlock(r, [0, 1, 2].map(i => byName.get($('#cs' + i).value.trim().toLowerCase())), Object.fromEntries([0, 1, 2].map(i => [byName.get($('#cs' + i).value.trim().toLowerCase())?.id, +$('#css' + i).value])))}<div class="card" style="margin-top:12px"><h3 style="margin:0">Comment dépasser la chambre max (${r.max}) jusqu'au plafond (${r.ceil})</h3>
       ${r.pol ? `<p class="small" style="margin:8px 0 0">🎯 <b>Ordre de jeu conseillé</b> (le meilleur des 6 ordres possibles, testé avec le moteur du jeu) : ${r.pol.perm.map(i => esc(T[i]?.name || '')).join(' → ')}${r.pol.dom === 'unstruck' ? ' · Domination de Makima sur un gardien qui n\'a pas encore frappé ce tour (il perd sa riposte)' : ''}.</p>` : ''}<ul class="list small" style="margin-top:8px"><li><b>Jusqu'à la chambre max</b>, la boucle normale gagne au moins 1 fois sur 5 : Aya encaisse, échange ses PV avec le gardien le plus plein, le soin remonte l'équipe.</li>
       <li><b>Au-delà</b>, les gardiens tapent assez fort pour casser la boucle s'ils visent mal pour toi. Une victoire demande que le hasard tombe bien : les coups doivent se répartir pour qu'<b>Aya ne prenne jamais plus de 2 coups avant son échange</b>, que <b>le soin passe entre deux coups</b> sur la carte basse, et qu'aucune autre carte ne tombe avant que l'échange ait vidé un gardien.</li>
-      <li><b>Sans soigneur, après le 1er seuil (Aya meurt en 2 coups) :</b> au lieu d'échanger avec le gardien le plus plein, échange avec un gardien <b>pas plein</b> (ex. 60 % : Aya 3★ remonte à 790 PV) mais qui lui laisse de quoi encaisser <b>un coup de plus</b>. Les gardiens pleins restent pour un échange bien plus rentable quelques tours plus tard, quand Aya est au plus bas. C'est ce qui débloque quelques chambres après le seuil (×2 à ×4 de victoires dans nos simulations, et un plafond réel plus haut). Avec un soigneur, on garde l'échange sur le gardien le plus plein : le soin fait mieux.</li>
-      <li><b>Ce que tu contrôles :</b> n'échange qu'après 2 coups encaissés (jamais avant), échange sur le gardien qui a le plus de PV, garde le soin pour le moment où une carte mourrait au prochain coup, et achève toujours un gardien tuable.</li>
+      <li><b>Sans soigneur, après le 1er seuil (Aya meurt en 2 coups) :</b> au lieu d'échanger avec le gardien le plus plein, échange avec un gardien <b>pas plein</b> (ex. 60 % : Aya 3★ remonte à 790 PV) mais qui lui laisse de quoi encaisser <b>un coup de plus</b>. Les gardiens pleins restent pour un échange bien plus rentable quelques tours plus tard, quand Aya est au plus bas. C'est ce qui débloque quelques chambres après le seuil (×2 à ×4 de victoires dans nos simulations, et un plafond réel plus haut). Avec un soigneur, on réserve l'échange au gardien le plus plein : le soin fait mieux.</li>
+      <li><b>Ce que tu contrôles :</b> n'échange qu'après 2 coups encaissés (jamais avant), échange sur le gardien qui a le plus de PV, réserve le soin au moment où une carte mourrait au prochain coup, et achève toujours un gardien tuable.</li>
       <li><b>Le reste, c'est la répétition :</b> une défaite ne coûte rien. À ${Math.round((r.ceilP || .03) * 100)} % par essai à la chambre ${r.ceil}, compte en moyenne ${Math.round(1 / Math.max(.01, r.ceilP || .03))} essais.</li></ul>
       <p class="small mute" style="margin:6px 0 0">Le mieux : regarde une vraie victoire, coup par coup.</p></div>
       <div class="row" style="margin-top:8px"><button class="btn primary small" data-spec="${r.ceil}">👁 Voir une victoire à la chambre ${r.ceil} (plafond)</button><button class="btn ghost small" data-spec="${r.max}">👁 Voir une victoire à la chambre ${r.max} (max)</button><button class="btn ghost small" id="csAtCeil">Jouer la chambre ${r.ceil} moi-même</button></div>`;
@@ -1094,8 +1091,9 @@ P.chateausim = m => {
   };
   // Spectateur : le moteur rejoue la chambre jusqu'à une victoire, puis on la regarde (×2, flèches ‹ ›), sans pouvoir la modifier.
   let lastCeil = null, lastPol = null; m.querySelectorAll('#csSetup input, #csSetup select').forEach(e => { if (!['csRoom', 'csN'].includes(e.id)) e.addEventListener('change', () => { lastCeil = null; lastPol = null; }); });
+  if (CS_PRE) setTimeout(() => { try { (CS_PRE.stars || []).forEach((s, i) => { const e = $('#css' + i); if (e) e.value = String(s); }); if (CS_PRE.room) $('#csRoom').value = String(CS_PRE.room); $('#csSpecB').click(); } catch (e) { /* rien */ } }, 300);
   $('#csSpecB').onclick = () => {
-    const T = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); return c ? engUnit(c, +$('#css' + i).value) : null; });
+    const T = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); return c ? engUnit(c, +$('#css' + i).value, csMods(i)) : null; }), DAY = $('#csDay').value || null;
     if (T.includes(null)) { $('#csErr').textContent = 'Une carte n\'est pas reconnue : choisis-la dans la liste.'; return; }
     const room = Math.max(1, Math.min(5000, +$('#csRoom').value || 1));
     if (lastCeil && room > lastCeil) { $('#csErr').textContent = `Chambre ${room} au-delà du plafond réel de cette équipe (${lastCeil}) : je cherche quand même, mais une victoire y est quasi impossible.`; }
@@ -1103,7 +1101,7 @@ P.chateausim = m => {
   };
   async function spectate(room, T) {
     $('#csErr').textContent = `Recherche d'une victoire à la chambre ${room}…`;
-    const catalog = castleCatalog(); const r = await twCall({ kind: 'castleWin', room, team: T, catalog, tries: 800, pol: lastPol });
+    const catalog = castleCatalog(); const r = await twCall({ kind: 'castleWin', room, team: T, catalog, tries: 800, pol: lastPol, day: DAY });
     if (!r.ok) { $('#csErr').textContent = `Aucune victoire trouvée en ${r.tries} essais à la chambre ${room} : cette chambre est hors de portée de cette équipe.`; return; }
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = ''; [0, 1, 2].forEach(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); if (c) techOf[c.n] = c.t?.[0]?.[0] || 'Technique'; });
@@ -1112,20 +1110,20 @@ P.chateausim = m => {
       $('#csHist').innerHTML = H.slice(1).map((h, j) => `<li class="${j + 1 === info.idx ? 'on' : ''} ${j + 1 > info.idx ? 'fut' : ''}" data-j="${j + 1}">${esc(mvTxt(h.from, { i: h.active, a: h.action, t: h.target }))}</li>`).join('');
       $('#csAn').innerHTML = `<div class="pl-an"><b>👁 Mode spectateur · chambre ${room}</b><p class="small">Victoire trouvée au ${r.tries}${r.tries === 1 ? 'er' : 'e'} essai (le hasard des gardiens change à chaque essai). ${r.swaps} échange${r.swaps > 1 ? 's' : ''} d'Aya, ${r.heals} soin${r.heals > 1 ? 's' : ''}, ${r.turns} tours.</p><p class="small mute">Combat joué par le moteur du jeu : tu regardes, tu ne peux pas le modifier. ‹ › pour revenir coup par coup.</p><button class="btn ghost small" id="csPlay">${info.playing ? '⏸ Pause' : '▶ Lecture'}</button></div>`;
       const pb = $('#csPlay'); if (pb) pb.onclick = () => BFCastle.play(); };
-    BFCastle.mount(null, { frame: true, team: T, catalog, room, onChange: sideS, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
+    BFCastle.mount(null, { frame: true, team: T, catalog, room, day: DAY, onChange: sideS, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
     BFCastle.spectate(r.steps, room);
   }
   $('#csGo').onclick = async () => {
-    const team = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); if (!c) return null; const s = stOf(c, +$('#css' + i).value); techOf[c.n] = c.t?.[0]?.[0] || 'Technique'; return { name: c.n, rarity: rar(c), image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; });
+    const team = [0, 1, 2].map(i => { const c = byName.get($('#cs' + i).value.trim().toLowerCase()); if (!c) return null; techOf[c.n] = c.t?.[0]?.[0] || 'Technique'; return engUnit(c, +$('#css' + i).value, csMods(i)); }), DAY = $('#csDay').value || null;
     if (team.includes(null)) { $('#csErr').textContent = 'Une carte n\'est pas reconnue : choisis-la dans la liste.'; return; }
     const room = Math.max(1, Math.min(5000, +$('#csRoom').value || 1)); N = +$('#csN').value;
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=363'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=' + APP_V); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
-    BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
+    BFCastle.mount(null, { frame: true, team, catalog, room, day: DAY, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
     AN = new Map(); BFCastle.start(room);
   };
   // Objectif chambre : toutes les équipes testées en parallèle (plusieurs workers), tri rapide puis % précis sur les finalistes.
@@ -1159,9 +1157,9 @@ P.chateausim = m => {
         : `<p class="small" style="margin:12px 0 8px"><b>${ok.length} équipe${ok.length > 1 ? 's' : ''}</b> ${ok.length > 1 ? 'passent' : 'passe'} la chambre ${room}${ok.length >= 40 ? ' (les 40 meilleures)' : ''}. % = part des essais gagnés à cette chambre, en attaquant dans l'ordre indiqué à chaque tour (150 combats simulés par équipe, les gardiens visent au hasard : au-delà de la chambre 600, quelques % suffisent, une défaite ne coûte rien et on relance).</p>
           ${CGV2() ? `<div class="cggrid">${ok.map((x, i) => { const ord = x.pol?.perm || [0, 1, 2]; return `<div class="cgcard"><div class="cghead"><span class="cgpct ${x.p >= .5 ? 'up' : ''}">${Math.round(x.p * 100)} %</span><span class="small mute">de victoires à la chambre ${room}${x.p < .2 ? ` (≈ 1 essai sur ${Math.round(1 / x.p)})` : ''}</span>${mode === 'all' && allOwn(x) ? '<span class="chip ok" style="font-size:10px;margin-left:auto">tu les as</span>' : ''}</div>
             <div class="cgimgs">${ord.map((k, n) => { const c = x.t[k]; return `<figure class="cgimg"><span class="cgn">${n + 1}</span><img src="${esc(lrImg(c))}" alt="${esc(c.n)}" loading="lazy"><figcaption><b>${nm(c)}</b><span>${x.s[k]}★</span></figcaption></figure>`; }).join('')}</div>
-            <div class="small cgord">🎯 <b>Ordre d'attaque recommandé, à chaque tour :</b> ${ord.map(k => nm(x.t[k])).join(' → ')}${x.pol?.dom === 'unstruck' && x.t.some(c => /makima/i.test(c.n)) ? ' · Domination sur un gardien qui n\'a pas encore frappé' : ''}${x.pol?.ayaGuard && x.t.some(c => /ayanokouji/i.test(c.n)) ? ' · Aya garde quand un coup la tuerait (au-dessus de 35 % de PV), puis échange au tour suivant' : ''}${x.pol?.guard ? ' · une carte qu’un coup tuerait garde au lieu d’attaquer' : ''}</div>
+            <div class="small cgord">🎯 <b>Ordre d'attaque recommandé, à chaque tour :</b> ${ord.map(k => nm(x.t[k])).join(' → ')}${x.pol?.dom === 'unstruck' && x.t.some(c => /makima/i.test(c.n)) ? ' · Domination sur un gardien qui n\'a pas encore frappé' : ''}</div>
             <div class="cgbtns"><button class="btn primary small" data-cgw="${i}">👁 Voir le combat gagnant</button><button class="btn ghost small" data-cgp="${i}">Jouer moi-même</button></div></div>`; }).join('')}</div>` : `<div class="cggrid">${ok.map((x, i) => `<div class="cgrow"><div class="cgpct ${x.p >= .5 ? 'up' : ''}">${Math.round(x.p * 100)} %</div><div style="flex:1;min-width:0"><b>${x.t.map((c, k) => `${nm(c)} <span class="small mute">${x.s[k]}★</span>`).join(' · ')}</b>${mode === 'all' && allOwn(x) ? ' <span class="chip ok" style="font-size:10px">tu les as</span>' : ''}
-            <div class="small" style="color:var(--blood2);margin-top:2px">🎯 <b>Ordre d'attaque recommandé, à chaque tour :</b> ${(x.pol?.perm || [0, 1, 2]).map(k => nm(x.t[k])).join(' → ')}${x.pol?.dom === 'unstruck' && x.t.some(c => /makima/i.test(c.n)) ? ' · Domination sur un gardien qui n\'a pas encore frappé' : ''}${x.pol?.ayaGuard && x.t.some(c => /ayanokouji/i.test(c.n)) ? ' · Aya garde quand un coup la tuerait (au-dessus de 35 % de PV), puis échange au tour suivant' : ''}${x.pol?.guard ? ' · une carte qu’un coup tuerait garde au lieu d’attaquer' : ''}</div>
+            <div class="small" style="color:var(--blood2);margin-top:2px">🎯 <b>Ordre d'attaque recommandé, à chaque tour :</b> ${(x.pol?.perm || [0, 1, 2]).map(k => nm(x.t[k])).join(' → ')}${x.pol?.dom === 'unstruck' && x.t.some(c => /makima/i.test(c.n)) ? ' · Domination sur un gardien qui n\'a pas encore frappé' : ''}</div>
             <div class="row" style="margin-top:6px;gap:6px"><button class="btn primary small" data-cgw="${i}">👁 Voir le combat gagnant</button><button class="btn ghost small" data-cgp="${i}">Jouer moi-même</button></div></div></div>`).join('')}</div>`}`;
       const put = x => { x.t.forEach((c, k) => { const inp = $('#cs' + k); inp.value = lab(c); inp.dispatchEvent(new Event('input')); $('#css' + k).value = x.s[k]; }); $('#csRoom').value = room; };
       $('#cgOut').querySelectorAll('[data-cgw]').forEach(b => b.onclick = () => { const x = ok[+b.dataset.cgw]; put(x); lastCeil = null; lastPol = x.pol || null; spectate(room, x.T); });
@@ -1244,7 +1242,7 @@ const copyText = async txt => { let ok = false; try { await navigator.clipboard.
   if (ok) toast('Message copié : colle-le sur Discord'); else prompt('Copie ce message :', txt); };
 const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable : recharge la page');
 let collInflight = null;
-// Egress (02/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus toutes les 12 h.
+// Egress (02/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 7 jours (ou sans copie locale).
 async function collDelta() {
   const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 7 * 864e5) return false;
   const since = new Date(Date.parse(c) - 15 * 60000).toISOString(), sel = 'user_id,universe,owned,dupes,qty,updated_at';
@@ -1813,7 +1811,7 @@ P.alertes = async m => {
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">Marché</span><h1 style="margin-top:12px">Alertes marché</h1><p class="mute">Choisis une LR (ou une UR d'évolution : Pucci, Ichigo, Saitama, Aizen, Sukuna, Vegeta) et ton prix max. Dès qu'elle est mise en vente à ton prix <b>ou moins</b>, tu reçois une notification, même site fermé.</p></section>
     <div class="notifcard" id="ncard"><div class="nc-ico">${SPIDER}</div><div class="nc-t"><b>Notifications Brigade</b><span id="ans">Vérification…</span></div><div class="nc-act"><button class="btn primary" id="an">${ico('bell')} Activer</button><button class="btn ghost" id="at" style="display:none">🔔 Envoyer une notif test</button></div><ol class="nc-ios" id="nios" style="display:none"><li><i>⬆️</i>Touche <b>Partager</b> en bas de Safari</li><li><i>➕</i>Choisis <b>Sur l'écran d'accueil</b></li><li><i>🕷</i>Ouvre le site depuis l'icône, puis reviens ici</li></ol></div>
     <div class="card section"><h2>Nouvelle alerte</h2><div class="row"><div style="flex:2;min-width:200px"><label for="ac">Carte</label><select id="ac"><optgroup label="LR">${lr.map(n => `<option>${esc(n)}</option>`).join('')}</optgroup><optgroup label="UR (pour les évolutions)">${ALERT_UR.map(n => `<option>${esc(n)}</option>`).join('')}</optgroup></select></div><div style="flex:1;min-width:160px"><label for="ap">Ton prix max (KI)</label><input id="ap" type="number" min="1" placeholder="ex. 60000"></div><div style="align-self:flex-end"><button class="btn primary" id="aa">Ajouter</button></div></div><p class="small mute" id="ah"></p></div>
-    <div id="al"></div><div class="section"><h2>Dernières alertes reçues</h2><p class="small mute">Les notifications envoyées pour tes alertes, avec le repère du guide des prix : en vert, une vraie bonne affaire (sous le bon prix).</p><div class="tablewrap"><table><thead><tr><th>Quand</th><th>Carte</th><th class="n">Prix</th><th class="n hide-sm">Bon prix</th><th class="n">Écart</th></tr></thead><tbody id="ahist"><tr><td colspan="5" class="mute">Chargement…</td></tr></tbody></table></div></div><details class="card section cmpbox"><summary><b>Nos alertes ou celles du jeu ?</b><span class="small mute"> Ce qui change</span></summary><div class="cmp"><div class="cmp-r cmp-h"><div></div><div>Brigade</div><div>Jeu</div></div><div class="cmp-r"><div class="cmp-l">Nombre d\'alertes</div><div class="cmp-a win">Illimité</div><div class="cmp-b ">20 maximum</div></div><div class="cmp-r"><div class="cmp-l">Où tu es prévenu</div><div class="cmp-a win">Notification sur ton téléphone ou ton ordinateur</div><div class="cmp-b ">Seulement dans le jeu</div></div><div class="cmp-r"><div class="cmp-l">Jeu fermé</div><div class="cmp-a win">Tu es prévenu quand même</div><div class="cmp-b ">Rien</div></div><div class="cmp-r"><div class="cmp-l">Inactif sur le jeu</div><div class="cmp-a win">Tu es prévenu quand même</div><div class="cmp-b ">Plus de vérification</div></div><div class="cmp-r"><div class="cmp-l">Plusieurs appareils</div><div class="cmp-a win">Liées à ton compte, partout</div><div class="cmp-b ">À refaire sur chaque appareil</div></div><div class="cmp-r"><div class="cmp-l">Rapidité</div><div class="cmp-a ">≈ 3 min après la mise en vente</div><div class="cmp-b win">Chaque minute, jeu ouvert</div></div></div></details><div class="section"><h2>Moins chères en vente</h2><p class="small mute" id="wat"></p><div class="tablewrap"><table><thead><tr><th>Carte</th><th class="n hide-sm">En vente</th><th class="n">Moins chère</th><th class="n">Bon prix</th><th class="n">Écart</th></tr></thead><tbody id="wt"></tbody></table></div><details class="card section cmpbox"><summary><b>Comment lire ces prix ?</b></summary><div class="small" style="margin-top:8px;line-height:1.6"><p><b>Cote (médiane)</b> : le prix habituel. Sur les vraies ventes des 7 derniers jours, la moitié s’est vendue plus cher, l’autre moitié moins cher.</p><p><b>Bon prix</b> : un prix bas mais réaliste. On classe les ventes des 7 derniers jours du moins cher au plus cher : 25 % des ventes se sont faites à ce prix ou moins (arrondi au millier). Ce n’est pas une moyenne.</p><p><b>Max conseillé</b> : au-dessus, 75 % des ventes se sont faites moins cher : tu paies trop.</p><p><b>Écart</b> : de combien l’annonce la moins chère dépasse le bon prix. 0 % ou moins (en vert) : vraie bonne affaire. Une carte à +15 % peut encore être sous sa cote.</p><p class="mute">Seules les vraies ventes comptent (pas les prix affichés des annonces). Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Les prix aberrants (moins de 40 % ou plus de 300 % du prix médian, par exemple un 0 oublié) restent affichés mais ne comptent pas dans les moyennes.</p></div></details></div>`;
+    <div id="al"></div><div class="section"><h2>Dernières alertes reçues</h2><p class="small mute">Les notifications envoyées pour tes alertes, avec le repère du guide des prix : en vert, une vraie bonne affaire (sous le bon prix).</p><div class="tablewrap"><table><thead><tr><th>Quand</th><th>Carte</th><th class="n">Prix</th><th class="n hide-sm">Bon prix</th><th class="n">Écart</th></tr></thead><tbody id="ahist"><tr><td colspan="5" class="mute">Chargement…</td></tr></tbody></table></div></div><details class="card section cmpbox"><summary><b>Nos alertes ou celles du jeu ?</b><span class="small mute"> Ce qui change</span></summary><div class="cmp"><div class="cmp-r cmp-h"><div></div><div>Brigade</div><div>Jeu</div></div><div class="cmp-r"><div class="cmp-l">Nombre d\'alertes</div><div class="cmp-a win">Illimité</div><div class="cmp-b ">20 maximum</div></div><div class="cmp-r"><div class="cmp-l">Où tu es prévenu</div><div class="cmp-a win">Notification sur ton téléphone ou ton ordinateur</div><div class="cmp-b ">Seulement dans le jeu</div></div><div class="cmp-r"><div class="cmp-l">Jeu fermé</div><div class="cmp-a win">Tu es prévenu quand même</div><div class="cmp-b ">Rien</div></div><div class="cmp-r"><div class="cmp-l">Inactif sur le jeu</div><div class="cmp-a win">Tu es prévenu quand même</div><div class="cmp-b ">Plus de vérification</div></div><div class="cmp-r"><div class="cmp-l">Plusieurs appareils</div><div class="cmp-a win">Liées à ton compte, partout</div><div class="cmp-b ">À refaire sur chaque appareil</div></div><div class="cmp-r"><div class="cmp-l">Rapidité</div><div class="cmp-a ">≈ 3 min après la mise en vente</div><div class="cmp-b win">Chaque minute, jeu ouvert</div></div></div></details><div class="section"><h2>Moins chères en vente</h2><p class="small mute" id="wat"></p><div class="tablewrap"><table><thead><tr><th>Carte</th><th class="n hide-sm">En vente</th><th class="n">Moins chère</th><th class="n">Bon prix</th><th class="n">Écart</th></tr></thead><tbody id="wt"></tbody></table></div><details class="card section cmpbox"><summary><b>Comment lire ces prix ?</b></summary><div class="small" style="margin-top:8px;line-height:1.6"><p><b>Cote (médiane)</b> : le prix habituel. Sur les vraies ventes des 7 derniers jours, la moitié s’est vendue plus cher, l’autre moitié moins cher.</p><p><b>Bon prix</b> : un prix bas mais réaliste. On classe les ventes des 7 derniers jours du moins cher au plus cher : 25 % des ventes se sont faites à ce prix ou moins (arrondi au millier). Ce n’est pas une moyenne.</p><p><b>Max conseillé</b> : au-dessus, 75 % des ventes se sont faites moins cher : tu paies trop.</p><p><b>Écart</b> : de combien l’annonce la moins chère dépasse le bon prix. 0 % ou moins (en vert) : vraie bonne affaire. Une carte à +15 % peut encore être sous sa cote.</p><p class="mute">Seules les vraies ventes comptent (pas les prix affichés des annonces). Les versions prestige sont relevées depuis le 27/11 (marquées ✦ PRESTIGE, avec leur propre prix moyen). Depuis la mise à jour 3.0, toutes les ventes réelles comptent dans les moyennes.</p></div></details></div>`;
   const hint = () => { const p = S.prices.find(x => x.card === $('#ac').value); $('#ah').textContent = p ? `Repère : bon prix ${fmt(p.good)} KI · prix médian ${fmt(p.median)} KI (ventes des 7 derniers jours)` : ALERT_UR.includes($('#ac').value) ? 'UR de base (pas la version éveillée) : l\'alerte ne concerne que la carte normale.' : ''; };
   const draw = () => { const W = S.watch.cards || {}, fired = new Set(firedAlerts().map(a => a.card));
     $('#al').innerHTML = S.alerts.length ? `<div class="grid">${S.alerts.map(a => { const w = W[a.card], on = fired.has(a.card);
@@ -2134,8 +2132,9 @@ P.meslr = async m => {
 };
 
 
-const HEALERS = [3248, 408], AYA = 953;
-const roleOk = t => new Set(t.map(c => c.c || c.id)).size === t.length;
+// Soigneurs 3.0 (catégorie « healer » du jeu) ; règle d'équipe 3.0 : une seule carte par catégorie de technique, les types peuvent se répéter.
+const HEALERS = Object.keys(CAT3).filter(k => CAT3[k] === 'healer').map(Number), AYA = 953;
+const roleOk = teamCatOk;
 // Course aux dégâts simplifiée (attaques simples, soin de 30 % tous les 3 tours) : sert pour les équipes sans Aya.
 function raceWins(team, own, room) {
   const g = towerAt(null, room); const st = c => (own[c.id] || 0);
@@ -2154,33 +2153,37 @@ function raceRoom(team, own) { let lo = 1, hi = 1500; if (!raceWins(team, own, 1
 function castleEval(team, own) {
   const st = c => (own[c.id] || 0); const heal = team.some(c => HEALERS.includes(c.id)); const aya = team.find(c => c.id === AYA);
   const race = raceRoom(team, own);
-  if (aya) return { room: Math.max(twoShotRoom(null, aya, st(aya), heal), race), aya: true, heal };
-  return { room: race, aya: false, heal };
+  // 3.0 : plus de bonus « boucle Aya » ; la présélection garde les cartes de renvoi / annulation (Lelouch, Frieren, Xebec), puis les vrais combats simulés tranchent.
+  return { room: race, aya: !!aya, heal, lel: team.some(c => c.id === 385) };
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=363'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
-const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
+// Matchs ranked : uniquement LE STRATÈGE des deux côtés (st-duel-worker.js), plus aucune IA simple.
+let STW = null; const stWait = new Map(); let stSeq = 0;
+function stCall(msg) { if (!STW) { STW = new Worker('st-duel-worker.js?v=' + APP_V); STW.onmessage = ({ data }) => { if (data.prog != null && data.r == null) return; const f = stWait.get(data.id); if (f) { stWait.delete(data.id); f(data.r || { avg: 0, res: [] }); } }; } return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); STW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+// Moteur 3.0 : on n'envoie que la carte, ses étoiles et ses modules ; le moteur du jeu calcule PV, attaque, vitesse, critique et types (stats 3.0, nerfs compris).
+const engUnit = (c, st, mods) => ({ name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), stars: +st || 0, ...(mods && mods.length ? { mods } : {}) });
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
 let CASTLE_CAT = null;
 const castleCatalog = () => CASTLE_CAT || (CASTLE_CAT = (() => { const all = (S.kb.card_catalog?.cards || []).filter(c => CAT_RAR[c[3]] && !c[5]).map(c => ({ name: c[1], rarity: CAT_RAR[c[3]], image: c[4] || '' })); return all.length > 100 ? all : (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })); })());
 const SIMC = new Map();
 function simCastle(team, own, n = 100) {
-  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e11';
+  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e12';
   if (!SIMC.has(key)) { let c = null; try { c = JSON.parse(localStorage.getItem('bfc:' + key) || 'null'); } catch {}
     SIMC.set(key, c ? Promise.resolve(c) : twCall({ kind: 'castle', team: team.map(x => engUnit(x, own[x.id] || 0)), catalog: castleCatalog(), n }).then(r => { try { localStorage.setItem('bfc:' + key, JSON.stringify(r)); } catch {} return r; })); }
   return SIMC.get(key);
 }
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
-// Meilleure équipe château : présélection rapide (seuil d'Aya / course aux dégâts), puis vrais combats simulés sur les meilleures.
+// Meilleure équipe château : présélection rapide (course aux dégâts, cartes de renvoi), puis vrais combats simulés sur les meilleures.
 async function bestCastleSim(own, onp, current) {
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null;
   const cand = [];
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (!roleOk(t)) continue; const e = castleEval(t, own);
     const pw = t.reduce((n, c) => { const s = statsAt(c, own[c.id] || 0); return n + s.hp / 100 + s.atk / 10; }, 0);
-    cand.push({ t, v: e.room + (e.aya ? 400 : 0) + (t.some(c => HEALERS.includes(c.id)) ? 200 : 0) + (t.some(c => [340, 499, 329].includes(c.id)) ? 80 : 0) + pw }); }
-  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 24);
+    cand.push({ t, v: e.room + (t.some(c => [385, 3244].includes(c.id)) ? 300 : 0) + (t.some(c => HEALERS.includes(c.id)) ? 200 : 0) + (t.some(c => [340, 499, 329].includes(c.id)) ? 80 : 0) + pw }); }
+  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 32);
   if (current?.length === 3 && roleOk(current) && !pool.some(x => x.t.every(c => current.some(y => y.id === c.id)))) pool.push({ t: current });
   const quick = []; for (let i = 0; i < pool.length; i++) { if (i % 4 === 0) { onp?.(i, pool.length + 5); await nextFrame(); } const r = await simCastle(pool[i].t, own, 30); quick.push({ t: pool[i].t, sc: r.play * 1000 + r.sure }); }
   quick.sort((a, b) => b.sc - a.sc); let best = null; const fin = quick.slice(0, 5);
@@ -2195,32 +2198,35 @@ function rankedScore(team, own) {
   if (has(1070) || has(961)) sc += 5; if (has(3247)) sc += 6; if (has(499)) sc += 3;
   return Math.round(sc);
 }
-// Équipes adverses de la méta (relevées en ranked), simulées à 4★.
-const OPP = [[1070, 3248, 3247], [308, 1070, 3247], [340, 1070, 3248], [961, 3247, 3248], [183, 1070, 128], [499, 128, 1070]], OPP_ST = 4;
+// Équipes adverses (02/12 soir, ranked tour par tour) : les 6 meilleures équipes LR de la finale jouée par le Stratège, à 5★.
+const OPP = [[972, 117, 408], [972, 385, 408], [972, 385, 222], [175, 385, 408], [68, 385, 222], [175, 117, 408]], OPP_ST = 5; // finale du Stratège (02/12 soir)
 const unitOf = (c, st) => { const s = statsAt(c, st); return { id: c.id, hp: s.hp, atk: s.atk }; };
 const oppTeams = () => OPP.map(ids => ids.map(id => LRS().find(c => c.id === id))).filter(t => t.every(Boolean));
 // Résultats calculés avec le moteur de combat du jeu (tous les trios autorisés contre la méta réelle, à 0★ et à 5★).
 async function loadRMeta() { if (S.rmeta !== undefined) return S.rmeta; const { data } = await sb.from('content').select('data').eq('key', 'ranked_meta').maybeSingle(); const d = data?.data; if (!d) { S.rmeta = null; return null; }
   const map = new Map(); for (const row of d.trios.split(';')) { const [ids, q0, q5, f0, f5, p0, p5, o] = row.split(','); map.set(ids.split('-').map(Number).sort((x, y) => x - y).join(','), { q0: +q0 / 1000, q5: +q5 / 1000, f0: f0 ? +f0 / 1000 : null, f5: f5 ? +f5 / 1000 : null, p0, p5, o: o ? o.split('-').map(Number) : null }); }
+  // 02/12 : classement refait après le passage du ranked au tour par tour (fichier du site, prime sur l'ancien calcul).
+  try { const r = await fetch('ranked-top-3b.json?v=' + APP_V); if (r.ok) { const x = await r.json(); d.top = x.top; d.n = x.n; d.observed = x.observed; d.note = x.note; if (x.tiers) { d.tiers = x.tiers; d.tierLabels = x.tierLabels || {}; } } } catch (e) { /* ancien calcul */ }
   S.rmeta = { ...d, map }; return S.rmeta; }
 const metaName = ids => ids.map(id => (LRS().find(c => c.id === id)?.n || '?').replace(/\s*\(.*$/, '')).join(' · ');
-// Force ranked avec le moteur du jeu : matchs contre les équipes de la méta (à 4★), chaque camp commençant à tour de rôle.
+// Force ranked avec le moteur du jeu (tour par tour depuis le 02/12) : matchs contre les meilleures équipes actuelles à 5★.
 const RSIM = new Map();
-function rankedSim(team, own, n = 10) {
-  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e1';
+function rankedSim(team, own, n = 2) {
+  const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|st1';
   if (!RSIM.has(key)) RSIM.set(key, twCall({ kind: 'ranked', A: team.map(c => engUnit(c, own[c.id] || 0)), opps: oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) })), n }).then(r => ({ ...r, key: r.avg, engine: true })));
   return RSIM.get(key);
 }
+let STC = null; const stCards = () => STC || (STC = fetch('st-cards.json?v=' + APP_V).then(r => r.ok ? r.json() : {}).catch(() => ({})));
 async function bestRankedSim(own, onp, cur) {
   const sig = JSON.stringify(own); if (S.brBest && S.brBest.sig === sig) return S.brBest.v;
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null; const trios = [];
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
   const opps = oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) }));
-  const sc = []; const step = 12;
-  for (let i = 0; i < trios.length; i += step) { onp?.(i, trios.length + 8); const part = trios.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 2 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
-  sc.sort((a, b) => b.v - a.v); let best = null; const fin = sc.slice(0, 8);
+  // Tri : force de chaque carte mesurée par le Stratège (st-cards.json, 5★) × étoiles du joueur ; puis le Stratège joue les 6 meilleurs trios.
+  const SC = await stCards(); const val = c => (SC[c.n] ?? .35) * (.55 + .09 * (+own[c.id] || 0));
+  const sc = trios.map(t => ({ t, v: t.reduce((a, c) => a + val(c), 0) })).sort((a, b) => b.v - a.v); let best = null; const fin = sc.slice(0, 6);
   if (cur?.length === 3 && roleOk(cur) && !fin.some(x => x.t.every(c => cur.some(y => y.id === c.id)))) fin.push({ t: cur });
-  for (let i = 0; i < fin.length; i++) { onp?.(trios.length + i, trios.length + 8); const r = await rankedSim(fin[i].t, own); if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; }
+  for (let i = 0; i < fin.length; i++) { onp?.(i, fin.length); const r = await rankedSim(fin[i].t, own); if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; }
   S.brBest = { sig, v: best }; return best;
 }
 const forceTxt = r => { const byId = id => LRS().find(c => c.id === id);
@@ -2229,7 +2235,7 @@ const forceTxt = r => { const byId = id => LRS().find(c => c.id === id);
   return `<div class="grid" style="margin-top:14px"><div><div class="mute small">Indice de force</div><div class="cd">${Math.round(r.avg * 100)}<span class="small mute">/100</span></div></div>${r.order ? `<div><div class="mute small">Placement conseillé</div><div style="font-weight:700;margin-top:6px">${r.order.map(id => esc((byId(id)?.n || '').replace(/\s*\(.*$/, ''))).join(' → ')}</div></div>` : ''}</div>
   ${obs.length ? `<h3 style="margin-top:14px">Contre les équipes les plus jouées</h3><div class="opps">${rows(obs)}</div>` : ''}${sim.length ? `<h3 style="margin-top:14px">Contre la méta simulée</h3><div class="opps">${rows(sim)}</div>` : ''}
   <p class="small" style="color:#f3c26b">Indication : un vrai joueur peut jouer mieux ou autrement que la simulation.</p>
-  <p class="small mute">${r.engine ? `Calculé avec le moteur de combat du jeu (le même que le simulateur « Jouer un match ») : ton trio, à tes étoiles, joue contre chacune des ${r.res.length} équipes de la méta à 4★, chaque camp commençant à tour de rôle. Les deux camps jouent leurs techniques dès qu'elles sont prêtes, achèvent ce qui peut l'être, évitent les cartes protégées (esquives, UI, Haki) et gardent Ayanokouji pour la fin (son échange ne sert plus en 2 contre 1) ; le soin est gardé pour quand l'équipe en a besoin.` : r.full ? 'Calculé avec le moteur de combat du jeu : chaque camp commence à tour de rôle, ton trio joue avec son meilleur placement, et tes étoiles sont prises en compte. Méta = les équipes les plus jouées en ranked (entre parenthèses : combien de fois) + les meilleures équipes trouvées par simulation.' : r.real ? 'Calculé avec le moteur de combat du jeu contre les 3 équipes les plus jouées en ranked (ce trio n\'est pas dans le haut du classement, il n\'a pas été testé contre la méta complète).' : 'Estimation.'} Le joueur d'en face peut jouer autrement.</p>`; };
+  <p class="small mute">${r.engine ? `Calculé avec le moteur de combat du jeu (le même que le simulateur « Jouer un match ») : ton trio, à tes étoiles, joue contre chacune des ${r.res.length} meilleures équipes actuelles à 5★, avec les règles du ranked depuis le 02/12 : tour par tour, chaque carte joue une fois par manche, de la plus rapide à la plus lente. Les deux camps sont joués par l'IA du jeu (techniques dès qu'elles sont prêtes, achever ce qui peut l'être, éviter les cartes protégées).` : r.full ? 'Calculé avec le moteur de combat du jeu : chaque camp commence à tour de rôle, ton trio joue avec son meilleur placement, et tes étoiles sont prises en compte. Méta = les équipes les plus jouées en ranked (entre parenthèses : combien de fois) + les meilleures équipes trouvées par simulation.' : r.real ? 'Calculé avec le moteur de combat du jeu contre les 3 équipes les plus jouées en ranked (ce trio n\'est pas dans le haut du classement, il n\'a pas été testé contre la méta complète).' : 'Estimation.'} Le joueur d'en face peut jouer autrement.</p>`; };
 function synergy(bt) {
   const has = id => bt.some(c => c.id === id), k = c => KIND_OF(c.id), L = [];
   const heal = bt.find(c => HEALERS.includes(c.id)), stun = bt.find(c => ['stunall', 'timestop', 'dom', 'door'].includes(k(c))), dodge = bt.find(c => [1070, 961].includes(c.id)), aoe = bt.find(c => k(c) === 'aoe');
@@ -2240,13 +2246,13 @@ function synergy(bt) {
   if (has(953) && heal) L.push('<b>Ayanokouji + soin</b> : Aya descend bas, échange ses PV avec l\'adversaire le plus plein, puis le soin la remonte.');
   return L;
 }
-const META = [[1070, 3248, 3247], [308, 1070, 3247], [340, 1070, 3248], [961, 3247, 3248]];
+const META = [[972, 117, 408], [972, 385, 408], [972, 385, 222], [175, 385, 408], [68, 385, 222], [175, 117, 408]]; // finale du Stratège (02/12 soir)
 function bestTeam(mode, own) {
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null;
   if (mode === 'ranked') { for (const t of META) if (t.every(id => own[id] != null)) return { team: t.map(id => C.find(c => c.id === id)), meta: true }; }
   let best = null;
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (!roleOk(t)) continue;
-    const v = mode === 'chateau' ? (() => { if (!t.some(c => c.id === AYA) && C.some(c => c.id === AYA)) return -1; const e = castleEval(t, own); return e.room * 1000 + (e.aya ? 500 : 0) + (t.some(c => c.id === 340) ? 300 : t.some(c => c.id === 329) ? 200 : t.some(c => c.id === 499) ? 100 : 0) + rankedScore(t, own) / 10; })() : rankedScore(t, own);
+    const v = mode === 'chateau' ? (() => { const e = castleEval(t, own); return e.room * 1000 + (e.lel ? 500 : 0) + (t.some(c => c.id === 340) ? 300 : t.some(c => c.id === 329) ? 200 : t.some(c => c.id === 499) ? 100 : 0) + rankedScore(t, own) / 10; })() : rankedScore(t, own);
     if (!best || v > best.v) best = { team: t, v }; }
   return best;
 }
@@ -2258,54 +2264,58 @@ const teamCards = (team, own) => `<div class="teamrow">${team.map(c => `<div cla
 
 function castleWhy(team, own, e) {
   const n = id => team.find(c => c.id === id); const out = [];
-  if (e.aya) out.push(`<b>Ayanokouji</b> est la clé : son ÉCHANGE fait tomber un gardien plein presque à 0 en remontant Aya à 100 %. C'est la seule arme qui grandit avec la tour.`);
-  else out.push('Sans Ayanokouji, tu n\'as pas d\'arme qui grandit avec la tour : tu montes tant que tes cartes encaissent 2 coups, puis ça devient très dur. Cette chambre est une estimation.');
-  if (e.heal) out.push(`<b>${esc((n(3248) || n(408)).n)}</b> soigne 30 % des PV : Aya peut encaisser un coup, être soignée, puis en encaisser un second. C'est ce qui repousse la chambre max.`);
-  else if (e.aya) out.push('Pas de soigneur : dès qu\'Aya meurt en 2 coups, la boucle s\'arrête. Un soigneur (Seiichi, Rimuru) repousserait la limite.');
-  if (n(340)) out.push('<b>Makima</b> : DOMINATION fait se frapper le gardien pour 150 % de sa propre attaque. Ses dégâts suivent la tour.');
-  if (n(329)) out.push('<b>Escanor</b> : ARMURE DE FEU encaisse moitié moins et renvoie le reste.');
+  out.push('Château 3.0 : les cartes jouent dans l\'ordre de leur vitesse et le type du jour donne +30 % (ou −30 %). Les gardiens tapent de plus en plus fort : ce qui grandit avec la tour, ce sont les cartes qui <b>retournent ou annulent</b> leurs coups.');
+  if (n(385)) out.push('<b>Lelouch</b> (vitesse 125, la plus rapide) : MIROIR renvoie à 100 % la prochaine attaque ou capacité qui le vise pendant 2 tours, et son passif ZERO fait que le premier coup de chaque gardien sur lui se retourne contre ce gardien. Ses alliés gagnent aussi +10 % d\'attaque.');
+  if (n(3244)) out.push('<b>Frieren</b> : BLACK HOLE absorbe et renvoie toutes les attaques qui la visent jusqu\'à son prochain tour : plus le gardien tape fort, plus il se fait mal.');
+  if (n(499)) out.push('<b>Xebec</b> : HAKI enveloppe chaque allié d\'un voile qui annule la prochaine attaque reçue, et ses alliés ont +10 % de PV max tant qu\'il est en vie.');
+  if (n(340)) out.push('<b>Makima</b> : CONTRAT SACRIFICIEL fait se frapper le gardien pour 150 % de sa propre attaque et lui fait passer son prochain tour. Ses dégâts suivent la tour.');
+  if (n(329)) out.push('<b>Escanor</b> : ARMURE DE FEU, il n\'encaisse que 50 % des dégâts pendant 2 tours et attire les attaques sur lui ; ceux qui le frappent prennent feu.');
+  if (n(3248)) out.push(`<b>${esc(n(3248).n)}</b> : SUZAKU rend à chacun 25 % des PV max de Seiichi, et il revient une fois à 30 % de ses PV.`);
+  else if (n(408)) out.push('<b>Rimuru</b> : SLIME rend 30 % des PV max à chaque allié et retire les brûlures et paralysies.');
+  if (n(953)) out.push('<b>Ayanokouji</b> : en 3.0 son ÉCHANGE ne marche que sur une cible à plus de 30 % de ses PV, et il peut être renvoyé par un Miroir. Il aide encore à faire tomber un gardien plein, mais ce n\'est plus une boucle à part entière.');
   return out;
 }
-const castleStrat = e => e.aya ? (e.heal ? ['Tout le monde focus le même gardien tant que l\'échange n\'est pas fait.', 'Aya encaisse un coup, soin de 30 %, Aya encaisse un 2e coup en restant au plus près de 1 PV.', 'ÉCHANGE sur un gardien plein : il tombe presque à 0, on l\'achève tout de suite.', 'On revient sur le gardien focus au départ, et on répète la boucle une 2e fois.'] : ['Tout le monde focus le même gardien tant que l\'échange n\'est pas fait.', 'Aya encaisse 2 coups et tombe au plus près de 1 PV (pas à 20 % : sinon le gardien échangé ne tombe pas en un coup).', 'ÉCHANGE sur un gardien plein, puis on l\'achève tout de suite.', 'Retour sur le gardien focus, et on répète une 2e fois.']) : ['Focus un seul gardien à la fois, toujours le plus entamé.', 'Garde tes techniques de dégâts pour achever, pas pour entamer.', 'Monte les étoiles de ta carte la plus solide : +8 % de PV par étoile repoussent la chambre max.'];
+const castleStrat = e => e.lel ? ['Lelouch joue en premier (vitesse 125) : MIROIR dès qu\'il est prêt, avant que les gardiens frappent.', 'Les gardiens qui le visent se frappent eux-mêmes (MIROIR, puis ZERO la première fois pour chacun).', 'Les autres cartes focus le gardien le plus bas jusqu\'à sa mort, techniques dès qu\'elles sont prêtes.', 'Le soigneur soigne quand un allié passe sous 45 %.', 'MIROIR relancé à chaque fois qu\'il est prêt (recharge 3 tours).'] : ['Choisis des cartes du type du jour (+30 %) quand tu peux.', 'Les cartes de renvoi ou d\'annulation (Lelouch, Frieren, Xebec) lancent leur technique juste avant les gros coups.', 'Tout le monde focus le gardien le plus bas, techniques dès qu\'elles sont prêtes.', 'Le soigneur soigne quand un allié passe sous 45 %.'];
 
 
-// Schéma des deux boucles d'Aya (texte centré dans chaque cercle, lisible sur téléphone).
+// Schéma de la stratégie château 3.0 (boucle Lelouch si l'équipe l'a, sinon jeu général), texte centré dans chaque cercle.
 function loopSVG(heal) {
-  const N = heal === 'wz' ? [['Aya encaisse', '1 coup', 'r'], ['ÉCHANGE', 'gardien pas', 'b', 'plein (60 %)'], ['Aya encaisse', '1 coup', 'r', 'de plus'], ['Tenir', "jusqu'au", 'm', '2e échange'], ['ÉCHANGE', 'gardien plein', 'b', 'Aya au plus bas'], ['Achever', "l'échangé", 'g']]
-    : heal ? [['Aya encaisse', '1er coup', 'r'], ['Soin 30 %', 'Seiichi / Rimuru', 'g'], ['Aya encaisse', '2e coup', 'r'], ['ÉCHANGE', 'au plus près', 'b', 'de 1 PV'], ['Achever', "l'échangé", 'g']]
-    : [['Aya encaisse', '2 coups', 'r'], ['ÉCHANGE', 'au plus près', 'b', 'de 1 PV'], ['Achever', "l'échangé", 'g'], ['Retour', 'au focus', 'm']];
+  const N = heal === 'lel' ? [['Lelouch', 'joue en 1er', 'b', 'vitesse 125'], ['MIROIR', 'renvoie 100 %', 'b', '2 tours'], ['ZERO', 'chaque gardien', 'g', 'se frappe 1 fois'], ['Focus', 'le plus bas', 'r'], ['MIROIR', 'relancé', 'm', 'dès qu\'il est prêt']]
+    : [['Type du jour', '+30 %', 'b'], ['Renvoi', 'avant les', 'g', 'gros coups'], ['Focus', 'le plus bas', 'r'], ['Soin', 'sous 45 %', 'm']];
   const C = { r: '#d0122f', g: '#8fb59a', b: '#e9dcc0', m: '#9a8f88' }; const W = 380, cx = W / 2, cy = W / 2, R = 128, r = 54;
   const pts = N.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
   const arrows = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; const a1 = Math.atan2(q[1] - p[1], q[0] - p[0]); const s = [p[0] + (r + 6) * Math.cos(a1), p[1] + (r + 6) * Math.sin(a1)], e = [q[0] - (r + 10) * Math.cos(a1), q[1] - (r + 10) * Math.sin(a1)]; return `<line x1="${s[0].toFixed(1)}" y1="${s[1].toFixed(1)}" x2="${e[0].toFixed(1)}" y2="${e[1].toFixed(1)}" stroke="#5a4d55" stroke-width="2" marker-end="url(#ah${heal === 'wz' ? 2 : heal ? 1 : 0})"/>`; }).join('');
   const nodes = N.map((n, i) => { const [x, y] = pts[i]; const col = C[n[2]]; const sub = n[3] ? [n[1], n[3]] : [n[1]];
     return `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#0c0a0d" stroke="${col}" stroke-width="3"/><text x="${x}" y="${y - (sub.length > 1 ? 10 : 4)}" text-anchor="middle" font-size="13" font-weight="800" fill="${col}">${n[0]}</text>${sub.map((t, k) => `<text x="${x}" y="${y + 12 + k * 14 - (sub.length > 1 ? 6 : 0)}" text-anchor="middle" font-size="11" fill="#b9aea7">${t}</text>`).join('')}</g>`; }).join('');
-  return `<figure class="loopfig"><figcaption>${heal === 'wz' ? 'Sans soigneur, après le 1er seuil (Aya meurt en 2 coups)' : heal ? 'Avec soigneur (quand Aya meurt en 2 coups)' : 'Sans soigneur'}</figcaption><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Boucle Aya ${heal === 'wz' ? 'sans soigneur après le seuil' : heal ? 'avec soigneur' : 'sans soigneur'}"><defs><marker id="ah${heal === 'wz' ? 2 : heal ? 1 : 0}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a4d55"/></marker></defs>${arrows}${nodes}<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="26" font-weight="700" fill="#efe6dc">Boucle</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="12" fill="#9a8f88">à faire 2 fois</text></svg></figure>`;
+  return `<figure class="loopfig"><figcaption>${heal === 'lel' ? 'Boucle Lelouch (château 3.0)' : 'Jeu conseillé au château 3.0'}</figcaption><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="${heal === 'lel' ? 'Boucle Lelouch' : 'Jeu conseillé au château'}"><defs><marker id="ah${heal === 'wz' ? 2 : heal ? 1 : 0}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a4d55"/></marker></defs>${arrows}${nodes}<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="26" font-weight="700" fill="#efe6dc">Boucle</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="12" fill="#9a8f88">à faire 2 fois</text></svg></figure>`;
 }
-// Plafond de la boucle Aya : dernière chambre où Aya survit à 2 coups (avec un soin de 30 % si l'équipe a un soigneur). Suit les étoiles d'Aya.
+// Plafond de la boucle Aya : dernière chambre où Aya survit à 2 coups (avec le soin 3.0 du soigneur de l'équipe : Seiichi 25 % de ses PV max, Rimuru 30 % des PV d'Aya). Suit les étoiles.
 function ayaCeiling(team, own) {
   const aya = team.find(c => c.id === 953); if (!aya) return null;
   const H = statsAt(aya, own?.[953] || 0).hp, heal = team.some(c => HEALERS.includes(c.id)), A = r => towerAt(null, r).atk;
-  const lim = heal ? H + Math.round(H * .3) : H; let r = 1; while (r < 5000 && A(r) * 2 < lim) r++;
+  const hc = team.find(c => c.id === 3248) || team.find(c => HEALERS.includes(c.id)), ha = heal ? healOn(H, hc, own?.[hc.id] || 0) : 0, lim = H + ha; let r = 1; while (r < 5000 && A(r) * 2 < lim) r++;
   let s1 = 1; while (s1 < 5000 && A(s1) * 2 < H) s1++;
-  return { last: r - 1, stop: r, heal, seuil1: s1, stars: own?.[953] || 0 };
+  return { last: r - 1, stop: r, heal, ha, seuil1: s1, stars: own?.[953] || 0 };
 }
 function simBlock(r, team, own) {
-  const pc = v => Math.round(v * 100), ppc = v => v >= .01 ? String(Math.round(v * 100)) : v > 0 ? (Math.round(v * 1000) / 10).toString().replace('.', ',') : '0'; const ce = team ? ayaCeiling(team, own) : null;
+  const pc = v => Math.round(v * 100), ppc = v => v >= .01 ? String(Math.round(v * 100)) : v > 0 ? (Math.round(v * 1000) / 10).toString().replace('.', ',') : '0'; const ce = null;
   return `<div class="grid" style="margin-top:14px"><div><div class="mute small">Chambre sûre (9 fois sur 10)</div><div class="cd">${r.sure}</div></div><div><div class="mute small">Chambre jouable (1 fois sur 2)</div><div class="cd">${r.play}</div></div><div><div class="mute small">Chambre max (1 fois sur 5)</div><div class="cd">${r.max}</div></div><div><div class="mute small">Plafond réel</div><div class="cd">${r.ceil}</div><div class="small mute">${ppc(r.ceilP)} % de victoire par essai</div></div></div>
   <p class="small" style="margin-top:8px"><b>Plafond réel :</b> dernière chambre où cette équipe gagne encore, même rarement (au moins une victoire sur ${r.nc || r.n * 4} combats simulés par chambre). À la chambre ${r.ceil}, elle gagne environ ${ppc(r.ceilP)} fois sur 100 ; à la chambre ${r.ceil + 1}, plus aucune victoire.</p>
   ${r.play === r.max || r.sure === r.play ? `<p class="small" style="margin-top:8px"><b>Pourquoi ${r.play === r.max ? 'jouable et max' : 'sûre et jouable'} sont identiques :</b> c'est un mur. Jusqu'à la chambre ${r.play === r.max ? r.max : r.play}, l'équipe gagne souvent ; juste après, ses chances chutent d'un coup (${ce && ce.seuil1 - 1 === r.max ? `c'est le 1er seuil d'Aya ${ce.stars}★ : à partir de la chambre ${ce.seuil1}, deux coups de gardien la tuent` : 'les gardiens tapent assez fort pour casser la boucle'}). Il n'y a donc pas de chambre intermédiaire à « 1 fois sur 2 » ou « 1 fois sur 5 ».</p>` : ''}
-  ${ce ? (ce.last >= r.ceil ? `<p class="small" style="margin-top:8px"><b>Plafond théorique de la boucle d'Aya ${ce.stars}★ : chambre ${ce.last}.</b> C'est la dernière chambre où Aya survit à 2 coups de gardien${ce.heal ? ' avec un soin de 30 %' : ''} : la boucle parfaite y est encore possible, et devient impossible dès la chambre ${ce.stop}. Entre ${r.ceil} et ${ce.last}, il faut que tout tombe bien (les gardiens visent au hasard : il faut qu'ils tapent Aya au bon moment et épargnent les autres), ce qui arrive moins d'une fois sur ${r.nc || r.n * 4} dans nos simulations.</p>` : `<p class="small" style="margin-top:8px"><b>Seuil de la boucle d'Aya ${ce.stars}★ : chambre ${ce.last}.</b> C'est la dernière chambre où Aya survit à 2 coups de gardien${ce.heal ? ' avec un soin de 30 %' : ''}. Au-delà, jusqu'au plafond réel (${r.ceil}), les victoires ne viennent plus de la boucle parfaite mais du hasard${ce.heal ? '' : ' et de la boucle de secours sans soigneur (voir le guide du château)'} : il faut que les gardiens épargnent Aya au bon moment.</p>`) : ''}
+  ${ce ? (ce.last >= r.ceil ? `<p class="small" style="margin-top:8px"><b>Plafond théorique de la boucle d'Aya ${ce.stars}★ : chambre ${ce.last}.</b> C'est la dernière chambre où Aya survit à 2 coups de gardien${ce.heal ? ` avec un soin (+${fmt(ce.ha)} PV)` : ''} : la boucle parfaite y est encore possible, et devient impossible dès la chambre ${ce.stop}. Entre ${r.ceil} et ${ce.last}, il faut que tout tombe bien (les gardiens visent au hasard : il faut qu'ils tapent Aya au bon moment et épargnent les autres), ce qui arrive moins d'une fois sur ${r.nc || r.n * 4} dans nos simulations.</p>` : `<p class="small" style="margin-top:8px"><b>Seuil de la boucle d'Aya ${ce.stars}★ : chambre ${ce.last}.</b> C'est la dernière chambre où Aya survit à 2 coups de gardien${ce.heal ? ' avec un soin de 30 %' : ''}. Au-delà, jusqu'au plafond réel (${r.ceil}), les victoires ne viennent plus de la boucle parfaite mais du hasard${ce.heal ? '' : ' et de la boucle de secours sans soigneur (voir le guide du château)'} : il faut que les gardiens épargnent Aya au bon moment.</p>`) : ''}
   <p class="small mute" style="margin-top:8px">${r.n} combats simulés par chambre avec le moteur de combat du jeu (le même que le simulateur « Jouer une chambre ») : vraies techniques, stats exactes à tes étoiles, gardiens qui visent au hasard comme dans le jeu. L'équipe joue ses techniques dès qu'elles sont prêtes, l'échange d'Aya quand elle est basse et le soin quand l'équipe en a besoin ; un joueur précis peut faire un peu mieux.</p>`;
 }
 async function renderCastleReco(best, team, ok, own, mode, use) {
   const bt = best.team, r = best.r; const same = ok && bt.every(c => team.some(x => x.id === c.id)); const e = castleEval(bt, own);
   const cur = ok ? await simCastle(team, own) : null; if (!$('#rec')) return;
-  $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Garde cette équipe' : 'Équipe conseillée'}</h2>
+  $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Conserve cette équipe' : 'Équipe conseillée'}</h2>
     ${teamCards(bt, own)}${simBlock(r, bt, own)}${cur && !same ? `<p><b>Gain par rapport à ton équipe :</b> chambre jouable ${r.play - cur.play >= 0 ? '+' : ''}${r.play - cur.play}, chambre sûre ${r.sure - cur.sure >= 0 ? '+' : ''}${r.sure - cur.sure}.</p>` : ''}
     <h3 style="margin-top:18px">Pourquoi cette équipe</h3><ul class="list">${castleWhy(bt, own, e).map(x => `<li>${x}</li>`).join('')}</ul>
-    <h3>La stratégie</h3>${e.aya ? loopSVG(e.heal) : ''}<ol class="list">${castleStrat(e).map(x => `<li>${x}</li>`).join('')}</ol>
-    ${same ? '' : '<button class="btn primary" id="use" style="margin-top:12px">Utiliser cette équipe</button>'}</div>`;
+    ${assistBlock(bt, own, 'chateau')}
+    <h3>La stratégie</h3>${loopSVG(bt.some(c => c.id === 385) ? 'lel' : 'gen')}<ol class="list">${castleStrat(e).map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="row" style="gap:8px;margin-top:12px">${same ? '' : '<button class="btn primary" id="use">Utiliser cette équipe</button>'}<button class="btn ghost" id="seeWin">👁 Voir la victoire (coup par coup ‹ ›)</button></div></div>`;
   const u = $('#use'); if (u) u.onclick = () => use(bt);
+  const sw = $('#seeWin'); if (sw) sw.onclick = () => { try { sessionStorage.setItem('bf-cs-spec', JSON.stringify({ ids: bt.map(c => c.id), stars: bt.map(c => own[c.id] || 0), room: Math.max(1, r.play || r.sure || 1) })); } catch (e) { /* rien */ } location.hash = '#chateausim'; };
 }
 // Contre-équipe (29/11) : l'équipe d'un adversaire précis (nommée au pseudo voulu, gardée sur l'appareil) → les 3 meilleurs trios de MES LR contre elle,
 // avec le moteur de combat du jeu (chaque camp commence à tour de rôle).
@@ -2325,7 +2335,7 @@ function counterTeam(el, own, ci = 0) {
     const name = el.querySelector('#ctrName').value.trim() || 'Adversaire', ids = [0, 1, 2].map(i => +el.querySelector(`[data-ci="${i}"]`).value).filter(Boolean), st = [0, 1, 2].map(i => +el.querySelector(`[data-cs="${i}"]`).value);
     const out = el.querySelector('#ctrOut'); const opp = ids.map(byId);
     if (ids.length !== 3 || new Set(ids).size !== 3) { out.innerHTML = '<div class="msg">Choisis 3 cartes différentes.</div>'; return; }
-    if (!roleOk(opp)) { out.innerHTML = '<div class="msg">Deux cartes ont le même rôle : cette équipe n\'existe pas dans le jeu.</div>'; return; }
+    if (!roleOk(opp)) { out.innerHTML = '<div class="msg">Deux cartes ont la même catégorie de technique : cette équipe n\'est pas autorisée dans le jeu 3.0.</div>'; return; }
     const rest = [];
     for (const o of saved) if (o.name.toLowerCase() !== name.toLowerCase()) rest.push(o);
     saved = [{ name, ids, st }, ...rest].slice(0, 12); try { localStorage.bf_ctr = JSON.stringify(saved); } catch (e) { /* rien */ }
@@ -2333,10 +2343,11 @@ function counterTeam(el, own, ci = 0) {
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
     if (!trios.length) { out.innerHTML = '<div class="msg">Il faut au moins 3 LR de rôles différents dans « Mes LR ».</div>'; return; }
     const opps = [{ name, B: opp.map((c, i) => engUnit(c, st[i])) }]; const go = el.querySelector('#ctrGo'); go.disabled = true;
-    const sc = []; const step = 16;
-    for (let i = 0; i < trios.length; i += step) { out.innerHTML = `<p class="small mute">Matchs simulés contre ${esc(name)} : ${Math.round(i / trios.length * 80)} %…</p>`; const part = trios.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 4 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
+    const SC = await stCards(); const val = c => (SC[c.n] ?? .35) * (.55 + .09 * (+own[c.id] || 0)); const TT = trios.map(t => ({ t, v: t.reduce((a, c) => a + val(c), 0) })).sort((a, b) => b.v - a.v).slice(0, 24).map(x => x.t);
+    const sc = []; const step = 4;
+    for (let i = 0; i < TT.length; i += step) { out.innerHTML = `<p class="small mute">Le Stratège joue les matchs contre ${esc(name)} : ${Math.round(i / TT.length * 80)} %…</p>`; const part = TT.slice(i, i + step); const r = await twCall({ kind: 'rankedMany', teams: part.map(t => t.map(c => engUnit(c, own[c.id] || 0))), opps, n: 1 }); part.forEach((t, k) => sc.push({ t, v: r[k] })); }
     sc.sort((a, b) => b.v - a.v); const fin = sc.slice(0, 6), res = [];
-    for (let i = 0; i < fin.length; i++) { out.innerHTML = `<p class="small mute">Vérification des meilleurs trios : ${80 + Math.round(i / fin.length * 20)} %…</p>`; const r = await twCall({ kind: 'ranked', A: fin[i].t.map(c => engUnit(c, own[c.id] || 0)), opps, n: 30 }); res.push({ t: fin[i].t, w: r.avg }); }
+    for (let i = 0; i < fin.length; i++) { out.innerHTML = `<p class="small mute">Vérification des meilleurs trios : ${80 + Math.round(i / fin.length * 20)} %…</p>`; const r = await twCall({ kind: 'ranked', A: fin[i].t.map(c => engUnit(c, own[c.id] || 0)), opps, n: 4 }); res.push({ t: fin[i].t, w: r.avg }); }
     res.sort((a, b) => b.w - a.w); go.disabled = false;
     const nm = c => esc(c.n.replace(/\s*\(.*$/, ''));
     out.innerHTML = `<h3 style="margin:0 0 6px">Contre ${esc(name)} <span class="small mute">(${opp.map((c, i) => `${nm(c)} ${st[i]}★`).join(' · ')})</span></h3>
@@ -2345,11 +2356,11 @@ function counterTeam(el, own, ci = 0) {
   };
 }
 function renderTop5(el, M) {
-  let lvl = '0', tl = 'bf';
+  let lvl = M.top && !M.top['0'] ? '5' : '0', tl = 'bf';
   const draw = () => { const L = M.top?.[lvl] || []; const byId = id => LRS().find(c => c.id === id);
     el.innerHTML = !L.length ? '' : `<div class="card section"><span class="chip red">Analyse approfondie</span><h2 style="margin-top:10px">Top 5 des compos ranked</h2>
-      <p class="mute small">Les ${fmt(M.n)} trios autorisés par le jeu (une carte par rôle, pas deux versions du même personnage), testés avec le moteur de combat du jeu, le même que le simulateur « Jouer un match », avec toutes les techniques. Chaque trio joue contre la méta, chaque camp commençant à tour de rôle : on part des ${M.observed || 6} équipes les plus jouées en ranked, on ajoute les meilleures équipes trouvées, puis on rejoue les 60 meilleurs trios contre cette méta élargie. Les deux camps gardent Ayanokouji pour la fin : on la tape seulement si on peut l'achever, pour finir en 2 contre 1 où son échange ne sert plus. Les deux camps au même niveau d'étoiles.</p>
-      <div class="tabs" id="tl" style="max-width:360px"><button data-l="0" class="${lvl === '0' ? 'on' : ''}">Tout à 0★</button><button data-l="5" class="${lvl === '5' ? 'on' : ''}">Tout à 5★</button></div>
+      <p class="mute small">Les ${fmt(M.n)} trios LR autorisés par le jeu (une carte par catégorie de technique), joués avec le moteur de combat du jeu par LE STRATÈGE des deux côtés : à chaque coup, il rejoue la suite du match pour chaque option et joue la meilleure. Aucune IA simple.</p>
+      ${M.top && M.top['0'] ? `<div class="tabs" id="tl" style="max-width:360px"><button data-l="0" class="${lvl === '0' ? 'on' : ''}">Tout à 0★</button><button data-l="5" class="${lvl === '5' ? 'on' : ''}">Tout à 5★</button></div>` : ''}
       ${M.note ? `<p class="small" style="margin-top:10px">${esc(M.note)}</p>` : ''}
       ${L.map((t, i) => { const T = t.ids.map(byId).filter(Boolean); return `<div class="topc"><div class="row"><span class="rk">${i + 1}</span><h3 style="margin:0">${T.map(c => esc(c.n.replace(/\s*\(.*$/, ''))).join(' · ')}</h3><span class="sp"></span>${t.w != null ? `<span class="cd" style="font-size:22px">${Math.round(t.w * 100)}<span class="small mute">/100</span></span>` : ''}</div>
         <div class="teamrow mini">${T.map(c => `<div class="tm">${lrImg(c) ? `<img src="${lrImg(c)}" alt="">` : ''}<b>${esc(c.n)}</b><span class="small mute">${ROLE[c.c] || ''}</span></div>`).join('')}</div>
@@ -2364,14 +2375,32 @@ function renderTop5(el, M) {
     el.querySelectorAll('#tl button').forEach(b => b.onclick = () => { lvl = b.dataset.l; draw(); }); };
   draw();
 }
+
+// Aide (assist) conseillée : seule la catégorie compte (règles 3.0). Mesuré avec le moteur du jeu : le Soigneur est le meilleur partout
+// (ranked : Yhwach/Alucard/Janemba 88 → 98 % ; Abysse : 82 → 85,5 % ; château chambre 110 : 85 → 90 %). Ordre de repli ensuite.
+const ASSIST_ORDER = ['healer', 'tank', 'stunner', 'degats', 'polyvalence'];
+const ASSIST_TXT = { healer: 'un allié récupère 20 % de ses PV max (2 fois par combat)', tank: '−20 % sur la prochaine attaque reçue par un allié', stunner: '30 % de chances d\'étourdir un adversaire 1 tour', degats: '+20 % d\'attaque pour la prochaine action d\'un allié', polyvalence: '30 % de chances d\'esquiver la prochaine attaque' };
+const ASSIST_GAIN = { ranked: 'en ranked : 98 % au lieu de 88 % avec Yhwach / Alucard / Janemba, appelée quand un allié passe sous 50 %', chateau: 'au château : 90 % au lieu de 85 % à la chambre 110, appelée quand un allié passe sous 45 %', abysse: 'en Abysse : 85,5 % au lieu de 82 %, appelée quand un allié passe sous 45 %' };
+function bestAssist(team, own) {
+  const ids = team.map(c => c.id), C = LRS().filter(c => own[c.id] != null && !ids.includes(c.id));
+  for (const role of ASSIST_ORDER) { const L = C.filter(c => CAT3[c.id] === role).sort((x, y) => (own[y.id] || 0) - (own[x.id] || 0)); if (L.length) return { c: L[0], role }; }
+  return null;
+}
+function assistBlock(team, own, mode) {
+  const a = bestAssist(team, own); const R = { healer: 'Soigneur', tank: 'Tank', stunner: 'Stunner', degats: 'Dégâts', polyvalence: 'Polyvalence' };
+  if (!a) return '<h3 style="margin-top:18px">Aide conseillée</h3><p class="small">Aucune carte libre pour l\'aide dans tes LR.</p>';
+  return `<h3 style="margin-top:18px">Aide conseillée</h3><div class="row" style="gap:10px;align-items:center">${lrImg(a.c) ? `<img src="${lrImg(a.c)}" alt="" style="width:46px;height:58px;object-fit:cover;border-radius:6px">` : ''}<div><b>${esc(a.c.n)}</b> <span class="chip">${R[a.role]}</span><div class="small mute">${ASSIST_TXT[a.role]}.</div></div></div>
+    <p class="small" style="margin-top:6px">Seule la catégorie de l'aide compte, pas la carte. ${a.role === 'healer' ? 'Le Soigneur est la meilleure aide mesurée ' + ASSIST_GAIN[mode] + '.' : 'Tu n\'as pas de Soigneur libre (la meilleure aide) : celle-ci est la suivante.'}</p>`;
+}
 async function renderRankedReco(best, team, ok, own, use) {
   const bt = best.team, r = best.r; const same = ok && bt.every(c => team.some(x => x.id === c.id)); const cur = ok && !same ? await rankedSim(team, own) : null; if (!$('#rec')) return;
   const syn = synergy(bt);
-  $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Garde cette équipe' : 'Équipe conseillée'}</h2>
+  $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Conserve cette équipe' : 'Équipe conseillée'}</h2>
     ${teamCards(bt, own)}${forceTxt(r)}${cur ? `<p><b>Gain par rapport à ton équipe :</b> ${Math.round((r.avg - cur.avg) * 100) >= 0 ? '+' : ''}${Math.round((r.avg - cur.avg) * 100)} points d'indice de force.</p>` : ''}
     <h3 style="margin-top:18px">Pourquoi cette équipe</h3><ul class="list"><li>Testée en match simulé contre chaque équipe de la méta, avec les stats de tes cartes à leurs étoiles, leurs techniques et une seule carte par rôle : c'est le trio qui gagne le plus souvent parmi tes LR.</li>${syn.map(x => `<li>${x}</li>`).join('')}
     ${bt.some(c => HEALERS.includes(c.id)) ? '' : '<li>Pas de soigneur dans ce trio : Seiichi est la carte qui ferait le plus progresser ton équipe.</li>'}</ul>
-    <h3>La stratégie</h3><ol class="list"><li>Focus d'abord l'adversaire qui n'est pas protégé (pas d'esquive, pas d'UI, pas de voile Haki).</li><li>Ne gaspille pas un contrôle ou un gros coup sur une carte qui esquive encore : fais-lui d'abord perdre ses esquives avec des attaques simples.</li><li>Achève en priorité un adversaire qu'on peut tuer en un coup.</li><li>Garde le soin pour sauver un allié d'un coup fatal, pas pour remonter quelques PV.</li></ol>
+    ${assistBlock(bt, own, 'ranked')}
+    <h3>La stratégie</h3><ol class="list"><li>Focus d'abord l'adversaire qui n'est pas protégé (pas d'esquive, pas d'UI, pas de voile Haki).</li><li>Ne gaspille pas un contrôle ou un gros coup sur une carte qui esquive encore : fais-lui d'abord perdre ses esquives avec des attaques simples.</li><li>Achève en priorité un adversaire qu'on peut tuer en un coup.</li><li>Réserve le soin pour sauver un allié d'un coup fatal, pas pour remonter quelques PV.</li></ol>
     ${same ? '' : '<button class="btn primary" id="use" style="margin-top:12px">Utiliser cette équipe</button>'}</div>`;
   const u = $('#use'); if (u) u.onclick = () => use(bt);
 }
@@ -2410,11 +2439,11 @@ P.equipe = async (m, mode = 'chateau') => {
         <h3>La stratégie</h3><ol class="list">${castleStrat(e).map(x => `<li>${x}</li>`).join('')}</ol>
         <p class="small mute">${e.aya ? 'Chambre max = dernière chambre où Aya encaisse 2 coups de gardien (formules exactes du jeu, stats exactes par étoile).' : 'Chambre max = combat simulé en attaques simples contre 3 gardiens de la chambre (formules exactes du jeu), sans les techniques : c\'est une estimation prudente.'} Les passifs et le hasard ne sont pas comptés : vise cette chambre, pas plus.</p>`; }
     else { body = `${teamCards(bt, own)}<h3 style="margin-top:18px">Pourquoi cette équipe</h3><ul class="list">${b.meta ? '<li>C\'est un des meilleurs trios de la méta actuelle, et tu as les 3 cartes.</li>' : '<li>Meilleur équilibre entre stats (à tes étoiles), rôles et techniques parmi tes LR.</li>'}
-        ${bt.some(c => HEALERS.includes(c.id)) ? '<li>Un soigneur qui rend 30 % à toute l\'équipe te fait survivre à un coup de plus à chaque cycle.</li>' : '<li>Pas de soigneur dans tes LR : Seiichi est la carte qui ferait le plus progresser ton équipe.</li>'}
+        ${bt.some(c => HEALERS.includes(c.id)) ? '<li>Un soigneur (Seiichi : 25 % de ses PV max à chacun ; Rimuru : 30 % des PV max de chaque allié) te fait survivre à un coup de plus à chaque cycle.</li>' : '<li>Pas de soigneur dans tes LR : Seiichi est la carte qui ferait le plus progresser ton équipe.</li>'}
         ${bt.some(c => [1070, 961].includes(c.id)) ? '<li>Janemba ou Goku MUI esquivent : l\'adversaire perd des tours à taper dans le vide.</li>' : ''}
         ${bt.some(c => c.id === 3247) ? '<li>Boros Second Form revient à la vie une fois et son canon frappe toute l\'équipe adverse.</li>' : ''}</ul>
-        <h3>La stratégie</h3><ol class="list"><li>Focus d'abord l'adversaire qui n'est pas protégé (pas d'esquive, pas de voile Haki).</li><li>Ne gaspille pas un contrôle ou un gros coup sur une carte qui esquive encore : fais-lui d'abord perdre ses esquives avec des attaques simples.</li><li>Achève en priorité un adversaire qu'on peut tuer en un coup.</li><li>Garde le soin pour sauver un allié d'un coup fatal, pas pour remonter quelques PV.</li></ol>`; }
-    $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Garde cette équipe' : 'Équipe conseillée'}</h2>${body}${same ? '' : '<button class="btn primary" id="use" style="margin-top:12px">Utiliser cette équipe</button>'}</div>`;
+        <h3>La stratégie</h3><ol class="list"><li>Focus d'abord l'adversaire qui n'est pas protégé (pas d'esquive, pas de voile Haki).</li><li>Ne gaspille pas un contrôle ou un gros coup sur une carte qui esquive encore : fais-lui d'abord perdre ses esquives avec des attaques simples.</li><li>Achève en priorité un adversaire qu'on peut tuer en un coup.</li><li>Réserve le soin pour sauver un allié d'un coup fatal, pas pour remonter quelques PV.</li></ol>`; }
+    $('#rec').innerHTML = `<div class="card section reco"><span class="chip ${same ? 'ok' : 'red'}">${same ? '✓ Ton équipe est déjà la meilleure' : 'Recommandation'}</span><h2 style="margin-top:10px">${same ? 'Conserve cette équipe' : 'Équipe conseillée'}</h2>${body}${same ? '' : '<button class="btn primary" id="use" style="margin-top:12px">Utiliser cette équipe</button>'}</div>`;
     const u = $('#use'); if (u) u.onclick = async () => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   };
   const bind = () => $('.picks').querySelectorAll('select').forEach(sel => sel.onchange = async () => { const i = +sel.dataset.slot; team[i] = byId(sel.value); team = team.filter(Boolean); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); show(); });
@@ -2431,7 +2460,7 @@ const RC = { Commun: 'C', Rare: 'R', 'Épique': 'E', 'Légendaire': 'L', Mythiqu
 async function evoGuide(m) {
   const E = S.kb.evolutions?.list || []; const IT = await loadEvoItems();
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">Guide</span><h1 style="margin-top:12px">Éveil des cartes</h1><p class="mute">Les ${E.length} éveils du jeu, présentés comme dans l'écran Évolution : la carte de départ, la version éveillée, et tout ce qu'il faut réunir (taux de drop affichés par le jeu).</p></section>
-    <div class="card section"><h2>À savoir avant d'éveiller</h2><ul class="list"><li>L'éveil est définitif : la carte de départ est consommée et remplacée par la version éveillée.</li><li>La version éveillée a des stats de base plus hautes et <b>monte en étoiles</b> comme les autres LR (+8 % de PV et d'attaque par étoile).</li><li>Une version <b>prestige</b> est autre chose : c'est la version prestige d'une carte non éveillée, et elle ne peut pas se transformer (Boros prestige ne devient pas Boros Second Form, Sukuna prestige non plus).</li><li>Les objets à 0,5 % demandent en moyenne environ 200 victoires chacun : calcule le temps de farm avant de te lancer.</li><li>Garde l'œil sur le marché : la carte de départ coûte parfois moins cher que le farm.</li></ul></div>
+    <div class="card section"><h2>À savoir avant d'éveiller</h2><ul class="list"><li>L'éveil est définitif : la carte de départ est consommée et remplacée par la version éveillée.</li><li>La version éveillée a des stats de base plus hautes et <b>monte en étoiles</b> comme les autres LR (+8 % de PV et d'attaque par étoile).</li><li>Une version <b>prestige</b> est autre chose : c'est la version prestige d'une carte non éveillée, et elle ne peut pas se transformer (Boros prestige ne devient pas Boros Second Form, Sukuna prestige non plus).</li><li>Les objets à 0,5 % demandent en moyenne environ 200 victoires chacun : calcule le temps de farm avant de te lancer.</li><li>Surveille le marché : la carte de départ coûte parfois moins cher que le farm.</li></ul></div>
     <div class="row"><input id="q" placeholder="Rechercher une carte, un objet, un lieu" style="flex:1;min-width:200px"></div><div class="evolist" id="el" style="margin-top:14px"></div>`;
   const cardT = (c, extra = '') => `<div class="evc r${RC[c.r] || 'C'}">${c.img ? `<img loading="lazy" src="${c.img}" alt="">` : '<div class="noimg"></div>'}<span>${esc(c.n)}</span>${extra}</div>`;
   const itemT = i => `<div class="evi r${RC[i.r] || 'C'}">${IT[i.id] ? `<img loading="lazy" src="${IT[i.id]}" alt="">` : '<div class="noimg"></div>'}<b class="qty">×${i.q}</b><div><b>${esc(i.n)}</b><small class="mute">${esc(i.r)}</small><small>${i.src.length ? i.src.map(esc).join(' / ') : 'Introuvable pour le moment'}</small></div></div>`;
@@ -2452,7 +2481,7 @@ function rolesGuide(m) {
   const C = S.kb.cards.filter(c => !c.r); const roles = Object.keys(ROLE);
   const best = r => C.filter(c => c.c === r).map(c => ({ c, s: statsAt(c, 5) })).sort((a, b) => (b.s.hp / 1000 + b.s.atk / 100) - (a.s.hp / 1000 + a.s.atk / 100));
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">Guide</span><h1 style="margin-top:12px">Les meilleures cartes par rôle</h1><p class="mute">Le jeu n'accepte qu'une carte par rôle dans une équipe. Voici les LR de chaque rôle, avec leurs stats à 5★ et ce qu'elles apportent.</p></section>
-    <div class="card section"><h2>Construire son trio</h2><ul class="list"><li>Un trio gagnant combine en général des dégâts qui ignorent les protections, un soin ou une résurrection, et une carte qui contrôle ou encaisse.</li><li>En ranked, les esquives (Janemba, Goku MUI) et les boucliers font perdre des tours à l'adversaire : vise d'abord ce qui n'est pas protégé.</li><li>Un soigneur qui rend 30 % des PV à toute l'équipe (Seiichi) change la donne au château comme en ranked : il permet de survivre à un coup de plus.</li><li>Les étoiles comptent beaucoup : +8 % de PV et d'attaque par étoile. Une LR 5★ d'un rôle moyen bat souvent une LR 0★ d'un rôle fort.</li></ul></div>
+    <div class="card section"><h2>Construire son trio</h2><ul class="list"><li>Un trio gagnant combine en général des dégâts qui ignorent les protections, un soin ou une résurrection, et une carte qui contrôle ou encaisse.</li><li>En ranked, les esquives (Janemba, Goku MUI) et les boucliers font perdre des tours à l'adversaire : vise d'abord ce qui n'est pas protégé.</li><li>Un soigneur qui rend 30 % des PV à toute l'équipe (Seiichi) change la donne au château comme en ranked : il permet de survivre à un coup de plus.</li><li>Les étoiles comptent : +1 / +3 / +5 / +7 / +10 % (1★ à 5★, règle 3.0) au lieu de +8 % de PV et d'attaque par étoile. Une LR 5★ d'un rôle moyen bat souvent une LR 0★ d'un rôle fort.</li></ul></div>
     ${roles.map(r => `<div class="section"><h2>${ROLE[r]}</h2><div class="grid">${best(r).map(({ c, s }, i) => `<div class="card"><div class="row"><span class="chip ${i < 3 ? 'red' : ''}">${i < 3 ? 'Top ' + (i + 1) : ROLE[r]}</span>${c.p ? '<span class="chip">Éveil</span>' : ''}</div><h3 style="margin-top:10px">${esc(c.n)}</h3><div class="small mute">${esc(c.a)} · <b>${fmt(s.hp)}</b> PV · <b>${fmt(s.atk)}</b> ATQ</div>${(c.t || []).slice(0, 2).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('')}</div>`).join('')}</div></div>`).join('')}`;
 }
 
@@ -3048,7 +3077,7 @@ const AR_MX = { all: 'tout le tournoi', r0: 'premier tour', qf: 'quarts de final
 // Tour joué en Mercato ? (même calcul que arena_is_mercato côté serveur)
 const arIsMx = (t, k) => { const x = t.rules?.mercato, R = t.rounds || 0; return x === 'all' || (x === 'r0' && k === 0) || (x === 'qf' && k === R - 3) || (x === 'sf' && k === R - 2) || (x === 'f' && k === R - 1); };
 function arRules(t) {
-  const r = t.rules || {}, out = [`Toutes les cartes à ${t.stars}★`, '1 carte par rôle', 'UR et LR (pas d’EX ni de TRS)', 'Ban d’1 carte chacun avant chaque manche', '3 min pour faire son équipe', '60 s sans jouer = forfait', 'BO3 à partir des demi-finales'];
+  const r = t.rules || {}, out = [`Toutes les cartes à ${t.stars}★`, '1 carte par catégorie de technique (règle 3.0, les types peuvent se répéter)', 'Combats sur le moteur du jeu 3.0 : vitesse, types, critiques, choix secrets à chaque échange', 'UR et LR (pas d’EX ni de TRS)', 'Ban d’1 carte chacun avant chaque manche', '3 min pour faire son équipe', '60 s sans jouer = forfait', 'BO3 à partir des demi-finales'];
   if (r.bancat?.length) out.push('Rôles interdits : ' + r.bancat.map(k => AR_ROLES[k] || k).join(', '));
   if (r.bancard?.length) out.push('Cartes interdites : ' + r.bancard.map(id => arCard(id)?.n || id).join(', '));
   (r.fixed || []).forEach(x => out.push('Tout le tournoi · ' + arRuleTxt(x)));
@@ -3473,3 +3502,5 @@ boot();
   document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
     if (dx > 80 && dy < 60 && Date.now() - t0 < 700 && app.dataset.mode === 'full' && !document.querySelector('.modal') && !$('#side')?.classList.contains('open') && (location.hash || '#accueil') !== '#accueil') location.hash = '#accueil'; }, { passive: true });
 })();
+
+// MAJ 3.0 : les simulateurs château et ranked tournent sur le moteur du jeu 3.0 (engine3.js), plus de bandeau d'avertissement.

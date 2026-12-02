@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combat — moteur 3.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;600;700&family=Caprasimo&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;600&family=Archivo:wdth,wght@125,900&family=Saira+Condensed:wght@500;600;700;800;900&family=Kanit:ital,wght@0,700;1,600;1,800;1,900&family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" id="bfCss">
+<style>html,body{margin:0;background:#0d0d14;color:#f3eefc}body{overflow-x:hidden}#bfStage{min-height:540px}</style>
+<script>globalThis.__yuroBundleError=function(e,f){try{console.warn('[fx]',f,e&&e.message)}catch(_){}};
+// Le jeu ne doit rien demander à son serveur depuis ce simulateur (ni sauvegarde, ni compte) : seuls les fichiers du site passent.
+(function(){var f=window.fetch.bind(window);window.fetch=function(u,o){var s=String(u&&u.url||u);if(/^https?:/i.test(s)&&s.indexOf(location.origin)!==0&&!/yurocollection\.fr\/(assets|card-art)\//.test(s))return Promise.reject(new Error('hors ligne (simulateur)'));if(/^\/?api\//.test(s.replace(location.origin,'')))return Promise.reject(new Error('hors ligne (simulateur)'));return f(u,o);};try{Storage.prototype.setItem=(function(o){return function(k,v){if(/^yuro|^__/.test(k))return;return o.call(this,k,v);};})(Storage.prototype.setItem);}catch(e){}})();</script>
+
+<style>/* éléments de l'interface du jeu inutiles dans le simulateur */.mnav,.mnav-sheet,.qol-offline,#updateLogDialog,.yuro-install-banner,.site-footer,.topnav,.topbar,[data-infinity-action="guard"],[data-infinity-autoplay],[data-story-autoplay],[data-combat-auto],[data-halloween-auto-replay]{display:none!important}/* aucune IA simple : le mode auto du jeu est retiré des simulateurs */</style>
+<script>/* Fichiers du jeu chargés par le code (new Image, script) : copie locale si elle existe (cinématiques, sons, textures), sinon le fichier du jeu sur yurocollection.fr (affichage seulement). */
+(function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//,LOCAL=/^assets\/(pk|vfx|ui-fx|ga|abyss|afo-lev|garou-cos|higuruma)\//;
+var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return d.get.call(this);},set:function(v){var s=String(v);
+  if(R.test(s)){if(!LOCAL.test(s)&&!this.crossOrigin)s=Y+s;else{var im=this,orig=s;var fb=function(){im.removeEventListener('error',fb);if(im.__bfFb)return;im.__bfFb=1;try{im.removeAttribute('crossorigin');}catch(e){}d.set.call(im,Y+orig);};this.addEventListener('error',fb);}}
+  d.set.call(this,s);}});
+var sd=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');
+Object.defineProperty(HTMLScriptElement.prototype,'src',{configurable:true,enumerable:true,get:function(){return sd.get.call(this);},set:function(v){var s=String(v);if(R.test(s)&&!LOCAL.test(s))s=Y+s;sd.set.call(this,s);}});})();</script>
+<script>/* Images du jeu (assets/, card-art/) : chemins relatifs au jeu, servis depuis yurocollection.fr. */
+(function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//;function f(el){try{if(el.tagName==='IMG'){var s=el.getAttribute('src');if(s&&R.test(s))el.setAttribute('src',Y+s);}var st=el.getAttribute&&el.getAttribute('style');if(st&&/url\((['"]?)(assets|card-art)\//.test(st))el.setAttribute('style',st.replace(/url\((['"]?)((assets|card-art)\/)/g,'url($1'+Y+'$2'));}catch(e){}}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){f(m.target);return;}m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;f(n);if(n.querySelectorAll)n.querySelectorAll('img,[style*="url("]').forEach(f);});});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});})();</script>
+</head><body><div id="bfStage" class="bf-castle"><div id="viewRoot"></div></div>
+<script>
+// Écran de combat du jeu dans un document à part : le moteur et les cinématiques du jeu y tournent comme dans le jeu.
+(async function(){
+  var v=new URLSearchParams(location.search).get('v')||'';
+  // Feuille de style : celle du jeu YURO en direct (toujours à jour, liste dans yuro-css.json), puis nos réglages ; copie locale si le jeu ne répond pas.
+  var css=document.getElementById('bfCss'),local=function(){css.href='castle-battle-frame.css?v='+v;};
+  try{var L=(await (await fetch('yuro-css.json?v='+v)).json()).files||[];if(!L.length)throw 0;
+    var ok=await Promise.all(L.map(function(n){return new Promise(function(res){var l=document.createElement('link');l.rel='stylesheet';l.href='https://yurocollection.fr/'+n;l.onload=function(){res(true)};l.onerror=function(){res(false)};document.head.insertBefore(l,css);setTimeout(function(){res(!!l.sheet)},6000);});}));
+    if(ok.every(Boolean))css.href='battle-overrides.css?v='+v;else{document.querySelectorAll('link[href^="https://yurocollection.fr/"]').forEach(function(l){l.remove()});local();}
+  }catch(e){local();}
+  // Moteur 3.0 : les scripts du jeu (dossier yuro3/) tournent dans cette page, puis le moteur des simulateurs (engine3.js) et l'écran de la Brigade (frame3.js).
+  var FILES=["i18n.38cb9d33a0d9.js", "scripts.4a89846456ec.js", "scripts.d91e252163ae.js", "scripts.a79ccad0714c.js", "scripts.b39e65d4b7c8.js", "scripts.d00ae5059f49.js", "scripts.077c03b031d6.js", "scripts.ceffd032e8c9.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.ba55ac7c9a8e.js", "scripts.47926ff399e7.js"];
+  var load=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=e.onerror=function(){res()};document.head.appendChild(e);});};
+  for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
+  await load('engine3.js?v='+v);try{window.__G0={renderInfinity:renderInfinity,infinityScheduleAuto:infinityScheduleAuto,performInfinityAction:performInfinityAction,infinityResultHTML:infinityResultHTML,infinityAnimate:infinityAnimate};}catch(e){}await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);await load('ranked-frame.js?v='+v);await load('castle-frame.js?v='+v);
+  // Les cinématiques et transitions sont celles des scripts du jeu 3.0 chargés plus haut (plus de copies fx.js / yuro-ui.js, qui remplaçaient le code du jeu par d'anciennes versions).
+  // yuro-ui.js : seulement l'écran « Match classé » et les volets (fonctions à part, il ne remplace rien du jeu).
+  var u=document.createElement('script');u.src='yuro-ui.js?v='+v;u.onload=u.onerror=function(){var bt=document.createElement('script');bt.src='bf-tools.js?v='+v;document.body.appendChild(bt);window.__bfReady=true;try{parent.postMessage('bf-frame-ready','*')}catch(e){}};document.body.appendChild(u);
+})();
+</script></body></html>

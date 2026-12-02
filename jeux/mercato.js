@@ -371,11 +371,11 @@ function hub(m) {
 
 const RULES = `<ul class="mx-rules">
   <li>Partie en ligne à 2 : chacun a <b>1 000 000 KI</b> et recrute <b>6 cartes</b> parmi les <b>14 du marché</b>, visibles dès le début (stats à 5★).</li>
-  <li><b>Une carte par rôle dans un trio</b>, comme dans le jeu : au plus 2 cartes du même rôle sur tes 6.</li>
+  <li><b>Une carte par catégorie de technique dans un trio</b> (Dégâts, Tank, Healer, Contrôle, Polyvalence), comme dans le jeu 3.0 : au plus 2 cartes de la même catégorie sur tes 6. Les types peuvent se répéter.</li>
   <li><b>Chacun son tour</b>, un joueur choisit la carte mise en vente et l'ouvre (10 000 KI minimum). <b>Enchère chrono de 30 s</b> : les deux joueurs surenchérissent quand ils veulent, par tranches de 10 000 KI, et le chrono ne repart jamais en arrière. À zéro, le meilleur enchérisseur l'emporte : on peut sniper à la dernière seconde. Celui qui ne veut plus enchérir peut passer.</li>
   <li>📩 <b>Les 3 cartes les mieux classées du marché sont sous enveloppe</b>, d'après la tier list PvP de la Brigade (une par rôle, connues dès le début) : chacun mise en secret et valide son enveloppe en 30 s (sinon : 10 000 KI). La plus haute mise l'emporte ; à égalité, c'est celui qui l'a mise en vente.</li>
   <li>Il te reste toujours au moins 10 000 KI par carte qu'il te manque. Quand un joueur a ses 6 cartes, l'autre complète gratuitement.</li>
-  <li>Ensuite, chacun forme <b>deux trios en secret</b> (le trio 1 joue le combat 1). Deux combats en 3 contre 3, joués en direct, 45 s par coup.</li>
+  <li>Ensuite, chacun forme <b>deux trios en secret</b> (le trio 1 joue le combat 1). Deux combats en 3 contre 3, joués en direct, 45 s par coup, avec le moteur du jeu 3.0 : vitesse, types, critiques ; à chaque échange, les deux joueurs choisissent en secret et la carte la plus rapide joue en premier.</li>
   <li><b>1-1 : mort subite en draft</b>. 8 nouvelles cartes : le joueur qui a gardé le plus de KI choisit en premier, puis chacun son tour, gratuitement, jusqu'à avoir un trio de 3 rôles différents pour le dernier combat. L'argent mis de côté donne le premier choix !</li>
 </ul>`;
 
@@ -1058,7 +1058,7 @@ function loadFrame() {
   if (X.framePromise) return X.framePromise;
   return (X.framePromise = new Promise((ok, ko) => {
     const host = X.root.querySelector('#mxFight'); host.innerHTML = '';
-    const f = document.createElement('iframe'); f.className = 'mx-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.src = 'battle-frame.html?v=' + (X.ctx.APP_V || ''); host.appendChild(f);
+    const f = document.createElement('iframe'); f.className = 'mx-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.src = 'battle-frame3.html?v=' + (X.ctx.APP_V || ''); host.appendChild(f);
     // Hauteur fixée une fois, puis seulement si la fenêtre change vraiment de taille (plus de 80 px) : sinon l'écran de combat grandissait et rétrécissait tout seul (Nicolas 28/11).
     let lastH = 0; const fit = () => { const h = Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))); if (Math.abs(h - lastH) < 80) return; lastH = h; f.style.height = h + 'px'; }; fit(); window.addEventListener('resize', fit);
     const t0 = Date.now();

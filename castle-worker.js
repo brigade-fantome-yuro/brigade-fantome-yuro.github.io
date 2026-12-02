@@ -1,7 +1,7 @@
 // Analyse des coups du simulateur du château.
 // Pour chaque coup possible (carte, action, cible), on rejoue la suite de la chambre avec les mêmes tirages au sort
 // pour tous les coups (comparaison juste), puis on rejoue beaucoup plus de fois les meilleurs pour départager.
-importScripts('castle-engine.js?v=363');
+importScripts('engine3.js?v=364');
 const E = self.BFCastle.engine;
 const RND = Math.random;
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -18,22 +18,16 @@ function options(b) {
   return out;
 }
 const tryMove = (b, m) => { try { return E.advance(b, m.a, m.i, m.t); } catch (e) { return null; } };
+// Suite de la chambre SANS IA simple : à chaque coup, toutes les options (carte, action, cible) sont essayées avec le moteur du jeu,
+// la meilleure position est gardée (PV des gardiens retirés, PV et cartes en vie de l'équipe).
+let RK = 0;
+const cVal = b => { if (b.result === 'win') return 99; if (b.result) return -99; const al = b.players.filter(u => u.hp > 0);
+  return -2 * b.enemies.reduce((a, e) => a + Math.max(0, e.hp) / (e.maxHp || 1), 0) + al.reduce((a, u) => a + u.hp / u.maxHp, 0) + .7 * al.length; };
+function smartMove(b) { const O = options(b); if (!O.length) return null; const live = Math.random; let best = null; RK++;
+  for (const m of O) { Math.random = seeded(RK * 7919 + 3); const nb = tryMove(b, m); Math.random = live; if (!nb) continue; const v = cVal(nb); if (!best || v > best.v) best = { m, v }; }
+  return best ? best.m : null; }
 function rollout(b) {
-  for (let g = 0; g < 400 && !b.result; g++) {
-    const i = b.players.findIndex(p => p.hp > 0 && !p.acted); if (i < 0) break;
-    const p = b.players[i], T = alive(b); if (!T.length) break;
-    // Même jeu que les calculs de plafond : échange d'Aya quand elle est basse (sur le gardien le plus plein), soin quand l'équipe en a besoin.
-    const t = T.reduce((x, j) => b.enemies[j].hp < b.enemies[x].hp ? j : x, T[0]), high = T.reduce((x, j) => b.enemies[j].hp / b.enemies[j].maxHp > b.enemies[x].hp / b.enemies[x].maxHp ? j : x, T[0]);
-    const gAtk = Math.max(...b.enemies.filter(e => e.hp > 0).map(e => e.attack || 0), 0), ready = !(p.cooldown > 0) && !E.combatSpentSpecial(p) && !E.atomicLocked(p, p, b);
-    const aya = /ayanokouji/i.test(p.name), heal = /seiichi|rimuru/i.test(p.name), order = [];
-    if (E.canFullPower(p)) order.push(['ultimate', t]); if (E.canHollowPurple(p)) order.push(['purple', t]); if (E.canRage(p)) order.push(['rage', t]);
-    if (ready) { if (aya) { if (p.hp <= gAtk || p.hp / p.maxHp <= .35) { let tg = high; if (p.maxHp <= 2 * gAtk && !b.players.some(u => u.hp > 0 && /seiichi|rimuru/i.test(u.name))) { const pc = j => b.enemies[j].hp / b.enemies[j].maxHp, ok = T.filter(j => Math.round(pc(j) * p.maxHp) > gAtk); if (ok.length) tg = ok.reduce((x, j) => pc(j) < pc(x) ? j : x, ok[0]); } order.push(['skill', tg]); } }
-      else if (heal) { const al = b.players.filter(u => u.hp > 0), miss = al.reduce((a, u) => a + (u.maxHp - u.hp), 0), tot = al.reduce((a, u) => a + u.maxHp, 0); if (al.some(u => u.hp <= gAtk && u.hp + Math.round(u.maxHp * .3) > gAtk) || miss >= tot * .3) order.push(['skill', t]); }
-      else order.push(['skill', t]); }
-    order.push(['attack', t]);
-    let nb = null; for (const [a, tt] of order) { nb = tryMove(b, { i, a, t: tt }); if (nb) break; }
-    if (!nb) break; b = nb;
-  }
+  for (let g = 0; g < 400 && !b.result; g++) { const m = smartMove(b); if (!m) break; const nb = tryMove(b, m); if (!nb) break; b = nb; }
   return b;
 }
 // Joue le coup puis la suite, avec les tirages n°k. Renvoie le résultat et les effets immédiats du coup.

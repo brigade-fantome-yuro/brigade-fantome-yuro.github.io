@@ -1,0 +1,62 @@
+
+ui_targeting_maker.webp
+size: 1912,312
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+glow_dot1
+  rotate: false
+  xy: 1844, 145
+  size: 60, 60
+  orig: 60, 60
+  offset: 0, 0
+  index: -1
+glow_stick_01
+  rotate: false
+  xy: 1844, 207
+  size: 24, 100
+  orig: 24, 100
+  offset: 0, 0
+  index: -1
+ring1_1
+  rotate: false
+  xy: 2, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1
+ring1_2
+  rotate: false
+  xy: 309, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1
+ring1_3
+  rotate: false
+  xy: 616, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1
+ring1_4
+  rotate: false
+  xy: 923, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1
+ring1_5
+  rotate: false
+  xy: 1230, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1
+ring1_6
+  rotate: false
+  xy: 1537, 2
+  size: 305, 305
+  orig: 305, 305
+  offset: 0, 0
+  index: -1

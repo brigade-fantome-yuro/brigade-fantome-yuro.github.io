@@ -1,0 +1,507 @@
+{
+    "skeleton": {
+        "spine": "3.8.79",
+        "x": 0.0,
+        "y": 0.0,
+        "hash": "KQO834el9fgX6Ms1TLt7iFh4ouc"
+    },
+    "bones": [
+        {
+            "name": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "pivot",
+            "parent": "root",
+            "transform": "normal"
+        },
+        {
+            "name": "smoke_all",
+            "parent": "pivot",
+            "transform": "normal"
+        },
+        {
+            "name": "smoke",
+            "parent": "smoke_all",
+            "transform": "normal"
+        },
+        {
+            "name": "smoke_2",
+            "parent": "smoke_all",
+            "transform": "normal"
+        },
+        {
+            "name": "dust",
+            "parent": "smoke_all",
+            "transform": "normal"
+        },
+        {
+            "name": "dust_2",
+            "parent": "smoke_all",
+            "transform": "normal"
+        }
+    ],
+    "ik": [],
+    "slots": [
+        {
+            "name": "smoke",
+            "bone": "smoke"
+        },
+        {
+            "name": "smoke_2",
+            "bone": "smoke_2"
+        },
+        {
+            "name": "dust_2",
+            "bone": "dust_2"
+        },
+        {
+            "name": "dust",
+            "bone": "dust"
+        }
+    ],
+    "transform": [],
+    "path": [],
+    "skins": [
+        {
+            "name": "default",
+            "attachments": {
+                "smoke": {
+                    "dust2_0001": {
+                        "type": "region",
+                        "x": -58.65999984741211,
+                        "y": 66.55999755859375,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 199.0,
+                        "height": 158.0,
+                        "path": "dust2_0001"
+                    },
+                    "dust2_0002": {
+                        "type": "region",
+                        "x": -58.65999984741211,
+                        "y": 66.55999755859375,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 199.0,
+                        "height": 158.0,
+                        "path": "dust2_0002"
+                    },
+                    "dust2_0003": {
+                        "type": "region",
+                        "x": -58.65999984741211,
+                        "y": 66.55999755859375,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 199.0,
+                        "height": 158.0,
+                        "path": "dust2_0003"
+                    },
+                    "dust2_0004": {
+                        "type": "region",
+                        "x": -58.65999984741211,
+                        "y": 66.55999755859375,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 199.0,
+                        "height": 158.0,
+                        "path": "dust2_0004"
+                    }
+                },
+                "smoke_2": {
+                    "smokeGround1_3": {
+                        "type": "region",
+                        "x": -54.720001220703125,
+                        "y": 99.08999633789063,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 250.0,
+                        "height": 230.0,
+                        "path": "smokeGround1_3"
+                    },
+                    "smokeGround1_4": {
+                        "type": "region",
+                        "x": -54.720001220703125,
+                        "y": 99.08999633789063,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 250.0,
+                        "height": 230.0,
+                        "path": "smokeGround1_4"
+                    },
+                    "smokeGround1_5": {
+                        "type": "region",
+                        "x": -54.720001220703125,
+                        "y": 99.08999633789063,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 250.0,
+                        "height": 230.0,
+                        "path": "smokeGround1_5"
+                    },
+                    "smokeGround1_6": {
+                        "type": "region",
+                        "x": -54.720001220703125,
+                        "y": 99.08999633789063,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 250.0,
+                        "height": 230.0,
+                        "path": "smokeGround1_6"
+                    }
+                },
+                "dust_2": {
+                    "smoke_5": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.5,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 179.0,
+                        "height": 167.0,
+                        "path": "smoke_5"
+                    }
+                },
+                "dust": {
+                    "smoke_3": {
+                        "type": "region",
+                        "x": 0.5,
+                        "y": 0.5,
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "width": 165.0,
+                        "height": 159.0,
+                        "path": "smoke_3"
+                    }
+                }
+            }
+        }
+    ],
+    "events": {},
+    "animations": {
+        "animation": {
+            "bones": {
+                "pivot": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -3.1600000858306885,
+                            "y": 9.420000076293945
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.1160000562667847,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "smoke": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 156.3300018310547,
+                            "y": -13.3100004196167
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.5770000219345093,
+                            "y": 0.953000009059906
+                        }
+                    ]
+                },
+                "smoke_2": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 86.11000061035156,
+                            "y": -4.440000057220459
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "x": 0.6880000233650208,
+                            "y": 0.3540000021457672,
+                            "curve": 0.160001,
+                            "c2": 0.89,
+                            "c3": 0.463002,
+                            "c4": 0.96
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "x": 1.3730000257492065,
+                            "y": 0.7540000081062317
+                        }
+                    ]
+                },
+                "dust": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": -97.80000305175781
+                        },
+                        {
+                            "time": 0.30000001192092896,
+                            "angle": -92.43000030517578
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 34.439998626708984,
+                            "y": 32.540000915527344,
+                            "curve": 0.259,
+                            "c2": 0.880002,
+                            "c3": 0.536999,
+                            "c4": 0.970006
+                        },
+                        {
+                            "time": 0.30000001192092896,
+                            "x": -43.459999084472656,
+                            "y": 33.849998474121094
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.6370000243186951,
+                            "y": 0.9340000152587891,
+                            "curve": 0.171999,
+                            "c2": 0.860005,
+                            "c3": 0.435998,
+                            "c4": 0.970013
+                        },
+                        {
+                            "time": 0.5,
+                            "x": 0.8080000281333923,
+                            "y": 2.438999891281128
+                        }
+                    ]
+                },
+                "dust_2": {
+                    "rotate": [
+                        {
+                            "time": 0.0,
+                            "angle": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "angle": 151.85000610351563
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": 0.0,
+                            "y": 0.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": -17.229999542236328,
+                            "y": 25.989999771118164,
+                            "curve": 0.146999,
+                            "c2": 0.949999,
+                            "c3": 0.227998,
+                            "c4": 0.979998
+                        },
+                        {
+                            "time": 0.4000000059604645,
+                            "x": -88.9000015258789,
+                            "y": 79.20999908447266
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 1.0,
+                            "y": 1.0,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "x": 0.6129999756813049,
+                            "y": 0.38199999928474426,
+                            "curve": 0.108999,
+                            "c2": 0.930001,
+                            "c3": 0.361998,
+                            "c4": 0.970004
+                        },
+                        {
+                            "time": 0.4000000059604645,
+                            "x": 1.6460000276565552,
+                            "y": 1.1519999504089355
+                        }
+                    ]
+                },
+                "smoke_all": {
+                    "translate": [
+                        {
+                            "time": 0.0,
+                            "x": -17.139999389648438,
+                            "y": 6.599999904632568
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "time": 0.0,
+                            "x": 0.9449999928474426,
+                            "y": 0.8059999942779541
+                        }
+                    ]
+                }
+            },
+            "slots": {
+                "dust": {
+                    "color": [
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "302418FF",
+                            "curve": 0.53,
+                            "c2": 0.160001,
+                            "c3": 0.898,
+                            "c4": 0.500001
+                        },
+                        {
+                            "time": 0.5,
+                            "color": "654B3300"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "smoke_3"
+                        }
+                    ]
+                },
+                "dust_2": {
+                    "color": [
+                        {
+                            "time": 0.10000000149011612,
+                            "color": "7E6F53FF"
+                        },
+                        {
+                            "time": 0.4000000059604645,
+                            "color": "7E6F5300"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "smoke_5"
+                        }
+                    ]
+                },
+                "smoke": {
+                    "color": [
+                        {
+                            "time": 0.0,
+                            "color": "4B4121FF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.0,
+                            "name": "dust2_0001"
+                        },
+                        {
+                            "time": 0.0333000011742115,
+                            "name": "dust2_0002"
+                        },
+                        {
+                            "time": 0.06669999659061432,
+                            "name": "dust2_0003"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "dust2_0004"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "name": null
+                        }
+                    ]
+                },
+                "smoke_2": {
+                    "color": [
+                        {
+                            "time": 0.06669999659061432,
+                            "color": "584A2DFF"
+                        }
+                    ],
+                    "attachment": [
+                        {
+                            "time": 0.06669999659061432,
+                            "name": "smokeGround1_3"
+                        },
+                        {
+                            "time": 0.10000000149011612,
+                            "name": "smokeGround1_4"
+                        },
+                        {
+                            "time": 0.13330000638961792,
+                            "name": "smokeGround1_5"
+                        },
+                        {
+                            "time": 0.16670000553131104,
+                            "name": "smokeGround1_6"
+                        },
+                        {
+                            "time": 0.20000000298023224,
+                            "name": null
+                        }
+                    ]
+                }
+            },
+            "ik": {},
+            "transform": {},
+            "path": {},
+            "deform": {},
+            "duration": 0.5
+        }
+    }
+}

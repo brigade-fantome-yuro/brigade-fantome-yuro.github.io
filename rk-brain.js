@@ -1,9 +1,15 @@
-// Cerveau ranked unique (25/11, consigne Nicolas : « garde uniquement un simulateur fiable »).
-// Tourne dans un Worker, après le moteur du site (castle-engine.js = fonctions de combat du jeu).
+// Cerveau du simulateur ranked (LE STRATÈGE).
+// Tourne dans un Worker, après le moteur 3.0 (engine3.js = scripts du jeu 3.0 : vitesse, types, critiques, échanges à choix secrets).
 // À chaque décision : toutes les actions possibles (carte × action × cible) sont jouées puis la suite du match est simulée
 // des centaines de fois contre plusieurs styles d'adversaire, pondérés par ce que CET adversaire a vraiment joué (fiche + coups du match).
 // On joue l'action qui gagne le plus souvent.
-const D = self.BFDuel.engine;
+const D0 = self.BFDuel.engine;
+// Ranked tour par tour (jeu du 02/12 après-midi) : un état S.tb a une seule carte à jouer (S.next) ; mêmes fonctions, règles tour par tour.
+const tbMask = S => { const b = structuredClone(S.b); (S.s ? b.enemies : b.players).forEach((u, k) => { if (k !== S.next) u.acted = true; }); return { b, s: S.s, last: 1 - S.s, winner: S.winner, pk: null, ex: S.ex || 1, first: S.first }; };
+const D = Object.assign({}, D0, {
+  step: (S, m) => S.tb ? D0.tbStep(S, m) : D0.step(S, m),
+  options: S => S.tb ? (S.winner != null || S.s == null ? [] : D0.options(tbMask(S)).filter(o => o.i === S.next)) : D0.options(S)
+});
 const RND = Math.random;
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const hpf = t => t.reduce((a, u) => a + Math.max(0, u.hp), 0) / Math.max(1, t.reduce((a, u) => a + u.maxHp, 0));
@@ -16,7 +22,8 @@ const techRank = u => { const n = String(u.name).toLowerCase(); const k = TECH_P
 const alive = (pb) => pb.enemies.map((e, j) => j).filter(j => pb.enemies[j].hp > 0 && !pb.enemies[j].banished);
 const prot = u => u.janembaDodges > 0 || u.mui > 0 || u.xebecWard > 0 || u.dodges > 0;
 const ready = u => D.ready(u);
-const healGain = (pb) => pb.players.reduce((a, u) => a + (u.hp > 0 ? Math.min(u.maxHp - u.hp, Math.round(u.maxHp * .3)) : 0), 0);
+// Soin 3.0 : Seiichi rend 25 % de SES PV max à chaque allié en vie (lui compris) ; Rimuru rend 30 % des PV max de chaque allié (pas lui).
+const healGain = (pb, p) => pb.players.reduce((a, u) => a + (u.hp > 0 && !(p && /rimuru/i.test(p.name) && u === p) ? Math.min(u.maxHp - u.hp, Math.max(1, Math.round(p && /seiichi/i.test(p.name) ? p.maxHp * .25 : u.maxHp * .3))) : 0), 0);
 const canSkill = (pb, p) => !(p.cooldown > 0) && D.options ? true : true;
 
 // Coups d'un camp (vu de lui : pb.players = lui). Chaque style renvoie une liste de coups {i,a,t} par ordre de préférence.
@@ -25,23 +32,23 @@ function pick(S, list) { for (const m of list) { if (!m) continue; try { return 
 function sideView(S) { return D.persp(S.b, S.s); }
 function lowest(pb, T) { return T.reduce((x, j) => pb.enemies[j].hp < pb.enemies[x].hp ? j : x, T[0]); }
 
+// Coups de secours : n'importe quel coup permis (aucune IA simple).
+function anyMove(S) { return D.options(S); }
 const STYLES = {
-  // Jeu du site (même jeu que le mode auto : techniques dès qu'elles sont prêtes, achever, éviter les protégés).
-  ai(S) { const m = D.policy(S); return m ? m.order.map(a => ({ i: m.i, a, t: m.t })) : []; },
   // Techniques dès que prêtes, toujours sur la cible la plus basse.
   asapLow(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const R = pb.players.map((u, i) => i).filter(i => ready(pb.players[i])); const out = []; for (const i of R) { const t = lowest(pb, T); for (const a of ['purple', 'rage', 'ultimate', 'skill', 'attack']) out.push({ i, a, t }); } return out; },
   // Voleur d'abord : Chrollo / All For One volent la meilleure technique adverse au premier coup possible.
-  thief(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const ti = pb.players.findIndex(u => isThief(u) && ready(u) && !(u.cooldown > 0)); const out = []; if (ti >= 0) { const t = T.reduce((x, j) => techRank(pb.enemies[j]) < techRank(pb.enemies[x]) ? j : x, T[0]); out.push({ i: ti, a: 'skill', t }); } return out.concat(STYLES.ai(S)); },
+  thief(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const ti = pb.players.findIndex(u => isThief(u) && ready(u) && !(u.cooldown > 0)); const out = []; if (ti >= 0) { const t = T.reduce((x, j) => techRank(pb.enemies[j]) < techRank(pb.enemies[x]) ? j : x, T[0]); out.push({ i: ti, a: 'skill', t }); } return out.concat(anyMove(S)); },
   // Le soigneur adverse d'abord (Seiichi, Alucard, Rimuru), techniques dès que prêtes.
-  healer(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const H = T.filter(j => isHealer(pb.enemies[j])); if (!H.length) return STYLES.ai(S); const t = H[0]; const R = pb.players.map((u, i) => i).filter(i => ready(pb.players[i])); const out = []; for (const i of R) for (const a of ['purple', 'rage', 'ultimate', 'skill', 'attack']) out.push({ i, a, t }); return out; },
+  healer(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const H = T.filter(j => isHealer(pb.enemies[j])); if (!H.length) return anyMove(S); const t = H[0]; const R = pb.players.map((u, i) => i).filter(i => ready(pb.players[i])); const out = []; for (const i of R) for (const a of ['purple', 'rage', 'ultimate', 'skill', 'attack']) out.push({ i, a, t }); return out; },
   // La carte adverse la plus forte (attaque) d'abord.
   strong(S) { const pb = sideView(S), T = alive(pb); if (!T.length) return []; const t = T.reduce((x, j) => pb.enemies[j].attack > pb.enemies[x].attack ? j : x, T[0]); const R = pb.players.map((u, i) => i).filter(i => ready(pb.players[i])); const out = []; for (const i of R) for (const a of ['purple', 'rage', 'ultimate', 'skill', 'attack']) out.push({ i, a, t }); return out; },
   // Joueur fort : essaie chaque coup possible et garde celui qui laisse la meilleure position (PV, cartes tuées, contrôles).
   smart(S) { const o = D.options(S); if (!o.length) return []; const me = S.s; let best = null;
     for (const m of o) { let nx; try { nx = D.step(S, m); } catch (e) { continue; } const v = evalFor(nx, me); if (!best || v > best.v) best = { m, v }; }
-    return best ? [best.m].concat(STYLES.ai(S)) : STYLES.ai(S); },
+    return best ? [best.m].concat(anyMove(S)) : anyMove(S); },
   // Joueur imprévisible.
-  random(S) { const o = D.options(S); if (!o.length) return []; const m = o[Math.floor(Math.random() * o.length)]; return [m].concat(STYLES.ai(S)); },
+  random(S) { const o = D.options(S); if (!o.length) return []; const m = o[Math.floor(Math.random() * o.length)]; return [m].concat(anyMove(S)); },
 };
 let STYLE_NAMES = Object.keys(STYLES);
 // Valeur d'une position pour le camp « side » (0 = nous) : PV restants des deux côtés, cartes tuées, cartes figées ou privées de technique.
@@ -52,25 +59,23 @@ function evalFor(S, side) {
   return hpf(own) - hpf(en) + .35 * (dead(en) - dead(own)) + .12 * (ctl(en) - ctl(own));
 }
 
-// Notre jeu pour la suite des simulations : le jeu du site, sans soin inutile (SUZAKU seulement s'il rend au moins 1× l'ATQ du soigneur).
 function ourMoves(S) {
-  const pb = sideView(S); const m = D.policy(S); if (!m) return [];
-  let order = m.order;
-  const p = pb.players[m.i];
-  if (p && isSei(p) && healGain(pb) < p.attack) order = order.filter(a => a !== 'skill');
-  return order.map(a => ({ i: m.i, a, t: m.t }));
+  // Notre jeu dans les suites imaginées : le joueur fort (chaque coup permis essayé, meilleure position gardée), sans soin inutile.
+  const pb = sideView(S), L = STYLES.smart(S);
+  return L.filter(m => { const p = pb.players[m.i]; return !(m.a === 'skill' && p && isSei(p) && healGain(pb, p) < p.attack); }).concat(L);
 }
-function pickStyle(w) { let s = 0; for (const k of STYLE_NAMES) s += w[k] || 0; let r = Math.random() * s; for (const k of STYLE_NAMES) { r -= w[k] || 0; if (r <= 0) return k; } return 'ai'; }
+function pickStyle(w) { let s = 0; for (const k of STYLE_NAMES) s += w[k] || 0; let r = Math.random() * s; for (const k of STYLE_NAMES) { r -= w[k] || 0; if (r <= 0) return k; } return 'smart'; }
 // Suite du match : nous (camp 0) avec notre jeu, l'adversaire avec un style tiré selon ses poids (un style par simulation, comme un vrai joueur qui garde sa façon de jouer).
 function rollout(S, w) {
-  // Deux sortes de simulations : 60 % « joueurs forts des deux côtés » (chaque camp essaie tous ses coups et garde le meilleur, 10 premiers coups),
-  // 40 % adversaire au style appris (fiche + coups vus) contre notre jeu simple. Un adversaire faible ne doit jamais donner un faux 100 %.
-  const strongBoth = Math.random() < .6, style = pickStyle(w); let ply = 0;
-  for (let g = 0; g < 300 && S.winner == null; g++) {
+  // Moteur 3.0 (≈ 0,25 ms par coup, 18 coups possibles) : on garde des simulations rapides pour en faire beaucoup.
+  // 30 % « joueurs forts des deux côtés » sur les 3 premiers coups (chaque camp essaie tous ses coups et garde le meilleur),
+  // sinon notre jeu contre l'adversaire au style appris (fiche + coups vus). Un adversaire faible ne doit jamais donner un faux 100 %.
+  const strongBoth = Math.random() < .3, style = pickStyle(w); let ply = 0;
+  for (let g = 0; g < 160 && S.winner == null; g++) {
     let nx;
-    if (strongBoth && ply < 10) nx = pick(S, STYLES.smart(S));
+    if (strongBoth && ply < 3) nx = pick(S, STYLES.smart(S));
     else if (S.s === 0) nx = pick(S, ourMoves(S));
-    else nx = pick(S, STYLES[style](S)) || pick(S, STYLES.ai(S));
+    else nx = pick(S, STYLES[style](S)) || pick(S, anyMove(S));
     ply++;
     if (!nx) break; S = nx;
   }
@@ -84,20 +89,29 @@ const score = S => {
   if (S.winner === 1) return .4 * (1 - hpf(S.b.enemies));
   return hpf(S.b.players) > hpf(S.b.enemies) ? .5 : .3;
 };
-// Décision : toutes les options, simulées à tour de rôle avec les mêmes tirages pour chaque option (comparaison juste), jusqu'au budget de temps.
+// Décision : toutes les options, simulées avec les mêmes tirages pour chaque option (comparaison juste).
+// Élimination par moitiés : après chaque série, on garde la meilleure moitié, jusqu'à 3 options qui reçoivent le reste du temps.
+// Aucune IA simple : le coup joué est celui qui gagne le plus dans les simulations.
 function decide(S, w, ms) {
   const opts = D.options(S); if (!opts.length) return { best: null, res: [] };
-  const R = opts.map(o => ({ o, n: 0, s: 0, w: 0, ok: true }));
-  const t0 = Date.now(); let k = 0;
-  while (Date.now() - t0 < ms && k < 4000) {
-    for (const r of R) { if (!r.ok) continue; Math.random = seeded(1000003 * (k + 1)); try { const nx = D.step(S, r.o); const E = nx.winner != null ? nx : rollout(nx, w); r.s += score(E); if (E.winner === 0) r.w++; r.n++; } catch (e) { r.ok = false; } }
-    Math.random = RND; k++;
-    if (k === 30) { const top = R.filter(r => r.ok).sort((a, b) => b.s / b.n - a.s / a.n); const cut = top[Math.min(top.length - 1, 7)]; if (cut) for (const r of R) if (r.ok && r.s / r.n < cut.s / cut.n - .1) r.ok = false; }
+  const ref = null; // plus de coup de référence de l'IA simple : seules les simulations décident.
+  const same = (a, b) => a && b && a.i === b.i && a.a === b.a && a.t === b.t;
+  const R = opts.map(o => ({ o, n: 0, s: 0, w: 0, ok: true, ref: same(o, ref) }));
+  const t0 = Date.now(); let k = 0, batch = 4;
+  const run = r => { Math.random = seeded(1000003 * (k + 1)); try { const nx = D.step(S, r.o); const E = nx.winner != null ? nx : rollout(nx, w); r.s += score(E); if (E.winner === 0) r.w++; r.n++; } catch (e) { r.ok = false; } };
+  while (Date.now() - t0 < ms && k < 6000) {
+    for (let j = 0; j < batch && Date.now() - t0 < ms; j++) { for (const r of R) if (r.ok) run(r); k++; }
+    Math.random = RND;
+    const live = R.filter(r => r.ok && r.n).sort((a, b) => b.s / b.n - a.s / a.n);
+    if (live.length > 3) { const keep = Math.max(3, Math.ceil(live.length / 2)); live.slice(keep).forEach(r => { if (!r.ref) r.ok = false; }); batch = Math.min(64, batch * 2); }
   }
   Math.random = RND;
-  const res = R.filter(r => r.n).map(r => ({ i: r.o.i, a: r.o.a, t: r.o.t, p: r.w / r.n, v: r.s / r.n, n: r.n }))
+  const res = R.filter(r => r.n).map(r => ({ i: r.o.i, a: r.o.a, t: r.o.t, p: r.w / r.n, v: r.s / r.n, n: r.n, ref: r.ref }))
     .sort((a, b) => b.v - a.v);
-  return { best: res[0] || null, res: res.slice(0, 8), iters: k };
+  let best = res[0] || null; const rf = res.find(r => r.ref);
+  // Marge exigée pour quitter le coup de référence : plus il y a de simulations, plus elle est petite.
+  if (best && rf && best !== rf) { const marge = .02 + .25 / Math.sqrt(Math.max(1, Math.min(best.n, rf.n))); if (best.v - rf.v < marge) best = rf; }
+  return { best, res: res.slice(0, 8), iters: k };
 }
 // Quels styles expliquent les coups observés de cet adversaire ? (état avant le coup, coup joué)
 function fitStyles(obs, prior) {

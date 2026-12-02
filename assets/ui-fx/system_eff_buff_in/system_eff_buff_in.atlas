@@ -1,0 +1,41 @@
+
+system_eff_buff_in.webp
+size: 1712,368
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+aura02
+  rotate: false
+  xy: 1106, 62
+  size: 300, 300
+  orig: 300, 300
+  offset: 0, 0
+  index: -1
+aura07
+  rotate: false
+  xy: 2, 2
+  size: 366, 360
+  orig: 366, 360
+  offset: 0, 0
+  index: -1
+aura07_3
+  rotate: false
+  xy: 370, 2
+  size: 366, 360
+  orig: 366, 360
+  offset: 0, 0
+  index: -1
+circle01
+  rotate: false
+  xy: 738, 2
+  size: 366, 360
+  orig: 366, 360
+  offset: 0, 0
+  index: -1
+glow01
+  rotate: false
+  xy: 1408, 66
+  size: 295, 296
+  orig: 295, 296
+  offset: 0, 0
+  index: -1

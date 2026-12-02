@@ -3,7 +3,7 @@
    - combat-arena.js : balayage gxWipe (kanji + nom du mode) ;
    - ranked-intro.js : écran « Match classé » (deux camps, VS) avant un duel en direct ;
    - fond de l'arène repris sur l'écran de fin (end-v2).
-   Les styles viennent de la feuille du jeu chargée en direct par battle-frame.html. */
+   Les styles viennent de la feuille du jeu chargée en direct par battle-frame3.html. */
 (function () {
   if (window.__yuroUi) return; window.__yuroUi = 1;
   var reduce = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off'; } catch (e) { return false; } };
