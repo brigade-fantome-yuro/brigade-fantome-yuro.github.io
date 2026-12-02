@@ -2246,7 +2246,7 @@ function synergy(bt) {
   if (has(953) && heal) L.push('<b>Ayanokouji + soin</b> : Aya descend bas, échange ses PV avec l\'adversaire le plus plein, puis le soin la remonte.');
   return L;
 }
-const META = [[1070, 3248, 3247], [308, 1070, 3247], [340, 1070, 3248], [961, 3247, 3248]];
+const META = [[972, 117, 408], [972, 385, 408], [972, 385, 222], [175, 385, 408], [68, 385, 222], [175, 117, 408]]; // finale du Stratège (02/12 soir)
 function bestTeam(mode, own) {
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null;
   if (mode === 'ranked') { for (const t of META) if (t.every(id => own[id] != null)) return { team: t.map(id => C.find(c => c.id === id)), meta: true }; }
