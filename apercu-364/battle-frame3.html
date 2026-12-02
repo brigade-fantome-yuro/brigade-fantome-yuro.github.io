@@ -8,7 +8,7 @@
 // Le jeu ne doit rien demander à son serveur depuis ce simulateur (ni sauvegarde, ni compte) : seuls les fichiers du site passent.
 (function(){var f=window.fetch.bind(window);window.fetch=function(u,o){var s=String(u&&u.url||u);if(/^https?:/i.test(s)&&s.indexOf(location.origin)!==0&&!/yurocollection\.fr\/(assets|card-art)\//.test(s))return Promise.reject(new Error('hors ligne (simulateur)'));if(/^\/?api\//.test(s.replace(location.origin,'')))return Promise.reject(new Error('hors ligne (simulateur)'));return f(u,o);};try{Storage.prototype.setItem=(function(o){return function(k,v){if(/^yuro|^__/.test(k))return;return o.call(this,k,v);};})(Storage.prototype.setItem);}catch(e){}})();</script>
 
-<style>/* éléments de l'interface du jeu inutiles dans le simulateur */.mnav,.mnav-sheet,.qol-offline,#updateLogDialog,.yuro-install-banner,.site-footer,.topnav,.topbar,[data-infinity-action="guard"]{display:none!important}</style>
+<style>/* éléments de l'interface du jeu inutiles dans le simulateur */.mnav,.mnav-sheet,.qol-offline,#updateLogDialog,.yuro-install-banner,.site-footer,.topnav,.topbar,[data-infinity-action="guard"],[data-infinity-autoplay],[data-story-autoplay],[data-combat-auto],[data-halloween-auto-replay]{display:none!important}/* aucune IA simple : le mode auto du jeu est retiré des simulateurs */</style>
 <script>/* Fichiers du jeu chargés par le code (new Image, script) : copie locale si elle existe (cinématiques, sons, textures), sinon le fichier du jeu sur yurocollection.fr (affichage seulement). */
 (function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//,LOCAL=/^assets\/(pk|vfx|ui-fx|ga|abyss|afo-lev|garou-cos|higuruma)\//;
 var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
