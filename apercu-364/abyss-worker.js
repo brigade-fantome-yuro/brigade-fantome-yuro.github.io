@@ -40,9 +40,62 @@ function fight(team, seed, keep, R, full) {
     return { won: b.result === 'won', ph: (b.enemies[0].abyss || {}).ph || 1, turn: b.turn, bossPct: b.enemies[0].maxHp ? b.enemies[0].hp / b.enemies[0].maxHp : 0, steps };
   } finally { Math.random = RND; }
 }
+// ---------- Jouer soi-même contre Ulquiorra (simulateur d'entraînement) ----------
+// Le joueur choisit chaque coup ; le moteur du jeu joue Ulquiorra. L'historique permet ‹ › et le abCoach note chaque coup.
+let AB_PL = null;
+function abLegal(b) {
+  const i = S.actor(b); if (i < 0 || b.result) return { i: -1, moves: [] };
+  const p = b.players[i], mv = [{ i, a: 'attack', t: 0 }];
+  let ok = false; try { ok = !(p.cooldown > 0) && !combatSpentSpecial(p) && !atomicLocked(p, p, b); } catch (e) { ok = !(p.cooldown > 0); }
+  if (ok) mv.push({ i, a: 'skill', t: 0 });
+  try { if (canFullPower(p)) mv.push({ i, a: 'ultimate', t: 0 }); } catch (e) { }
+  try { if (canHollowPurple(p)) mv.push({ i, a: 'purple', t: 0 }); } catch (e) { }
+  try { if (canRage(p)) mv.push({ i, a: 'rage', t: 0 }); } catch (e) { }
+  let ar = false; try { ar = !!b.assist && assistReady(b.assist, b.assistArmed) && b.players.some(u => u.hp > 0 && !u.acted); } catch (e) { }
+  if (ar) { if (b.assist.role === 'stunner') mv.push({ i, a: 'assist', t: 0, foe: 1 }); else b.players.forEach((u, k) => { if (u.hp > 0 && (b.assist.role !== 'healer' || u.hp < u.maxHp)) mv.push({ i, a: 'assist', t: k }); }); }
+  return { i, moves: mv };
+}
+function abMove(b, m) {
+  if (m.a !== 'assist') return S.step(b, m.a, m.i, m.t);
+  state.story.battle = structuredClone(b); try { storyAnimating = false; storyAuto = false; } catch (e) { }
+  const r = performStoryAssist(m.t); if (!r) throw Error('Aide impossible.');
+  return structuredClone(state.story.battle);
+}
+const AB_PR = { hold: 1, heal: 1, burst: 0 };
+function abRoll(b, seed) {
+  Math.random = seeded(seed);
+  try { let n = 0; while (!b.result && n < 400) { const r = autoStep(b, AB_PR) || S.auto(b); if (!r) break; b = r.b; n++; } return { won: b.result === 'won', alive: b.players.filter(u => u.hp > 0).length }; }
+  finally { Math.random = RND; }
+}
+function abCoach(b, chosen, n) {
+  const { moves } = abLegal(b); const out = [];
+  for (const m of moves) { let w = 0, al = 0, c = 0;
+    for (let k = 0; k < n; k++) { const sd = 977 + k * 7919; Math.random = seeded(sd * 3 + 1); let nb; try { nb = abMove(b, m); } catch (e) { nb = null; } finally { Math.random = RND; } if (!nb) break; const r = abRoll(nb, sd); c++; if (r.won) w++; al += r.alive; }
+    if (c) out.push({ m, p: w / c, n: c, alive: al / c }); }
+  out.sort((x, y) => y.p - x.p || (x.m.a === 'assist') - (y.m.a === 'assist'));
+  return out;
+}
+function abView() {
+  const b = AB_PL.H[AB_PL.k], L = abLegal(b), A = (b.enemies[0] || {}).abyss || {};
+  return { k: AB_PL.k, len: AB_PL.H.length, s: snap(b), log: (b.log || []).slice(-6), result: b.result || null, actor: L.i, moves: L.moves,
+    cd: b.players.map(u => u.cooldown | 0), acted: b.players.map(u => !!u.acted),
+    assist: b.assist ? { id: b.assist.cardId, role: b.assist.role, left: b.assist.left | 0, ready: L.moves.some(m => m.a === 'assist') } : null,
+    last: A.last ? 1 : 0, mv: AB_PL.M[AB_PL.k] || null };
+}
 onmessage = ({ data }) => {
   const { id, kind } = data;
   try {
+    if (kind === 'pnew') {
+      try { bfStoryPrep(); } catch (e) { }
+      state.qty = state.qty || {}; state.story.assist = null;
+      if (data.assist) { state.qty[data.assist] = Math.max(1, state.qty[data.assist] || 0); state.story.assist = data.assist; }
+      Math.random = seeded((data.seed | 0) || 1); let b; try { b = S.create({ mode: 'abyss', team: data.team }); } finally { Math.random = RND; }
+      AB_PL = { H: [b], M: [null], k: 0 }; postMessage({ id, r: abView() }); return;
+    }
+    if (kind === 'pact') { const b = AB_PL.H[AB_PL.k], nb = abMove(b, data.m); AB_PL.H = AB_PL.H.slice(0, AB_PL.k + 1); AB_PL.M = AB_PL.M.slice(0, AB_PL.k + 1); AB_PL.H.push(nb); AB_PL.M.push(data.m); AB_PL.k++; postMessage({ id, r: abView() }); return; }
+    if (kind === 'pgoto') { AB_PL.k = Math.max(0, Math.min(AB_PL.H.length - 1, data.k | 0)); postMessage({ id, r: abView() }); return; }
+    if (kind === 'pcoach') { const k = data.k | 0, b = AB_PL.H[k - 1], m = AB_PL.M[k]; if (!b || !m) { postMessage({ id, r: null }); return; } postMessage({ id, r: { k, res: abCoach(b, m, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
+    if (kind === 'phint') { const b = AB_PL.H[AB_PL.k]; postMessage({ id, r: { k: AB_PL.k, res: abCoach(b, null, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
     if (kind === 'cards') {
       const ok = ['Secret', 'Mythique', 'Exclusive', 'Transcendant'];
       const list = cards.filter(c => ok.includes(c.rarity) && !c.retired && !c.enemyOnly).map(c => { let t = [], k = null; try { t = cardTypes(c); } catch (e) { } try { k = techniqueCategory(c); } catch (e) { } return { id: c.id, n: c.name, r: c.rarity, img: c.image, t, k }; });

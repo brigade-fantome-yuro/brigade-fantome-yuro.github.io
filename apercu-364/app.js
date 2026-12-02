@@ -19,6 +19,7 @@ import { abyssPage, abyssTestPage } from './v3-abyss.js?v=364';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=364';
 import { abyssBestPage } from './v3-abyss-best.js?v=364';
+import { abyssPlayPage } from './v3-abyss-play.js?v=364';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -53,7 +54,7 @@ const ROUTES = [
   ['accueil', 'Accueil', 'home'], ['kakashi', 'Kakashi Bot', 'bot'], ['meslr', 'Mes LR', 'users'],
   ['sep', 'Château de l\'infini'], ['chateausim', 'Jouer une chambre (simulateur)', 'layers'], ['guide/chateau', 'Guide du château', 'book'], ['equipe/chateau', 'Meilleure équipe', 'layers'], ['calculs', 'Calculateurs', 'calc'],
   ['sep', 'Ranked'], ['guide/ranked', 'Guide ranked', 'book'], ['equipe/ranked', 'Meilleure équipe', 'layers'], ['simulateur', 'Jouer un match (simulateur)', 'layers'],
-  ['sep', 'Abysse'], ['guide/abysse-equipe', 'Ma meilleure équipe', 'layers'], ['guide/abysse-test', 'Mode test Abysse', 'layers'], ['guide/abysse', 'Ulquiorra (fiche)', 'book'],
+  ['sep', 'Abysse'], ['guide/abysse-equipe', 'Ma meilleure équipe', 'layers'], ['guide/abysse-jouer', 'Jouer contre Ulquiorra (simulateur)', 'layers'], ['guide/abysse-test', 'Mode test Abysse', 'layers'], ['guide/abysse', 'Ulquiorra (fiche)', 'book'],
   ['sep', 'Salle du temps'], ['guide/temps', 'Guide', 'book'], ['guide/passe', 'Passe de combat', 'cal'], ['guide/acheter', 'Quoi acheter ?', 'calc'], ['guide/modules', 'Modules', 'layers'],
   ['sep', 'Collection et Prestige'], ['collection', 'Ma collection', 'check'], ['checklist', 'Collection Prestige', 'check'], ['guide/prestige', 'Guide Prestige', 'book'], ['guide/eveil', 'Éveil des cartes', 'book'], ['guide/raids', 'Raids et farm', 'book'],
   ['sep', 'Cartes'], ['persos', 'Fiches perso', 'users'],
@@ -306,7 +307,7 @@ const NAV2_TREE = () => [
   { t: 'Jouer', ic: 'layers', g: [
     { n: 'Château', i: [['Simulateur', 'chateausim'], ['Calculateur', 'calculs'], ['Meilleure équipe', 'equipe/chateau'], ['Guide', 'guide/chateau']] },
     { n: 'Ranked', i: [['Jouer un match', 'simulateur'], ['Meilleure équipe', 'equipe/ranked'], ['Guide', 'guide/ranked']] },
-    { n: 'Abysse', i: [['Ma meilleure équipe', 'guide/abysse-equipe'], ['Mode test', 'guide/abysse-test'], ['Ulquiorra', 'guide/abysse']] },
+    { n: 'Abysse', i: [['Ma meilleure équipe', 'guide/abysse-equipe'], ['Simulateur', 'guide/abysse-jouer'], ['Mode test', 'guide/abysse-test'], ['Ulquiorra', 'guide/abysse']] },
     { n: 'Farm', i: [['Quoi acheter ?', 'guide/acheter'], ['Modules', 'guide/modules'], ['Salle du temps', 'guide/temps'], ['Raids et farm', 'guide/raids'], ['Items', 'guide/items'], ['Boutiques', 'guide/boutiques'], ['Passe de combat', 'guide/passe'], ['Nouveautés 3.0', 'guide/maj3'], ['Cartes 3.0', 'guide/cartes3']] },
     { n: 'Mini-jeux', i: [['Mercato YURO', 'jeux'], ['Colisée', 'jeux/colisee'], ['Pack Battle', 'jeux/pack']] }] },
   { t: 'Collection', ic: 'check', g: [
@@ -452,7 +453,7 @@ async function accueil2(m) {
     <div id="n2age"></div><a class="n2mxs" id="n2mxs" href="#jeux/mercato" hidden></a>
     <div class="n2home"><div class="n2feed" id="n2feed"><div class="skel"><i></i><i></i><i></i></div></div>
     <aside class="n2side"><div class="card n2mxc" id="n2mxc"><span class="n2k">Mercato YURO</span><p class="small mute" style="margin:6px 0 0">Chargement…</p></div><div class="card n2val" id="n2val"><span class="small mute">Valeur de ta collection</span><div class="cd">…</div></div>
-      <div class="card"><b>Raccourcis</b><div class="n2links">${[['#clic', 'Mise à jour en 1 clic'], ['#guide/acheter', 'Quoi acheter ?'], ['#guide/abysse-test', 'Mode test Abysse'], ['#guide/passe', 'Passe de combat'], ['#guide/maj3', 'Nouveautés 3.0'], ['#equipe/ranked', 'Meilleure équipe ranked'], ['#chateausim', 'Simulateur du château'], ['#prix', 'Prix du marché'], ['#collection/A/manquantes', 'Mes cartes manquantes']].map(x => `<a href="${x[0]}">${x[1]}</a>`).join('')}</div></div>
+      <div class="card"><b>Raccourcis</b><div class="n2links">${[['#clic', 'Mise à jour en 1 clic'], ['#guide/acheter', 'Quoi acheter ?'], ['#guide/abysse-test', 'Mode test Abysse'], ['#guide/passe', 'Passe de combat'], ['#guide/maj3', 'Nouveautés 3.0'], ['#equipe/ranked', 'Meilleure équipe ranked'], ['#chateausim', 'Simulateur du château'], ['#guide/abysse-jouer', 'Simulateur de l\'Abysse'], ['#prix', 'Prix du marché'], ['#collection/A/manquantes', 'Mes cartes manquantes']].map(x => `<a href="${x[0]}">${x[1]}</a>`).join('')}</div></div>
       <div class="card"><b>Kakashi</b><p class="small mute" style="margin:4px 0 10px">Une question sur YURO ou sur le site ? Le bot de la Brigade te répond.</p><a class="btn" href="#kakashi">Demander à Kakashi</a></div>
       ${standalone() ? '' : `<div class="card small"><b>📲 Installer le site comme une app</b><div class="mute" style="margin-top:4px">${isIOS() ? 'Sur iPhone : Partager → Sur l\'écran d\'accueil.' : 'Menu du navigateur (⋮) → Installer l\'application.'}</div></div>`}</aside></div>`;
   const [news, ev, txr, lrr, rk, snap] = await Promise.all([loadNews().catch(() => []), loadEvents().catch(() => []),
@@ -575,7 +576,7 @@ function noAyaBlock() {
 
 P.guide = (m, key) => {
   if (key === 'maj3') return maj3Page(m); if (key === 'temps') return tempsPage(m); if (key === 'chateau') return castlePage(m);
-  if (key === 'abysse') return abyssPage(m); if (key === 'abysse-test') return abyssTestPage(m); if (key === 'abysse-equipe') return loadMyLR().then(() => abyssBestPage(m, { own: S.mylr?.cards || {} })); if (key === 'passe') return passPage(m); if (key === 'acheter') return buyPage(m);
+  if (key === 'abysse') return abyssPage(m); if (key === 'abysse-test') return abyssTestPage(m); if (key === 'abysse-jouer') return abyssPlayPage(m); if (key === 'abysse-equipe') return loadMyLR().then(() => abyssBestPage(m, { own: S.mylr?.cards || {} })); if (key === 'passe') return passPage(m); if (key === 'acheter') return buyPage(m);
   if (key === 'modules') return loadMyLR().then(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: S.mylr?.cards || {} })).catch(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: {} }));
   if (key === 'items') return itemsPage(m); if (key === 'boutiques') return shopPage(m); if (key === 'cartes3') return cardsV3Page(m);
   if (key === 'eveil') return evoGuide(m); if (key === 'raids') { raidGuide(m); try { m.insertAdjacentHTML('afterbegin', raidsV3()); } catch (e) { /* rien */ } return; } if (key === 'roles') { location.hash = '#persos'; return; }
