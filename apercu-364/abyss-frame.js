@@ -31,7 +31,7 @@
   var api = {
     mount: function (opts) {
       O = opts || {};
-      var st = document.getElementById('bfStage'); if (st) { st.className = 'bf-abyss'; st.innerHTML = '<div id="viewRoot"></div>'; }
+      var st = document.getElementById('bfStage'); if (st) { st.className = 'bf-abyss'; if (!document.getElementById('viewRoot')) st.innerHTML = '<div id="viewRoot"></div>'; }
       try { (0, eval)("view='combat'"); } catch (e) { }
       // Hors ligne : pas de serveur YURO, le combat d'Abysse démarre en local comme dans le jeu sans connexion.
       try { (0, eval)("cloudIsLive=function(){return false;};save=function(){};"); } catch (e) { }

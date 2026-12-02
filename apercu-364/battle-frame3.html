@@ -12,7 +12,7 @@
 <script>/* Images du jeu (assets/, card-art/) : chemins relatifs au jeu, servis depuis yurocollection.fr. */
 (function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//;function f(el){try{if(el.tagName==='IMG'){var s=el.getAttribute('src');if(s&&R.test(s))el.setAttribute('src',Y+s);}var st=el.getAttribute&&el.getAttribute('style');if(st&&/url\((['"]?)(assets|card-art)\//.test(st))el.setAttribute('style',st.replace(/url\((['"]?)((assets|card-art)\/)/g,'url($1'+Y+'$2'));}catch(e){}}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){f(m.target);return;}m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;f(n);if(n.querySelectorAll)n.querySelectorAll('img,[style*="url("]').forEach(f);});});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});})();</script>
-</head><body><div id="bfStage" class="bf-castle"></div>
+</head><body><div id="bfStage" class="bf-castle"><div id="viewRoot"></div></div>
 <script>
 // Écran de combat du jeu dans un document à part : le moteur et les cinématiques du jeu y tournent comme dans le jeu.
 (async function(){

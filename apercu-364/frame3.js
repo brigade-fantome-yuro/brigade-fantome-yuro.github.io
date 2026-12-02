@@ -9,7 +9,7 @@ var __host=null,__opts=null,__hist=[],__hidx=0,__spect=false,__spTimer=null,__sp
 function renderInfinity(){
   if(!__R||!(__R===document||__R.host))return;storyAuto=infinityPlayback.auto;storyAnimating=infinityPlayback.animating;
   var b=infinityUI.data.me.battle;if(!b)return;
-  __R.getElementById('bfStage').innerHTML='<section class="combat-page infinity-page"><div class="infinity-layout is-fighting">'+infinityBattleHTML(b)+'</div></section>';
+  (__R.getElementById('viewRoot')||__R.getElementById('bfStage')).innerHTML='<section class="combat-page infinity-page"><div class="infinity-layout is-fighting">'+infinityBattleHTML(b)+'</div></section>';
   try{positionStoryEffects();}catch(e){}try{infinityRefreshControls();}catch(e){}
   if(__spect)__R.querySelectorAll('[data-infinity-action],[data-infinity-active],[data-infinity-target],[data-infinity-autoplay],[data-infinity-replay],[data-infinity-start]').forEach(function(x){if(x.matches('[data-infinity-action],[data-infinity-autoplay],[data-infinity-replay],[data-infinity-start]'))x.style.display='none';x.disabled=true;x.style.pointerEvents='none';});
   if(__opts&&__opts.onChange)__opts.onChange(api.info());
@@ -74,7 +74,7 @@ renderInfinity=function(){if(__mode!=='duel'){__cRender();__animToggle();return;
   if(!pb.enemies[infinityPlayback.target]||pb.enemies[infinityPlayback.target].hp<=0){var t=pb.enemies.findIndex(function(u){return u.hp>0;});infinityPlayback.target=t<0?0:t;}
   var title=v.anim?(v.side===0?'Tu passes à l’action':n[v.side]+' passe à l’action'):n[0]+' VS '+n[1];
   var html=duelSimBattleHTML(pb,v.side!==((__opts&&__opts.bottom)|0)).replace(/Chambre 1(?!\d)/g,escapeHTML(title)).replace(/CHAMBRE 1(?!\d)/g,'RANKED · SIMULATION').replace(/Château de l’infini/g,'Combat Ranked');
-  __R.getElementById('bfStage').innerHTML='<section class="combat-page infinity-page"><div class="infinity-layout is-fighting">'+html+'</div></section>';
+  (__R.getElementById('viewRoot')||__R.getElementById('bfStage')).innerHTML='<section class="combat-page infinity-page"><div class="infinity-layout is-fighting">'+html+'</div></section>';
   var ar=__R.querySelector('.story-arena');if(ar){ar.setAttribute('data-ranked-arena','true');ar.style.setProperty('--ranked-arena-bg','url("https://yurocollection.fr/card-art/39bf0ebd97948441.webp")');}
   var pl=__R.querySelector('.story-playback>span');if(pl)pl.textContent=D.winner!=null?'MATCH TERMINÉ':v.anim?(v.side===0?'TON ACTION':'ACTION DE '+n[v.side].toUpperCase()):(D.s===0?'À TOI DE JOUER':'AU TOUR DE '+n[D.s].toUpperCase());
   try{positionStoryEffects();}catch(e){}try{infinityRefreshControls();}catch(e){}
