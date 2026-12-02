@@ -40,8 +40,8 @@
     W.onmessage = ({ data }) => { const f = wait.get(data.id); if (f) { wait.delete(data.id); f(data); } };
     W.onerror = e => { OB.lastErr = 'worker: ' + (e.message || e); L(OB.lastErr); };
     OB.src = { engine3: eng.from, brain: brain.from, shim: shim.from, game: game.length };
-    // Contrôle : le Worker doit répondre avec un coup sur une position de départ.
-    const r = await ask({ kind: 'policy', S: { b: { room: 1, players: [], enemies: [], turn: 1, alt: 0, result: null, log: [] }, s: 0, last: 1, winner: null, pk: null, ex: 1, first: 1 } }, 30000);
+    // Contrôle : le Worker du Stratège doit répondre.
+    const r = await ask({ kind: 'fit', obs: [], prior: null }, 30000);
     if (r.err === 'timeout') throw Error('le cerveau ne répond pas');
     L('cerveau 3.0 prêt (moteur : ' + eng.from + ', cerveau : ' + brain.from + ', ' + game.length + ' scripts du jeu)');
   };
@@ -80,12 +80,12 @@
       if (!OB.revSince || OB.revSince.k !== lk) OB.revSince = { k: lk, t: Date.now() };
       const age = Date.now() - OB.revSince.t;
       if (rankedUI.busy || rankedUI.animating) { OB.revSince.t = Math.max(OB.revSince.t, Date.now() - 20000); return; }
-      if (age > 80000) { if (!OB.gaveUp || OB.gaveUp !== lk) { OB.gaveUp = lk; OB.fallback++; window.__rkLock = false; L('secours : aucun coup parti depuis 25 s, la main est rendue pour ce coup'); } return; }
+      if (age > 80000 && OB.pending === lk && (!OB.gaveUp || OB.gaveUp !== lk)) { OB.gaveUp = lk; OB.fallback++; OB.pending = null; L('relance : aucun coup parti depuis longtemps, on redemande au Stratège (jamais d\'IA simple)'); }
       if (OB.pending === lk) return;
       OB.pending = lk;
       const S = mkS(b.teams, me, b.round); if (tb) { S.tb = 1; S.next = Number.isInteger(b.next) ? b.next : b.teams[me].findIndex(ready); }
       let r = await ask({ kind: 'decide', S, obs: OB.obs, prior: OB.prior, ms: 3500 }, 10000);
-      if (r.err || !r.r || !r.r.best) { L('cerveau : ' + (r.err || 'aucun coup') + ' → coup du jeu du site'); r = await ask({ kind: 'policy', S }, 3000); OB.fallback++; }
+      if (r.err || !r.r || !r.r.best) { L('cerveau : ' + (r.err || 'aucun coup') + ' → on redemande au Stratège'); r = await ask({ kind: 'decide', S, obs: OB.obs, prior: OB.prior, ms: 1200 }, 6000); OB.fallback++; }
       const d2 = rankedUI.data, m2 = d2 && d2.match;
       if (!m2 || m2.id !== m.id || m2.revision !== m.revision || (m2.battle.sim ? (m2.battle.sim.pending || (m2.battle.sim.picks && m2.battle.sim.picks[me])) : m2.battle.turn !== me)) { OB.pending = null; return; }
       if (r.err || !r.r || !r.r.best) { OB.lastErr = r.err || 'aucun coup'; L('erreur : ' + OB.lastErr); OB.pending = null; return; }
