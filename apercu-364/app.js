@@ -866,7 +866,7 @@ P.simulateur = m => {
   const rar = c => c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret';
   const def = [[1070, 3248, 3247], [308, 1070, 128]];
   const slot = (p, i, id) => pickRow(ALL, lab, p, i, id, 'plCards');
-  m.innerHTML = `<h1>Jouer un match ranked</h1><p class="mute">Le vrai combat du jeu : même écran de duel, mêmes techniques (RAGE de Broly, HOLLOW PURPLE, Haki de Roger et de Xebec…) et mêmes animations. Choisis les deux équipes (n'importe quelles cartes, n'importe quelles étoiles), puis jouez chacun votre tour. Chaque coup est analysé par le coach : bon coup, imprécision ou erreur, avec la raison. Les flèches ‹ › te ramènent à n'importe quel coup pour en essayer un autre.</p>
+  m.innerHTML = `<h1>Jouer un match ranked</h1><p class="mute">Le vrai combat du jeu : même écran de duel, mêmes techniques (RAGE de Broly, HOLLOW PURPLE, Haki de Roger et de Xebec…) et mêmes animations. Choisis les deux équipes (n'importe quelles cartes, n'importe quelles étoiles), puis joue comme en Ranked 3.0 : à chaque échange, chacun choisit en secret une carte et son action, la plus rapide joue en premier. Chaque coup est analysé par le coach : bon coup, imprécision ou erreur, avec la raison. Les flèches ‹ › te ramènent à n'importe quel coup pour en essayer un autre.</p>
   <datalist id="plCards">${ALL.map(c => `<option value="${esc(lab(c))}">`).join('')}</datalist>
   <div id="plSetup"><div class="pl-vs"><div class="card pl-teamcard"><h2>Ton équipe</h2>${def[0].map((id, i) => slot('a', i, id)).join('')}</div><div class="pl-vsmark" aria-hidden="true">VS</div>
   <div class="card pl-teamcard"><h2>Équipe adverse</h2>${def[1].map((id, i) => slot('b', i, id)).join('')}</div></div>
@@ -3492,7 +3492,4 @@ boot();
     if (dx > 80 && dy < 60 && Date.now() - t0 < 700 && app.dataset.mode === 'full' && !document.querySelector('.modal') && !$('#side')?.classList.contains('open') && (location.hash || '#accueil') !== '#accueil') location.hash = '#accueil'; }, { passive: true });
 })();
 
-// MAJ 3.0 : les simulateurs tournent encore sur l'ancien moteur, en attendant le portage du moteur 3.0 (types, vitesse, critiques).
-{ const V3_NOTE = '<div class="card section" style="border-color:#e0b14a"><b>MAJ 3.0 :</b> ce simulateur utilise encore l\'ancien moteur de combat. Les types (+30 % / −30 %), la vitesse et les critiques de la 3.0 ne sont pas encore pris en compte. <a href="#guide/maj3">Voir les nouveautés 3.0</a>.</div>';
-  for (const k of ['chateausim', 'simulateur']) { const f = P[k]; if (typeof f !== 'function') continue;
-    P[k] = (m, ...a) => { const r = f(m, ...a); try { m.insertAdjacentHTML('afterbegin', V3_NOTE); } catch (e) { /* rien */ } return r; }; } }
+// MAJ 3.0 : les simulateurs château et ranked tournent sur le moteur du jeu 3.0 (engine3.js), plus de bandeau d'avertissement.
