@@ -33,6 +33,9 @@
       O = opts || {};
       var st = document.getElementById('bfStage'); if (st) { st.className = 'bf-abyss'; st.innerHTML = '<div id="viewRoot"></div>'; }
       try { (0, eval)("view='combat'"); } catch (e) { }
+      // Hors ligne : pas de serveur YURO, le combat d'Abysse démarre en local comme dans le jeu sans connexion.
+      try { (0, eval)("cloudIsLive=function(){return false;};save=function(){};"); } catch (e) { }
+      try { var n0 = notify; notify = function (m) { if (/connexion revient|hors ligne/i.test(String(m))) return; return n0.apply(this, arguments); }; } catch (e) { }
     },
     start: function (team, assist) {
       stopAnim(); state.qty = state.qty || {}; state.story.cardStars = state.story.cardStars || {}; state.story.eco = state.story.eco || {}; state.story.eco.mods = {};

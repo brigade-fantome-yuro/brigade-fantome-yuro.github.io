@@ -9,6 +9,9 @@
 (function(){var f=window.fetch.bind(window);window.fetch=function(u,o){var s=String(u&&u.url||u);if(/^https?:/i.test(s)&&s.indexOf(location.origin)!==0&&!/yurocollection\.fr\/(assets|card-art)\//.test(s))return Promise.reject(new Error('hors ligne (simulateur)'));if(/^\/?api\//.test(s.replace(location.origin,'')))return Promise.reject(new Error('hors ligne (simulateur)'));return f(u,o);};try{Storage.prototype.setItem=(function(o){return function(k,v){if(/^yuro|^__/.test(k))return;return o.call(this,k,v);};})(Storage.prototype.setItem);}catch(e){}})();</script>
 
 <style>/* éléments de l'interface du jeu inutiles dans le simulateur */.mnav,.mnav-sheet,.qol-offline,#updateLogDialog,.yuro-install-banner,.site-footer,.topnav,.topbar,[data-infinity-action="guard"]{display:none!important}</style>
+<script>/* Images du jeu (assets/, card-art/) : chemins relatifs au jeu, servis depuis yurocollection.fr. */
+(function(){var Y='https://yurocollection.fr/',R=/^(assets|card-art)\//;function f(el){try{if(el.tagName==='IMG'){var s=el.getAttribute('src');if(s&&R.test(s))el.setAttribute('src',Y+s);}var st=el.getAttribute&&el.getAttribute('style');if(st&&/url\((['"]?)(assets|card-art)\//.test(st))el.setAttribute('style',st.replace(/url\((['"]?)((assets|card-art)\/)/g,'url($1'+Y+'$2'));}catch(e){}}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){f(m.target);return;}m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;f(n);if(n.querySelectorAll)n.querySelectorAll('img,[style*="url("]').forEach(f);});});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','style']});})();</script>
 </head><body><div id="bfStage" class="bf-castle"></div>
 <script>
 // Écran de combat du jeu dans un document à part : le moteur et les cinématiques du jeu y tournent comme dans le jeu.
