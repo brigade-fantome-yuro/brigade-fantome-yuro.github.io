@@ -1,12 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import * as CFG from './config.js?v=362';
+import * as CFG from './config.js?v=363';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=362';
-import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=362';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk } from './kakashi.js?v=363';
+import { castleReport, APPROX, KIND, farmRate } from './castle.js?v=363';
 const KIND_OF = id => (KIND[id] || {}).k;
-import { duelRate } from './ranked.js?v=362';
-import * as SCAN from './scan.js?v=362';
+import { duelRate } from './ranked.js?v=363';
+import * as SCAN from './scan.js?v=363';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -112,10 +112,13 @@ function pendingView(p) {
 }
 
 /* ---------- Données ---------- */
+// Egress (02/12) : seulement les clés utiles au démarrage (les autres sont lues à la demande), et copie locale de 6 h rafraîchie en arrière-plan après 30 min.
+const KB_KEYS = ['cards', 'ex_cards', 'card_catalog', 'prestige_series', 'evolutions', 'twoshot', 'lexique', 'guides', 'card_prices', 'card_images', 'tower', 'faq'];
 async function loadKB() {
-  const { data, error } = await sb.from('content').select('key,data').not('key', 'in', '(prestige_imgs,ranked_meta,card_feats)');
-  if (error) throw error;
-  const kb = {}; for (const r of data) kb[r.key] = r.data; S.kb = kb;
+  const fetchKB = async () => { const { data, error } = await sb.from('content').select('key,data').in('key', KB_KEYS); if (error) throw error; const o = {}; for (const r of data || []) o[r.key] = r.data; kvPut('kb3', { t: Date.now(), kb: o }); return o; };
+  const c = await kvGet('kb3'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
+  if (!kb) kb = await fetchKB(); else if (Date.now() - c.t > 1800e3) fetchKB().catch(() => { });
+  S.kb = kb;
   setTwoShot(kb.twoshot);
   await loadPrices();
 }
@@ -248,7 +251,7 @@ function startPresence() {
   ch.on('presence', { event: 'sync' }, () => { const st = ch.presenceState(); S.online = Object.entries(st).map(([id, a]) => ({ id, ...(a[a.length - 1] || {}) })).filter(fresh); onlinePaint(); });
   const active = () => document.visibilityState === 'visible' && Date.now() - act < IDLE;
   let ready = false;
-  let seenAt = 0; const seen = () => { if (Date.now() - seenAt < 120000) return; seenAt = Date.now(); sb.rpc('touch_seen').then(() => {}, () => {}); };
+  let seenAt = 0; const seen = () => { if (Date.now() - seenAt < 600000) return; seenAt = Date.now(); sb.rpc('touch_seen').then(() => {}, () => {}); };
   const sync = () => { if (!ready) return; if (active()) { seen(); on = true; ch.track(me()).catch(() => {}); } else if (on) { on = false; ch.untrack().catch(() => {}); } };
   ch.on('broadcast', { event: 'colinv' }, ({ payload: x }) => { if (x && x.to === S.user?.id) colCall(x); });
   ch.subscribe(st => { if (st === 'SUBSCRIBED') { ready = true; sync(); } });
@@ -258,7 +261,7 @@ function startPresence() {
   ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { const was = active(); act = Date.now(); if (!was || !on) push(); }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') act = Date.now(); push(); });
   // Toutes les 4 min : rafraîchit l'heure d'activité si l'onglet sert, sinon quitte la présence.
-  setInterval(() => { if (!active() || Date.now() - last > 4 * 60000) push(); }, 60000);
+  setInterval(() => { if (!active() || Date.now() - last > 4 * 60000) push(); }, 120000);
 }
 function shell(route) {
   const isAdmin = S.profile.role === 'admin';
@@ -735,10 +738,24 @@ P.prix = m => {
   m.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; dir = key === k ? -dir : (k === 'card' ? 1 : -1); key = k; draw(); });
   $('#wn').querySelectorAll('button').forEach(b => b.onclick = () => { win = b.dataset.w; $('#wn').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   { let qT = 0; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(draw, 140); }; } draw();
-  S.timers.push(setInterval(async () => { await loadPrices(); if ($('#tb')) draw(); }, 60000));
+  S.timers.push(setInterval(async () => { if (!vis()) return; await loadPrices(); if ($('#tb')) draw(); }, 120000));
 };
 
 /* ---------- Dernières transactions (comme le comptoir du jeu, LR + UR évo, 24 h) ---------- */
+// Transactions 31 j gardées sur l'appareil (IndexedDB) ; chaque mise à jour ne demande que les ventes postérieures à la dernière connue.
+// Sans la colonne img (l'image vient du catalogue). Relecture complète au plus une fois par 24 h (ventes relevées en retard).
+const TX_SEL = 'card,rarity,price,sold_at,buyer,seller,prestige';
+const TX = { rows: null, full: 0, busy: null, at: 0 };
+function txSync() {
+  if (TX.busy) return TX.busy; if (TX.rows && Date.now() - TX.at < 60000) return Promise.resolve(TX.rows);
+  TX.busy = (async () => { const lim = Date.now() - 31 * 864e5;
+    if (!TX.rows) { const c = await kvGet('tx31'); TX.rows = Array.isArray(c?.rows) ? c.rows : []; TX.full = c?.full || 0; }
+    let base = TX.rows.filter(r => Date.parse(r.sold_at) >= lim); if (Date.now() - TX.full > 7 * 864e5) { base = []; TX.full = Date.now(); }
+    const last = base.length ? base[0].sold_at : new Date(lim).toISOString(); let add = [];
+    for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('tx').select(TX_SEL).gt('sold_at', last).order('sold_at', { ascending: true }).range(from, from + 999); if (error) { if (!base.length && !add.length) throw error; break; } add = add.concat(data || []); if (!data || data.length < 1000) break; }
+    TX.rows = add.reverse().concat(base); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
+  return TX.busy;
+}
 P.transactions = async m => {
   let mode = 'all', card = '', who = '', rows = [], wrows = null, wq = '', win = '24h', winUser = '24h', all30 = null, all30At = 0; const WD = { '24h': 1, '7j': 7, '30j': 30 };
   loadAlerts().then(() => { const b = document.querySelector('#txm [data-m="al"]'); if (b && S.alerts?.length) b.textContent = `Mes alertes (${S.alerts.length})`; }).catch(() => {});
@@ -793,14 +810,12 @@ P.transactions = async m => {
     $('#txl').innerHTML = !shown.length ? `<div class="empty">${w && wside && list.length ? (wside === 'buy' ? 'Aucun achat' : 'Aucune vente') + ' sur la période.' : w && !wrows ? 'Recherche…' : mode === 'al' && !al.size ? "Tu n'as pas encore d'alerte : crée-en dans « Alertes marché »." : w ? 'Aucun joueur trouvé avec ce pseudo.' : `Aucune vente sur ${win === '24h' ? '24 h' : win === '7j' ? '7 jours' : '30 jours'} pour ce filtre.`}</div>` :
       `<div class="txlist">${shown.map(r => { const d = new Date(r.sold_at); return `<div class="txrow"><div class="txt"><b>${hh(d)}</b><span>${dd(d)}</span></div>${img(r) ? `<img src="${esc(img(r))}" alt="" loading="lazy">` : '<i class="txi"></i>'}<div class="txc"><b>${esc(r.card)}${tag(r)}</b><span>${r.rarity === 'Mythique' ? 'UR évolution' : 'LR'}${r.prestige ? ' · <i class="txpr">✦ PRESTIGE</i>' : ' · classique'}</span></div><div class="txp ${anom(r) ? acls(r) : pcls(r)}">${fmt(r.price)} <small>ki</small>${avgLine(r)}</div><div class="txw"><span><small>Vendeur</small>${r.seller ? '@' + esc(r.seller) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span><span><small>Acheteur</small>${r.buyer ? '@' + esc(r.buyer) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span></div></div>`; }).join('')}</div>`;
   };
-  const sel = 'card,rarity,img,price,sold_at,buyer,seller,prestige';
+  const sel = TX_SEL;
   // Recherche par pseudo (corrigée 28/11) : morceau de pseudo accepté (« santaa » trouve SantaaSama), pseudos avec espaces, tirets, emojis ou symboles
   // (valeur entre guillemets dans le filtre), et si le joueur n'a rien sur la période choisie, la période s'élargit seule (7 j puis 30 j).
   // Recherche par pseudo (corrigée 28/11, 2e passe) : la base cherche le morceau tel quel, et on compare aussi en local les 30 derniers jours
   // avec les pseudos « nettoyés » (lettres fantaisie, emojis, symboles), sinon « trix » ne trouvait pas @𝒯𝓇𝒾𝓍.
-  const get30 = async () => { if (all30 && Date.now() - all30At < 120000) return all30; const since = new Date(Date.now() - 30 * 864e5).toISOString(); let a = [];
-    for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('tx').select(sel).gte('sold_at', since).order('sold_at', { ascending: false }).range(from, from + 999); if (error) break; a = a.concat(data || []); if (!data || data.length < 1000) break; }
-    all30 = a; all30At = Date.now(); return a; };
+  const get30 = async () => { const t0 = Date.now() - 30 * 864e5; return (await txSync()).filter(r => Date.parse(r.sold_at) >= t0); };
   const loadWho = async () => { const w = who.trim(); if (!w) { wrows = null; return; } const k = nk(w); if (wq === k && wrows) return; wq = k; wrows = null; wside = ''; draw();
     if (!k) { wrows = []; draw(); return; }
     const pat = w.replace(/["\\%*,()]/g, '').trim();
@@ -813,9 +828,9 @@ P.transactions = async m => {
     draw(); };
   // Période : celle choisie par le membre (winUser) revient quand on efface le pseudo ; l'élargissement automatique n'est que temporaire.
   const setWin = (w, byUser) => { win = w; if (byUser) winUser = w; $('#txwin')?.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.w === win)); draw(); load(); };
-  const load = async () => { const w0 = win, since = new Date(Date.now() - WD[w0] * 864e5).toISOString(); let all = [];
-    for (let from = 0; from < 10000; from += 1000) { const { data, error } = await sb.from('tx').select(sel).gte('sold_at', since).order('sold_at', { ascending: false }).range(from, from + 999); if (error) return; all = all.concat(data || []); if (!data || data.length < 1000) break; }
-    if (w0 !== win) return; rows = all; if (w0 === '24h') try { localStorage.setItem('bf_tx', JSON.stringify(rows.slice(0, 300))); } catch (e) { /* plein */ }
+  // Egress (02/12) : les ventes viennent de la copie locale (txSync : seules les ventes plus récentes que la dernière connue sont demandées).
+  const load = async () => { const w0 = win, t0 = Date.now() - WD[w0] * 864e5; let all; try { all = (await txSync()).filter(r => Date.parse(r.sold_at) >= t0); } catch (e) { return; }
+    if (w0 !== win) return; rows = all;
     const dl = $('#txcards'); if (dl) dl.innerHTML = [...new Set(rows.map(r => r.card))].sort((a, b) => a.localeCompare(b)).map(c => `<option value="${esc(c)}">`).join('');
     const dw = $('#txwho'); if (dw) dw.innerHTML = [...new Set(rows.flatMap(r => [r.buyer, r.seller]).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(c => `<option value="${esc(c)}">`).join('');
     if (who.trim()) { wq = ''; await loadWho(); } if ($('#txl')) draw(); };
@@ -826,7 +841,7 @@ P.transactions = async m => {
   try { const pc = sessionStorage.getItem('bf_txcard'); if (pc) { sessionStorage.removeItem('bf_txcard'); card = pc; $('#txq').value = pc; setWin('7j', true); } } catch (e) { /* rien */ }
   // Affichage immédiat depuis la dernière copie, puis mise à jour en arrière-plan (27/11).
   try { const c = JSON.parse(localStorage.getItem('bf_tx') || 'null'); if (c && c.length) { const t0 = Date.now() - 864e5; rows = c.filter(r => Date.parse(r.sold_at) >= t0); draw(); } } catch (e) { /* rien */ }
-  load(); S.timers.push(setInterval(load, 30000));
+  load(); S.timers.push(setInterval(() => { if (vis()) load(); }, 120000));
 };
 
 /* ---------- Jouer un match ranked (simulateur jouable + analyse de chaque coup) ---------- */
@@ -937,10 +952,10 @@ P.simulateur = m => {
     $('#plErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#plErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#plErr').textContent = '';
-    if (!worker) { worker = new Worker('duel-worker.js?v=362'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
+    if (!worker) { worker = new Worker('duel-worker.js?v=363'); worker.onmessage = ({ data }) => { const info = BFDuel.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res }); side(BFDuel.info()); } }; }
     $('#plSetup').style.display = 'none'; $('#plGame').style.display = '';
     const sv = $('#plStart').value;
-    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=362'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
+    if (mode === 'strat' && !stWorker) { stWorker = new Worker('sim-brain-worker.js?v=363'); stWorker.onmessage = ({ data }) => { const f = aiWait.get(data.id); if (f) { aiWait.delete(data.id); f(data.m || null); } }; }
     const obsOf = () => BFDuel.info().hist.slice(1).filter(h => h.from && !ai[h.side]).map(h => ({ S: h.from, m: h.mv })).slice(-30);
     // Seul ordinateur : le Stratège. S'il ne répond pas (rare), on lui redemande le coup avec moins de temps de réflexion.
     const ask = (D, ms) => new Promise(ok => { const id = ++aiSeq; aiWait.set(id, ok); stWorker.postMessage({ id, from: D, side: D.s, obs: obsOf(), ms }); setTimeout(() => { if (aiWait.has(id)) { aiWait.delete(id); ok(null); } }, ms + 12000); });
@@ -1107,7 +1122,7 @@ P.chateausim = m => {
     $('#csErr').textContent = 'Chargement du combat…';
     try { await loadEngine(); } catch { $('#csErr').textContent = 'Impossible de charger le moteur du jeu.'; return; }
     $('#csErr').textContent = '';
-    if (!worker) { worker = new Worker('castle-worker.js?v=362'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
+    if (!worker) { worker = new Worker('castle-worker.js?v=363'); worker.onmessage = ({ data }) => { const info = BFCastle.info(); const h = info.hist.find(x => x.sent === data.id); if (h) { AN.set(h, { res: data.res.sort((a, b) => b.p - a.p) }); side(BFCastle.info()); } }; }
     const catalog = (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })).filter(c => c.image);
     $('#csSetup').style.display = 'none'; $('#csGoal').style.display = 'none'; $('#csGame').style.display = '';
     BFCastle.mount(null, { frame: true, team, catalog, room, onChange, onQuit: () => { BFCastle.stop(); $('#csGame').style.display = 'none'; $('#csSetup').style.display = ''; $('#csGoal').style.display = ''; } });
@@ -1201,6 +1216,10 @@ const myColl = () => (S.coll[S.user.id] = S.coll[S.user.id] || {});
 // et la page se redessine seule si quelque chose a changé. Une seule lecture à la fois, et pas de relecture avant 3 min.
 const collDB = () => new Promise((res, rej) => { const r = indexedDB.open('bfColl', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const collCacheGet = async () => { try { const db = await collDB(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('all:' + S.user.id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } };
+// Cache local générique (IndexedDB) : base de connaissances, transactions 31 j (egress Supabase, 02/12).
+const kvGet = async k => { try { const db = await collDB(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result ?? null); q.onerror = () => res(null); }); } catch (e) { return null; } };
+const kvPut = async (k, v) => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { /* rien */ } };
+const vis = () => document.visibilityState === 'visible';
 const collCachePut = async v => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'all:' + S.user.id); } catch (e) { /* rien */ } };
 const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {}, upd: r[5] || null }; } return C; };
 // Date de la dernière mise à jour de la collection d'un membre (29/11) : la plus récente de ses lignes. 0 = inconnue (lignes d'avant l'ajout de la date).
@@ -1225,14 +1244,24 @@ const copyText = async txt => { let ok = false; try { await navigator.clipboard.
   if (ok) toast('Message copié : colle-le sur Discord'); else prompt('Copie ce message :', txt); };
 const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable : recharge la page');
 let collInflight = null;
-function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; await loadCollections(); S.collAt = Date.now();
+// Egress (02/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus toutes les 12 h.
+async function collDelta() {
+  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 7 * 864e5) return false;
+  const since = new Date(Date.parse(c) - 15 * 60000).toISOString(), sel = 'user_id,universe,owned,dupes,qty,updated_at';
+  const out = []; for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('checklist').select(sel).gt('updated_at', since).order('updated_at').range(from, from + 999); if (error) return false; out.push(...(data || [])); if (!data || data.length < 1000) break; }
+  for (const r of out) { const u = (S.coll[r.user_id] = S.coll[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; if (r.updated_at && r.updated_at > S.collMax) S.collMax = r.updated_at; }
+  if (!S.membersAt || Date.now() - S.membersAt > 3600e3) { const { data } = await sb.from('profiles').select('id,discord,share,status,nen,level,avatar,keep,yuro_name').eq('status', 'approved'); if (data) { S.members = data; S.membersAt = Date.now(); } }
+  return true;
+}
+const collMaxOf = C => { let m = ''; for (const U of Object.values(C || {})) for (const r of Object.values(U)) if (r.upd && r.upd > m) m = r.upd; return m || new Date(0).toISOString(); };
+function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; if (!(await collDelta().catch(() => false))) { await loadCollections(); S.collFull = Date.now(); S.membersAt = Date.now(); S.collMax = collMaxOf(S.coll); } S.collAt = Date.now();
     const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}, r.upd || null]);
-    const sig = rows.length + ':' + rows.reduce((a, r) => a + r[2].length * 3 + r[3].length * 7, 0) + ':' + (S.members || []).length; S.collSig = sig; collCachePut({ t: Date.now(), rows, profs: S.members, sig });
+    const sig = rows.length + ':' + rows.reduce((a, r) => a + r[2].length * 3 + r[3].length * 7, 0) + ':' + (S.members || []).length; S.collSig = sig; collCachePut({ t: Date.now(), rows, profs: S.members, sig, full: S.collFull, max: S.collMax });
     return before && before !== sig; })().finally(() => { collInflight = null; }); return collInflight; }
 // À utiliser partout à la place de « await loadCollections() ».
 async function ensureColl() {
-  if (S.coll && S.collAt && Date.now() - S.collAt < 180000) return S.coll;
-  if (!S.coll || !S.collSig) { const c = await collCacheGet(); if (c && c.rows?.length) { S.coll = collFromRows(c.rows); S.members = c.profs || S.members || []; S.collSig = c.sig; S.collAt = Math.min(c.t, Date.now() - 170000);
+  if (S.coll && S.collAt && Date.now() - S.collAt < 300000) return S.coll;
+  if (!S.coll || !S.collSig) { const c = await collCacheGet(); if (c && c.rows?.length) { S.coll = collFromRows(c.rows); S.members = c.profs || S.members || []; S.collSig = c.sig; S.collAt = Math.min(c.t, Date.now() - 170000); if (c.full && c.max) { S.collFull = c.full; S.collMax = c.max; S.membersAt = c.t; }
       // Copie affichée tout de suite ; mise à jour en arrière-plan, puis on redessine la page si elle a changé (même lien, rien en cours de saisie).
       const h0 = location.hash; collRefresh().then(changed => { if (!changed || location.hash !== h0 || document.querySelector('.modal') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; const y = scrollY; Promise.resolve(render()).then(() => requestAnimationFrame(() => scrollTo(0, y))); }).catch(() => { });
       return S.coll; } }
@@ -1478,9 +1507,9 @@ P.collection = async (m, tab = '') => {
   // LR des autres membres (profils partagés) pour les échanges de doublons LR.
   let lrRows = [], lrDone = false; S.lrP = null; const lrP = lrLoad().then(() => { lrRows = S.lrRows || []; lrDone = true; });
   const lrOf = id => { const r = lrRows.find(x => x.user_id === id); return r ? lrCollOf(r.cards, r.dupes) : {}; };
-  const save = async u => { const r = uget(coll, u.s), pu = PSU.find(x => x.s === u.s); return sb.from('checklist').upsert({ user_id: S.user.id, universe: u.s, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...r.owned], dupes: [...r.dupes], qty: r.qty || {}, missing: '' }); };
+  const save = async u => { const r = uget(coll, u.s), pu = PSU.find(x => x.s === u.s); return sb.from('checklist').upsert({ user_id: S.user.id, universe: u.s, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...r.owned], dupes: [...r.dupes], qty: r.qty || {}, missing: '', updated_at: new Date().toISOString() }); };
   // plusieurs univers d'un coup (par paquets de 100) : bien plus rapide sur téléphone qu'un envoi par univers
-  const saveMany = async us => { const L = [...new Map([...us].map(u => [u.s, u])).values()].map(u => { const r = uget(coll, u.s), pu = PSU.find(x => x.s === u.s); return { user_id: S.user.id, universe: u.s, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...r.owned], dupes: [...r.dupes], qty: r.qty || {}, missing: '' }; }); for (let i = 0; i < L.length; i += 100) { const { error } = await sb.from('checklist').upsert(L.slice(i, i + 100)); if (error) return error; } return null; };
+  const saveMany = async us => { const L = [...new Map([...us].map(u => [u.s, u])).values()].map(u => { const r = uget(coll, u.s), pu = PSU.find(x => x.s === u.s); return { user_id: S.user.id, universe: u.s, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...r.owned], dupes: [...r.dupes], qty: r.qty || {}, missing: '', updated_at: new Date().toISOString() }; }); for (let i = 0; i < L.length; i += 100) { const { error } = await sb.from('checklist').upsert(L.slice(i, i + 100)); if (error) return error; } return null; };
   const has = (cl, u, n) => !!cl[u.s]?.owned.has(n), dup = (cl, u, n) => cl[u.s]?.dupes.has(n) ? (cl[u.s].qty?.[n] || true) : false;
   const draw = () => {
     coll = collFor(rk);
@@ -1753,8 +1782,8 @@ P.collection = async (m, tab = '') => {
 // UR (Mythiques) de base qui servent aux évolutions : on peut aussi poser une alerte dessus.
 const ALERT_UR = ['Enrico Pucci', 'Ichigo Kurosaki', 'Saitama', 'Sousuke Aizen', 'Sukuna', 'Vegeta'];
 const VAPID_PUBLIC = 'BAro-7SSHwAMamNqEF6atBsW5IEsJR5L_64Mg0yvxWlVFCb5J4lPuRzKfW7KhoOHuswxKImQZt7-inCXV_tPnZ8';
-async function loadWatch() { const { data } = await sb.from('content').select('data').eq('key', 'market_watch').maybeSingle(); S.watch = data?.data || { cards: {} }; return S.watch; }
-async function loadAlerts() { const { data } = await sb.from('alerts').select('*').eq('user_id', S.user.id); S.alerts = data || []; return S.alerts; }
+async function loadWatch(force) { if (!force && S.watch && Date.now() - (S.watchAt || 0) < 300000) return S.watch; const { data } = await sb.from('content').select('data').eq('key', 'market_watch').maybeSingle(); S.watch = data?.data || { cards: {} }; S.watchAt = Date.now(); return S.watch; }
+async function loadAlerts(force) { if (!force && S.alerts && Date.now() - (S.alertsAt || 0) < 300000) return S.alerts; const { data } = await sb.from('alerts').select('*').eq('user_id', S.user.id).limit(200); S.alerts = data || []; S.alertsAt = Date.now(); return S.alerts; }
 function firedAlerts() { const W = S.watch?.cards || {}; return (S.alerts || []).filter(a => { const w = W[a.card]; return a.max_price && w && w.min != null && w.min <= a.max_price; }).map(a => ({ ...a, now: W[a.card].min, lim: a.max_price })); }
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1790,12 +1819,12 @@ P.alertes = async m => {
     $('#al').innerHTML = S.alerts.length ? `<div class="grid">${S.alerts.map(a => { const w = W[a.card], on = fired.has(a.card);
       return `<div class="card ${on ? 'fire' : ''}"><div class="row"><span class="chip ${on ? 'ok' : ''}">${!a.max_price ? 'Prix à indiquer' : on ? '🔔 En vente à ton prix' : 'En veille'}</span><span class="sp"></span><button class="btn ghost" data-d="${esc(a.card)}" style="min-height:32px;padding:0 10px" aria-label="Supprimer">✕</button></div><h3 style="margin-top:10px">${esc(a.card)}</h3>
       <div class="row small"><span>Ton prix : <b>${a.max_price ? fmt(a.max_price) + ' KI' : '—'}</b></span><span class="sp"></span><span>${w ? `Moins chère : <b class="${on ? 'up' : ''}">${fmt(w.min)} KI</b>` : '<span class="mute">Aucune en vente</span>'}</span></div>${(() => { const p = S.prices.find(x => x.card === a.card); return p ? `<div class="small mute" style="margin-top:6px">Guide des prix : bon prix <b class="bone">${fmt(p.good)}</b> · médiane ${fmt(p.median)} · max conseillé ${fmt(p.max)}${a.max_price && a.max_price > p.max ? ' · <span class="red">ton prix dépasse le max conseillé</span>' : ''}</div>` : '<div class="small mute" style="margin-top:6px">Pas assez de ventes cette semaine pour un repère de prix.</div>'; })()}${a.max_price ? '' : '<p class="small red">Cette ancienne alerte suivait le prix moyen : ajoute-la de nouveau avec ton prix max pour être prévenu.</p>'}</div>`; }).join('')}</div>` : '<div class="empty">Aucune alerte pour l\'instant.</div>';
-    $('#al').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { await sb.from('alerts').delete().eq('user_id', S.user.id).eq('card', b.dataset.d); await loadAlerts(); draw(); });
+    $('#al').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { await sb.from('alerts').delete().eq('user_id', S.user.id).eq('card', b.dataset.d); await loadAlerts(true); draw(); });
     const rows = Object.entries(W).map(([n, w]) => { const p = S.prices.find(x => x.card === n); return { ...w, card: n, good: p?.good, gap: p?.good ? (w.min - p.good) / p.good * 100 : null }; }).sort((a, b) => (a.gap ?? 999) - (b.gap ?? 999));
     $('#wt').innerHTML = rows.map(r => `<tr><td><b>${esc(r.card)}</b></td><td class="n hide-sm">${r.n}</td><td class="n">${fmt(r.min)}</td><td class="n">${fmt(r.good)}</td><td class="n ${r.gap != null && r.gap <= 0 ? 'up' : ''}">${r.gap == null ? '—' : (r.gap > 0 ? '+' : '') + r.gap.toFixed(0) + ' %'}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Aucune LR en vente.</td></tr>';
     $('#wat').textContent = S.watch.at ? `Relevé ${new Date(S.watch.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (annonces de plus de 90 secondes)` : ''; };
   $('#ac').oninput = hint; hint();
-  $('#aa').onclick = async () => { const card = $('#ac').value, v = Math.round(+$('#ap').value) || null; if (!v) return toast('Indique ton prix max'); const { error } = await sb.from('alerts').upsert({ user_id: S.user.id, card, max_price: v }); if (error) return toast(error.message); toast('Alerte ajoutée'); $('#ap').value = ''; await loadAlerts(); draw(); };
+  $('#aa').onclick = async () => { const card = $('#ac').value, v = Math.round(+$('#ap').value) || null; if (!v) return toast('Indique ton prix max'); const { error } = await sb.from('alerts').upsert({ user_id: S.user.id, card, max_price: v }); if (error) return toast(error.message); toast('Alerte ajoutée'); $('#ap').value = ''; await loadAlerts(true); draw(); };
   const ns = async () => { if (!$('#ans')) return; const t = $('#ans'), on = $('#an'), test = $('#at');
     const nc = $('#ncard'); nc.classList.remove('ok', 'warn');
     if (isIOS() && !standalone()) { t.textContent = 'Sur iPhone, ajoute d\'abord le site à ton écran d\'accueil (exigé par Apple, iOS 16.4+), puis ouvre la Brigade depuis l\'icône : le bouton « Tester » t\'enverra une notification d\'essai.'; on.style.display = 'none'; $('#nios').style.display = ''; nc.classList.add('warn'); return; }
@@ -1810,7 +1839,7 @@ P.alertes = async m => {
   const hist = async () => { const { data } = await sb.from('alert_sent').select('card,price,sent_at').eq('user_id', S.user.id).order('sent_at', { ascending: false }).limit(30); const el = $('#ahist'); if (!el) return;
     el.innerHTML = (data || []).map(h => { const p = S.prices.find(x => x.card === h.card), gap = p?.good ? (h.price - p.good) / p.good * 100 : null; return `<tr><td class="small">${new Date(h.sent_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td><b>${esc(h.card)}</b></td><td class="n">${fmt(h.price)}</td><td class="n hide-sm">${p ? fmt(p.good) : '—'}</td><td class="n ${gap != null && gap <= 0 ? 'up' : ''}">${gap == null ? '—' : (gap > 0 ? '+' : '') + gap.toFixed(0) + ' %'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="mute">Aucune alerte reçue pour l\'instant.</td></tr>'; };
   ns(); draw(); hist();
-  S.timers.push(setInterval(async () => { if (!$('#al')) return; await loadWatch(); if ($('#al')) { draw(); hist(); } }, 60000));
+  S.timers.push(setInterval(async () => { if (!$('#al') || !vis()) return; await loadWatch(true); if ($('#al')) { draw(); hist(); } }, 300000));
 };
 
 // Bandeau en haut du site quand une de tes alertes a une annonce en vente à ton prix (les notifications passent par le service worker).
@@ -1836,10 +1865,11 @@ async function tradeAlert() {
   const el = $('#alertbar'); if (el) { el.querySelector('[data-trseen]')?.remove(); if (S.trAlert) el.insertAdjacentHTML('beforeend', S.trAlert); }
 }
 async function alertLoop() {
+  // Egress (02/12) : alertes et liste suivie gardées 5 min (loadWatch / loadAlerts), échanges vérifiés au plus toutes les 10 min.
   try { await Promise.all([loadWatch(), loadAlerts()]); } catch { return; }
   const fired = firedAlerts();
   const el = $('#alertbar'); if (el) el.innerHTML = (fired.length && npOn('alertes') ? `<a class="alertbar" href="#alertes">🔔 ${fired.map(a => `<b>${esc(a.card)}</b> ${fmt(a.now)} KI`).join(' · ')}</a>` : '') + (S.trAlert || '');
-  if (npOn('echanges') && !S.trAlertRun) { S.trAlertRun = true; tradeAlert().catch(() => { }).finally(() => { S.trAlertRun = false; }); }
+  if (npOn('echanges') && !S.trAlertRun && Date.now() - (S.trAlertAt || 0) > 600000) { S.trAlertRun = true; S.trAlertAt = Date.now(); tradeAlert().catch(() => { }).finally(() => { S.trAlertRun = false; }); }
   if (pushOk() && Notification.permission === 'granted') pushSub(false).catch(() => {});
 }
 
@@ -2002,7 +2032,7 @@ P.basses = async (m, r = 'C') => {
     if (prev) { toast('Aperçu : rien n\'est enregistré.'); return; }
     const ok = $('#bok'); ok.disabled = true; ok.textContent = 'Enregistrement…'; const PSU = S.kb.prestige_series?.series || [], touched = new Set();
     for (const c of cat) { const u = uget(coll, c[2]); if (missing.has(c[0])) u.owned.delete(c[1]); else u.owned.add(c[1]); touched.add(c[2]); }
-    const rows = [...touched].map(s2 => { const u = coll[s2], pu = PSU.find(x => x.s === s2); return { user_id: S.user.id, universe: s2, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...u.owned], dupes: [...u.dupes], qty: u.qty || {}, missing: '' }; });
+    const rows = [...touched].map(s2 => { const u = coll[s2], pu = PSU.find(x => x.s === s2); return { user_id: S.user.id, universe: s2, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...u.owned], dupes: [...u.dupes], qty: u.qty || {}, updated_at: new Date().toISOString(), missing: '' }; });
     for (let i = 0; i < rows.length; i += 100) { const { error } = await sb.from('checklist').upsert(rows.slice(i, i + 100)); if (error) { toast('Enregistrement refusé : ' + error.message); ok.disabled = false; ok.textContent = 'Enregistrer mes ' + X.label; return; } }
     S.mylr.teams = { ...(S.mylr.teams || {}), [X.k]: true }; await saveMyLR();
     toast(`${total - missing.size} ${X.label} enregistrées`); const nx = order.find(([k]) => !S.mylr.teams[LOW[k].k]);
@@ -2083,7 +2113,7 @@ P.clic = async m => {
     for (const k of Object.keys(U)) for (const u of U[k]) for (const c of u.c) { const r = uget(coll, u.s), g = got.get(c[3]); touched.add(u.s);
       if (g) r.owned.add(c[0]); else r.owned.delete(c[0]);
       if (g && g.q >= 2) { r.dupes.add(c[0]); r.qty[c[0]] = g.q; } else { r.dupes.delete(c[0]); delete r.qty[c[0]]; } }
-    const rows = [...touched].map(s2 => { const u = coll[s2], pu = PSU.find(x => x.s === s2); return { user_id: S.user.id, universe: s2, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...u.owned], dupes: [...u.dupes], qty: u.qty || {}, missing: '' }; });
+    const rows = [...touched].map(s2 => { const u = coll[s2], pu = PSU.find(x => x.s === s2); return { user_id: S.user.id, universe: s2, done: pu ? ownN(coll, pu) === pu.c.length : false, owned: [...u.owned], dupes: [...u.dupes], qty: u.qty || {}, updated_at: new Date().toISOString(), missing: '' }; });
     for (let i = 0; i < rows.length; i += 100) { $('#cst').textContent = `${Math.min(rows.length, i + 100)} / ${rows.length} univers…`; const { error } = await sb.from('checklist').upsert(rows.slice(i, i + 100)); if (error) { toast('Enregistrement refusé : ' + error.message); b.disabled = false; b.textContent = 'Enregistrer ma collection'; return; } }
     const cards = {}, dupes = {}; for (const x of lrs) { cards[x.id] = x.s; if (x.q > 1) dupes[x.id] = x.q - 1; }
     S.mylr.cards = cards; S.mylr.dupes = dupes; S.mylr.teams = { ...(S.mylr.teams || {}), c: true, r: true, sr: true, ssr: true, ur: true, lr: true, clic: Date.now() };
@@ -2129,7 +2159,7 @@ function castleEval(team, own) {
 }
 // Calculs d'équipe avec le moteur de combat du jeu (le même que les simulateurs), dans un worker.
 let TW = null, twSeq = 0; const twWait = new Map();
-function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=362'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (!TW) { TW = new Worker('team-worker.js?v=363'); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 const engUnit = (c, st) => { const s = c.ex ? { hp: c.st[st][0], atk: c.st[st][1] } : statsAt(c, st); return { name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), hp: s.hp, atk: s.atk }; };
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
 const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', S: 'Secret' };
@@ -3089,7 +3119,7 @@ function colCall(x) {
 // Appel « ton match est prêt » sur tout le site pour les joueurs d'un tournoi de l'arène.
 let AR_CALL_AT = 0;
 async function arCall() {
-  if (!S.user || Date.now() - AR_CALL_AT < 20000) return; AR_CALL_AT = Date.now();
+  if (!S.user || Date.now() - AR_CALL_AT < 45000) return; AR_CALL_AT = Date.now();
   mxCall().catch(() => { });
   try {
     const me = S.user.id, { data } = await sb.from('arena_match').select('id,tourn_id,status').in('status', ['ban', 'pick', 'check', 'live', 'dispute', 'mercato']).or(`p1.eq.${me},p2.eq.${me}`).limit(1);
@@ -3103,8 +3133,8 @@ async function arCall() {
     el.href = `#arene/${x.tourn_id}/${x.id}`; el.textContent = refCall ? '⚖️ Arbitre : des équipes de tournoi attendent ta validation' : x.status === 'check' ? '⚔️ Équipes enregistrées : l’arbitre va lancer le combat' : x.status === 'mercato' ? '🎮 Ton match de tournoi (Mercato) est prêt : entrer dans la salle' : x.status === 'live' ? '⚔️ Ton combat de tournoi est en cours : y retourner' : '⚔️ Ton match de tournoi est prêt : entrer dans la salle';
   } catch (e) { /* rien */ }
 }
-setInterval(arCall, 20000);
-setInterval(() => { if (S.user && !document.hidden) mxCall().catch(() => { }); }, 10000);
+setInterval(() => { if (vis()) arCall(); }, 60000);
+setInterval(() => { if (S.user && !document.hidden) mxCall().catch(() => { }); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { AR_CALL_AT = 0; arCall(); } });
 
 /* Salle de match : ban → équipe → combat (joueur) ou spectateur / arbitre. */
@@ -3257,7 +3287,7 @@ async function arRoom(m, t, mid) {
   side = M.p1 === me ? 0 : M.p2 === me ? 1 : null;
   await show();
   const ch = sb.channel('arM' + mid).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'arena_match', filter: 'id=eq.' + mid }, p => { M = { ...M, ...p.new }; show(); }).subscribe();
-  const poll = setInterval(async () => { const x = await load(); if (x && (x.updated_at !== M.updated_at)) { M = x; show(); } }, 4000);
+  const poll = setInterval(async () => { if (!vis()) return; const x = await load(); if (x && (x.updated_at !== M.updated_at)) { M = x; show(); } }, 4000);
   const iv = setInterval(tick, 1000);
   S.arenaOff = () => { sb.removeChannel(ch); clearInterval(poll); clearInterval(iv); if (duel) duel.stop(); try { mxMod?.arenaStop(); } catch (e) { /* rien */ } };
 }
@@ -3374,7 +3404,7 @@ P.tournoi = async m => {
 async function render() {
   S.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); S.timers = [];
   if (S.arenaOff) { try { S.arenaOff(); } catch (e) { /* rien */ } S.arenaOff = null; }
-  AR_CALL_AT = 0; setTimeout(arCall, 1500);
+  setTimeout(arCall, 1500);
   document.getElementById('mxInv')?.remove();
   const h = (location.hash || '#accueil').slice(1);
   const [base, ...rest] = h.split('/'); const arg = rest.join('/');
