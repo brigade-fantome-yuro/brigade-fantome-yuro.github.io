@@ -95,6 +95,8 @@ onmessage = ({ data }) => {
     if (kind === 'pact') { const b = AB_PL.H[AB_PL.k], nb = abMove(b, data.m); AB_PL.H = AB_PL.H.slice(0, AB_PL.k + 1); AB_PL.M = AB_PL.M.slice(0, AB_PL.k + 1); AB_PL.H.push(nb); AB_PL.M.push(data.m); AB_PL.k++; postMessage({ id, r: abView() }); return; }
     if (kind === 'pgoto') { AB_PL.k = Math.max(0, Math.min(AB_PL.H.length - 1, data.k | 0)); postMessage({ id, r: abView() }); return; }
     if (kind === 'pcoach') { const k = data.k | 0, b = AB_PL.H[k - 1], m = AB_PL.M[k]; if (!b || !m) { postMessage({ id, r: null }); return; } postMessage({ id, r: { k, res: abCoach(b, m, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
+    if (kind === 'pcoachB') { postMessage({ id, r: { res: abCoach(data.from, data.mv, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
+    if (kind === 'phintB') { postMessage({ id, r: { res: abCoach(data.b, null, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
     if (kind === 'phint') { const b = AB_PL.H[AB_PL.k]; postMessage({ id, r: { k: AB_PL.k, res: abCoach(b, null, Math.max(6, Math.min(60, data.n | 0 || 16))) } }); return; }
     if (kind === 'cards') {
       const ok = ['Secret', 'Mythique', 'Exclusive', 'Transcendant'];

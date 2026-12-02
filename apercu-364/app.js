@@ -576,7 +576,7 @@ function noAyaBlock() {
 
 P.guide = (m, key) => {
   if (key === 'maj3') return maj3Page(m); if (key === 'temps') return tempsPage(m); if (key === 'chateau') return castlePage(m);
-  if (key === 'abysse') return abyssPage(m); if (key === 'abysse-test') return abyssTestPage(m); if (key === 'abysse-jouer') return abyssPlayPage(m); if (key === 'abysse-equipe') return loadMyLR().then(() => abyssBestPage(m, { own: S.mylr?.cards || {} })); if (key === 'passe') return passPage(m); if (key === 'acheter') return buyPage(m);
+  if (key === 'abysse') return abyssPage(m); if (key === 'abysse-test') return abyssTestPage(m); if (key === 'abysse-jouer') return abyssPlayPage(m, { loadBattleFrame }); if (key === 'abysse-equipe') return loadMyLR().then(() => abyssBestPage(m, { own: S.mylr?.cards || {} })); if (key === 'passe') return passPage(m); if (key === 'acheter') return buyPage(m);
   if (key === 'modules') return loadMyLR().then(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: S.mylr?.cards || {} })).catch(() => modulesPage(m, { cards: LRS().map(c => ({ id: c.id, n: c.n, img: lrImg(c) })), own: {} }));
   if (key === 'items') return itemsPage(m); if (key === 'boutiques') return shopPage(m); if (key === 'cartes3') return cardsV3Page(m);
   if (key === 'eveil') return evoGuide(m); if (key === 'raids') { raidGuide(m); try { m.insertAdjacentHTML('afterbegin', raidsV3()); } catch (e) { /* rien */ } return; } if (key === 'roles') { location.hash = '#persos'; return; }
