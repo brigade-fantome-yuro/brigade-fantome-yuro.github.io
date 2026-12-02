@@ -41,7 +41,7 @@
     spT=setTimeout(function(){if(!spect||!spPlay||infinityPlayback.animating)return spStep();var h=H[I+1];I++;infinityPlayback.active=Math.max(0,h.active|0);infinityPlayback.target=h.target|0;show(h.b,h.from,h.action);spStep();},500/(storySpeed||1));}
   var api={
     mount:function(host,opts){O=opts||{};setup();},
-    start:function(room){if(!O)return;stop();setup();spect=false;O.room=room;var b=bfCreate(room,O.team,null,{day:O.day});
+    start:function(room){if(!O)return;stop();setup();spect=false;O.room=room;var b=bfCreate(room,O.team,null,{day:O.day});if(!Number.isSafeInteger(b.rngState))b.rngState=(Math.random()*2147483647)>>>0;
       H=[{b:b,from:null}];I=0;infinityPlayback.active=Math.max(0,speedNextIndex(b.players));infinityPlayback.target=0;show(b,null,'start');},
     spectate:function(steps,room){if(!O)return;stop();setup();spect=true;O.room=room;try{state.story.preferences.speed=1;storySpeed=1;}catch(e){}
       H=steps.map(function(x,k){return {b:x.b,action:x.action,active:x.active,target:x.target,from:k?steps[k-1].b:null};});I=0;infinityPlayback.active=0;infinityPlayback.target=0;show(H[0].b,null,'start');spPlay=true;spT=setTimeout(spStep,900);},
