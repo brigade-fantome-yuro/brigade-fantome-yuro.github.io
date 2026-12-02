@@ -29,7 +29,7 @@
     else if(b.hasAttribute('data-infinity-start')||b.dataset.infinityAction==='start'){e.preventDefault();e.stopImmediatePropagation();api.start((O.room|0)+1);}
     else if(b.hasAttribute('data-infinity-lobby')||b.hasAttribute('data-story-map')||/Quitter le combat/.test(b.textContent||'')){e.preventDefault();e.stopImmediatePropagation();stop();if(O.onQuit)O.onQuit();}},true);
   function lockControls(){document.querySelectorAll('#viewRoot .story-actions button,#viewRoot [data-infinity-autoplay],#viewRoot [data-infinity-target],#viewRoot [data-infinity-active]').forEach(function(x){x.disabled=true;x.style.pointerEvents='none';});}
-  function setup(){var st=document.getElementById('bfStage');if(st&&!document.getElementById('viewRoot'))st.innerHTML='<div id="viewRoot"></div>';
+  function setup(){try{if(W.BFDuel&&W.BFDuel.off)W.BFDuel.off();}catch(e){}var st=document.getElementById('bfStage');if(st&&!document.getElementById('viewRoot'))st.innerHTML='<div id="viewRoot"></div>';
     mode='castle';try{view='combat';storyMode='infinity';}catch(e){}
     try{if(!infinityUI.data||!infinityUI.data.season)infinityUI.data={season:{id:'BF',active:true},me:{battle:null,best:0,revision:1}};infinityUI.showLobby=false;infinityUI.error='';infinityUI.busy=false;infinityUI.loading=false;}catch(e){}
     try{cloudIsLive=function(){return false;};save=function(){};}catch(e){}}
@@ -54,5 +54,5 @@
   };
   W.BFCastle=api;
   // Quand le ranked ou l'Abysse prend le cadre, le château se met en veille.
-  ['BFDuel','BFAbyss'].forEach(function(n){var o=W[n];if(!o)return;['mount','start','jump'].forEach(function(m){var f=o[m];if(typeof f==='function')o[m]=function(){mode='off';return f.apply(this,arguments);};});});
+  ['BFDuel','BFAbyss'].forEach(function(n){var o=W[n];if(!o)return;['mount','start','jump'].forEach(function(m){var f=o[m];if(typeof f==='function')o[m]=function(){mode='off';if(n==='BFAbyss')try{W.BFDuel.off();}catch(e){}return f.apply(this,arguments);};});});
 })();

@@ -23,7 +23,7 @@
   function lastOf(st){var prev=st.prev,nb=st.b,foe=team(prev,1-st.side),foe2=team(nb,1-st.side),t=st.mv.t,old=foe[t]?foe[t].hp:0,neu=foe2[t]?foe2[t].hp:0;
     return {side:st.side,active:st.mv.i,target:t,action:st.mv.a,damage:Math.max(0,old-neu),oldHp:old,oldTeams:[structuredClone(prev.players),structuredClone(prev.enemies)],at:'bf'+(++atN)};}
   function push(s){try{if(rankedUI.animating){rankedHoldSnapshot(s);return;}rankedUI.pendingSnapshot=null;applyRankedSnapshot(s);}catch(e){console.warn('[bf ranked]',e);}paint();}
-  function paint(){try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
+  function paint(){if(!act)return;try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
     if(O&&O.onChange)try{O.onChange(api.info());}catch(e){}}
   function idle(){return !rankedUI.animating&&!rankedUI.pendingSnapshot;}
   function whenIdle(tok,fn){(function w(){if(tok!==gen)return;if(!idle())return setTimeout(w,120);fn();})();}
@@ -78,6 +78,10 @@
     if(D.pk&&D.pk.side===s)return;queued={side:s,mv:mv};push(snapshot());}
   function note(m){try{if(typeof notify==='function')notify(m);}catch(e){}}
   // Le jeu parle à son serveur ranked : ici tout se passe en local.
+  // Pages du site écrites pour l'ancien écran (tournoi, colisée, mercato, pack battle) : elles appellent encore renderInfinity / performInfinityAction.
+  var act=false,prevR=W.renderInfinity,prevP=W.performInfinityAction;
+  W.renderInfinity=function(){if(act&&O&&D)return paint();return prevR&&prevR.apply(this,arguments);};
+  W.performInfinityAction=function(a){if(act&&O&&D){try{rankedUI.active=infinityPlayback.active|0;rankedUI.target=infinityPlayback.target|0;}catch(e){}if(a==='replay'||a==='start')return api.start(O.starter);humanAction(a);return;}return prevP&&prevP.apply(this,arguments);};
   W.rankedSend=function(action){if(!O||!D){return;}if(rankedUI.busy||rankedUI.animating&&action!=='abandon')return;humanAction(action);};
   W.loadRanked=function(){if(O&&D)paint();};
   W.rankedRequest=function(){return Promise.reject(new Error('Simulation locale.'));};
@@ -92,7 +96,8 @@
     try{cloudIsLive=function(){return false;};save=function(){};}catch(e){}
     globalThis.yuroRankedPreview=true;mounted=true;}
   var api={
-    mount:function(host,opts){O=opts||{};mount();},
+    mount:function(host,opts){O=opts||{};act=true;mount();},
+    off:function(){act=false;gen++;aiTok++;queued=null;playing=false;},
     start:function(starter){if(!O)return;mount();if(starter==null)starter=Math.random()<.5?0:1;O.starter=starter;queued=null;aiTok++;playing=false;
       D=duelStart(O.A,O.B,starter);H=[{D:D,from:null}];I=0;fresh();next();},
     go:function(i){if(i<0||i>=H.length)return;aiTok++;queued=null;playing=false;I=i;D=H[i].D;fresh();next();},
