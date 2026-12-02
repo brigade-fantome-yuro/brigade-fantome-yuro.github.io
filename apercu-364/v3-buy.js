@@ -2,7 +2,7 @@
 // Chiffres du code du jeu 3.0 : ECO.shop (prix et limites par saison du château), ECO.starShards = 10, CARD_STAR_BONUS [0,1,3,5,7,10],
 // towerCoinFor (pièces = somme de 10 + floor(étage/5) jusqu'au record), ABYSS.reward. Seule boutique de récompenses du jeu : celle du château (tower-shop.js).
 import { tile, flow, gauge, mech, sec, podium, profiles, fmt, hero, PORTRAIT, IC } from './v3-viz.js';
-import { savedTeam, rateTeam } from './v3-abyss.js?v=364p';
+import { savedTeam, rateTeam } from './v3-abyss.js?v=364y';
 
 export const SHOP = { ticket: { p: 150, max: 6 }, shard: { p: 25, max: 50 }, reset: { p: 100, max: 6 } };
 export const SHOP_ALL = SHOP.ticket.p * SHOP.ticket.max + SHOP.shard.p * SHOP.shard.max + SHOP.reset.p * SHOP.reset.max; // 2 750

@@ -20,11 +20,13 @@ export const ABYSS = {
   hierroCut: 0.5, brokenBonus: 1.25, eyeCut: 0.6, brokenTurns: 2
 };
 // Étude Abysse (moteur 3.0, 120 combats par équipe, jeu simple : technique dès qu'elle est prête, sinon attaque).
+// Équipes conseillées : % mesurés par LE STRATÈGE (02/12 soir, 8 combats chacune, 5★, sans aide), aucune IA simple.
 export const ABYSS_TEAMS = [
-  { t: ['Lelouch Lamperouge', 'Frieren ( Black Hole )', 'Hashirama Senju'], w: 71, n: 120 },
-  { t: ['Shinra Kusakabe', 'Lelouch Lamperouge', 'Frieren ( Black Hole )'], w: 57, n: 120 },
-  { t: ['Aizen ( Hōgyoku )', 'Alucard', 'Lelouch Lamperouge'], p: 40 },
-  { t: ['Shinra Kusakabe', 'Lelouch Lamperouge', 'Rimuru Tempest'], p: 37 }];
+  { t: ['Shinra Kusakabe', 'Lelouch Lamperouge', 'Rimuru Tempest'], w: 7, n: 8 },
+  { t: ['Lelouch Lamperouge', 'Xebec', 'Genryuusai Yamamoto'], w: 7, n: 8 },
+  { t: ['Lelouch Lamperouge', 'Frieren ( Black Hole )', 'Hashirama Senju'], w: 6, n: 8 },
+  { t: ['Shinra Kusakabe', 'Lelouch Lamperouge', 'Frieren ( Black Hole )'], w: 6, n: 8 },
+  { t: ['Aizen ( Hōgyoku )', 'Alucard', 'Lelouch Lamperouge'], w: 3, n: 8 }];
 const teamPct = x => x.p != null ? x.p : Math.round(x.w / x.n * 100);
 const BEATEN_BY = { ombre: 'lumiere', sang: 'ombre', lumiere: 'sang' }; // type qui bat la phase
 const BEATS = { ombre: 'sang', sang: 'lumiere', lumiere: 'ombre' };     // type que la phase bat
@@ -67,7 +69,7 @@ export function abyssGuide() {
       ['cycle', 'Échanges', 'Une technique d\'échange échoue sur le Hierro et repart en recharge 4 tours.', '#9b928a'],
       ['skull', 'Dernier Cero', 'Sous 15 % de ses PV en phase 3, Ulquiorra s\'effrite et lance aussitôt un Cero sur toute l\'équipe (≈ 1 600 dégâts) : garde le Miroir de Lelouch pour ce moment et lance-le dès qu\'il passe sous 30 %.', '#ff3b54'],
       ['heart', 'Aide (assist)', 'La meilleure aide en Abysse est un Soigneur (+20 % des PV max d\'un allié, 2 fois) : environ +3 points de victoire en simulation. Appelle-la quand un allié passe sous 45 %.', '#7fc79a']]))}
-  ${sec('Équipes', 'Conseillées', bars(ABYSS_TEAMS.map(x => ({ t: x.t.map(n => esc(n.replace(/\s*\(.*$/, ''))).join(' · '), v: teamPct(x), max: 100, lab: '≈ ' + teamPct(x) + ' %', c: 'var(--blood2)' }))) +
+  ${sec('Équipes', 'Conseillées', bars(ABYSS_TEAMS.map(x => ({ t: x.t.map(n => esc(n.replace(/\s*\(.*$/, ''))).join(' · '), v: teamPct(x), max: 100, lab: '≈ ' + teamPct(x) + ' % (Stratège, ' + x.w + '/' + x.n + ')', c: 'var(--blood2)' }))) +
     `<div class="vz-tiles">${tile('speed', '125', '<b>Lelouch</b> (Ombre) : le plus rapide, Miroir. Dans toutes les meilleures.', '#9a6bff', true)}${tile('shield', 'Black Hole', '<b>Frieren</b> (Lumière) : renvoie tout ce qui la vise.', '#ffe27a')}</div>
     <div class="vz-flow">${[0, 1, 2].map(k => `${k ? '<span class="vz-arrow">→</span>' : ''}<div class="vz-step" style="--c:${TC[BEATEN_BY[ABYSS.phases[k].type]]}"><b>Phase ${k + 1}</b><span>prends ${chip(BEATEN_BY[ABYSS.phases[k].type])}</span></div>`).join('')}</div>
     <p class="note">Moteur du jeu 3.0, cartes à 0★ sans module, jeu simple. Étoiles, modules et bon timing font monter ces chances.</p>`)}</div>`;
