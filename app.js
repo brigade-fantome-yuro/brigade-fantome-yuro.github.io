@@ -9,7 +9,7 @@ import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
 import * as SCAN from './scan.js?v=364';
-import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=364';
+import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=365a';
 import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
@@ -135,6 +135,12 @@ async function loadKB() {
   S.kb = kb;
   // MAJ 3.0 : la catégorie de technique de chaque carte vient du jeu 3.0 (cards3.js), quelle que soit la donnée enregistrée.
   for (const c of [...(kb.cards || []), ...(kb.ex_cards || [])]) if (c && Object.prototype.hasOwnProperty.call(CAT3, c.id)) c.c = CAT3[c.id] || undefined;
+  // MAJ 3.0 (03/12) : les nouvelles LR du jeu absentes de la base du site (Kirito, Asuna, Higuruma, Benimaru, Kokushibo, Hisoka, Ishtar, Roy Mustang,
+  // Ulquiorra…) sont ajoutées depuis le catalogue du jeu + les stats et techniques 3.0 (cards3.js, tech3.js), pour la collection, le marché et les pages.
+  try { const have = new Set((kb.cards || []).map(c => Number(c.id))); kb.card_images = kb.card_images || { byName: {} }; kb.card_images.byName = kb.card_images.byName || {};
+    for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5] || have.has(id) || !B3[id]) continue;
+      kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], x[1]]) });
+      if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
   setTwoShot(kb.twoshot);
   await loadPrices();
 }

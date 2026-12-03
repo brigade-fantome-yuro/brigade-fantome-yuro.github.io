@@ -37,7 +37,7 @@ export const ECO = {
   storyShards: [0, 1, 2],               // éclats à la 1re victoire : Normal / Difficile / Cauchemar
   storyKi: [150, 225, 300],             // KI à la 1re victoire
   diffK: [[1, 1], [1.8, 1.15], [2.4, 1.35]], // PV ×, ATQ × des ennemis selon la difficulté
-  farm: { ki: 20, shard: 0.005, pity: 50, hp: 1000, atk: 90 },
+  farm: { ki: 50, shard: 0.005, pity: 50, hp: 1000, atk: 90 },
   powderPerModule: 50,
   shop: { ticket: { p: 150, max: 6, label: "Ticket d'Abysse" }, shard: { p: 25, max: 50, label: "Éclat d'étoile" }, reset: { p: 100, max: 6, label: 'Reset de module' } },
   farmDay: ['lumiere', 'feu', 'plante', 'eau', 'roche', 'ombre', 'sang'] // dimanche → samedi
@@ -97,7 +97,7 @@ function modesBlock() {
     ${tile('castle', '2 750', '<b>Château</b> : pièces pour vider la boutique de saison', '#f0dcb0')}
     ${tile('shard', '135', '<b>Histoire</b> Difficile + Cauchemar : éclats par semaine', '#ffe27a')}
     ${tile('pass', '2 LR', '<b>Passe de combat</b> : Asuna et Kirito, voie gratuite · <a href="#guide/passe">voir</a>', '#9a6bff')}
-    ${tile('clock', '+20 KI', '<b>Salle du temps</b> par victoire, quand il n\'y a rien d\'autre', '#9b928a')}</div>
+    ${tile('clock', '+50 KI', '<b>Salle du temps</b> par victoire, quand il n\'y a rien d\'autre', '#9b928a')}</div>
     <h3>Histoire Difficile et Cauchemar</h3>
     ${flow([{ ic: 'book', t: 'Normal', d: 'finir le monde' }, { ic: 'shard', num: '+1', t: 'Difficile', d: 'éclat / niveau / semaine · butin ×2', c: '#ffe27a' }, { ic: 'shard', num: '+2', t: 'Cauchemar', d: 'éclats / niveau / semaine · butin ×4', c: '#ff3b54' }])}
     ${bars([{ t: 'PV ennemis Difficile', v: 1.8, max: 2.4, lab: '×1,8 → ×1,15', c: '#ffe27a' }, { t: 'PV ennemis Cauchemar', v: 2.4, max: 2.4, lab: '×2,4 → ×1,35', c: '#ff3b54' }])}
