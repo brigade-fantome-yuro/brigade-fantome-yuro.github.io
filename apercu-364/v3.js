@@ -182,6 +182,6 @@ export function maj3Page(m) {
     ${combatBlock()}${typeWheel()}${modesBlock()}</div>${castleV3()}${tempsV3()}${raidsV3()}`;
   bindV3(m);
 }
-export function tempsPage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Salle du temps · 3.0', title: 'Salle du temps', lead: 'Des gardiens fixes : n\'importe quelle équipe de 3 LR gagne. Le rythme du jeu fixe le gain.', jp: '時の間', img: PORTRAIT.vegeta, tag: 'Farm', facts: [['+20', 'KI / victoire'], ['≈ 350', 'KI / min'], ['1 000', 'PV gardien']] })}</div>` + tempsV3(); bindV3(m); }
+export function tempsPage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Salle du temps · 3.0', title: 'Salle du temps', lead: 'Des gardiens fixes : n\'importe quelle équipe de 3 LR gagne. C\'est la durée du combat qui fixe le gain.', jp: '時の間', img: PORTRAIT.vegeta, tag: 'Farm', facts: [['+' + ECO.farm.ki, 'KI / victoire'], ['≈ ' + Math.round(ECO.farm.ki * 60 / (SALLE.fast[0][3] + 2.5)), 'KI / min max'], [fmt(ECO.farm.hp), 'PV gardien']] })}</div>` + tempsV3(); bindV3(m); }
 export function castlePage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Château de l\'infini · saison 4', title: 'Château 3.0', lead: 'Type du jour, gardiens plus durs, pièces pour la boutique de saison.', jp: '無限城', img: PORTRAIT.madara, tag: 'Saison 4', facts: [['+30 %', 'type du jour'], ['2 750', 'pièces boutique'], ['Top 3', 'carte exclusive']] })}</div>` + castleV3() + raidsV3(); bindV3(m); }
 export function bindV3(m) { bindTypeWheel(m); bindShop(m); bindCastleShop(m, 'v3c'); }
