@@ -1357,7 +1357,11 @@ function collectionWizard(U, coll, save, refresh) {
 const CPX = new WeakMap();
 function cpIdx(M) { let ix = CPX.get(M); if (!ix) { ix = new Map(); for (const k of Object.keys(M)) { const n = k.slice(0, k.lastIndexOf('|')); const a = ix.get(n); if (a) a.push(k); else ix.set(n, [k]); } CPX.set(M, ix); } return ix; }
 function cardPrice(name, series) { const pick = M => { let v = M[name + '|' + series]; if (v == null) { const ks = cpIdx(M).get(name) || []; if (ks.length === 1) v = M[ks[0]]; } return v; };
-  const v = pick(S.kb.card_prices?.p || {}); if (v) return { med: v[0], n: v[1] }; const l = pick(S.kb.card_prices?.l || {}); return l ? { med: l, list: true } : null; }
+  // Nouvelles LR du 02/12 qui portent le nom d'une ancienne carte (Kokushibo, Kirito, Benimaru, Higuruma…) : les ventes relevées sont celles de l'ancienne carte (≈ 10 000 KI).
+  // Une LR ne se vend jamais à ce prix : on ignore ces ventes et on prend le prix en vente.
+  let v = pick(S.kb.card_prices?.p || {}); if (v && v[0] < 30000 && lrNameSet().has(name)) v = null;
+  if (v) return { med: v[0], n: v[1] }; const l = pick(S.kb.card_prices?.l || {}); return l ? { med: l, list: true } : null; }
+let LRNS = null; const lrNameSet = () => LRNS && LRNS.k === S.kb ? LRNS.s : (LRNS = { k: S.kb, s: new Set((S.kb?.card_catalog?.cards || []).filter(c => c[3] === 'S' && !c[5]).map(c => c[1])) }).s;
 // Ce qu'il manque pour compléter chaque univers du Prestige, avec le prix réel de chaque carte manquante.
 function viewComplete(el, U, PS) {
   const coll = myColl(); let lim = 10;

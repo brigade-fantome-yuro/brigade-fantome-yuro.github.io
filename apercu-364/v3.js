@@ -156,14 +156,14 @@ export function tempsV3() {
       ['shard', num(f.shard * 100) + ' %', 'de chance d\'éclat d\'étoile', '#ffe27a'],
       ['bolt', TYPE_LABEL[todayType()], 'type du jour', TYPE_COLOR[todayType()]]]))}
   ${sec('Étude 3.0', 'Quelle équipe ?', tiles([
-      ['team', '≈ 100 %', '<b>3 LR</b>, même à 0★ : 1 805 équipes sur 1 812 gagnent tout (≈ 3,5 à 4 tours)', '#7fc79a', true],
+      ['team', '≈ 100 %', '<b>3 LR</b> : 9 505 équipes sur 9 519 gagnent à chaque fois (5★), 1 805 sur 1 812 même à 0★', '#7fc79a', true],
       ['card', '2 600 / 2 600', '<b>100 % Mythiques</b> à 0★ : toutes gagnent (≈ 5 tours)', '#7fc79a'],
       ['skull', '0 / 10', 'l\'ancienne équipe Vegeta · Mai Zenin · Akira Hayama', '#ff3b54']]) +
     `<h3>Les plus rapides en temps réel (vitesse ×2, animations comprises)</h3>${bars(SALLE.fast.map(t => ({ t: t.slice(0, 3).map(short).join(' · '), v: t[3], max: 20, lab: num(t[3]) + ' s', c: 'var(--blood2)' })))}
     <p class="note">Durée d'un combat en vitesse ×2, sans assist, LR à 5★, avec les animations du jeu (moteur et cinématiques du jeu 3.0, 9 519 équipes de 3 LR testées puis les 60 meilleures rejouées 10 fois, 10 victoires sur 10). Le relancement entre deux combats ajoute environ 2 à 3 s. Vegeta finit en peu de tours mais ses animations sont longues : seul compte le temps réel.</p>
-    <h3>Mais le jeu fixe le rythme</h3>
-    ${gauge(350, 400, 'Replay auto mesuré : <b>≈ 340 à 360 KI / min</b>', 'même avec une équipe plus rapide', 350)}
-    <p>Prends une équipe qui gagne <b>à coup sûr et vite</b> : chercher mieux ne rapporte rien.</p>
+    <h3>Ce que ça rapporte</h3>
+    ${(() => { const kpm = sec2 => Math.round(f.ki * 60 / (sec2 + 2.5)); const best = SALLE.fast[0][3]; return gauge(kpm(best), kpm(10), `La plus rapide (${num(best)} s) : <b>≈ ${kpm(best)} KI / min</b>`, `une équipe moyenne (≈ 27 s) : ≈ ${kpm(27)} KI / min`, kpm(27)); })()}
+    <p>Toutes les équipes de 3 LR gagnent, mais la durée change tout : <b>une équipe rapide rapporte presque deux fois plus</b> qu'une équipe moyenne. Pas d'assist : d'après les joueurs, il fait perdre environ 5 s par combat.</p>
     <p class="note">Exemples de LR à 0★ : ${SALLE.lr0.map(t => t.map(short).join(' · ')).join(' ; ')}. Mythiques : ${SALLE.ur0.map(t => t.map(short).join(' · ')).join(' ; ')}.</p>`)}</div>`;
 }
 export function raidsV3() {

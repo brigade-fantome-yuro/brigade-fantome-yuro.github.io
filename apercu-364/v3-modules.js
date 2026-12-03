@@ -27,7 +27,7 @@ function pick(res) {
 function why(id, k, role, mode) {
   const b = BASE3[id] || [0, 0, 0, 0];
   if (k === 'atk') return `chaque attaque et chaque technique tape 13 % plus fort (${b[1]} → ${Math.round(b[1] * 1.13)} d'ATQ de base) : la carte achève ses cibles un coup plus tôt${role === 'degats' ? ', c\'est tout le rôle d\'une carte Dégâts' : ''}.`;
-  if (k === 'hp') return `${b[0]} → ${Math.round(b[0] * 1.13)} PV de base : elle survit à un coup de plus et garde le temps de relancer sa technique${role === 'healer' ? ' ; pour un soigneur, rester en vie = continuer à soigner (SUZAKU de Seiichi dépend de SES PV max)' : role === 'tank' ? ' ; un Tank qui tient plus longtemps protège toute l\'équipe' : ''}.`;
+  if (k === 'hp') return `${b[0]} → ${Math.round(b[0] * 1.13)} PV de base : elle survit à un coup de plus et garde le temps de relancer sa technique${role === 'healer' ? ' ; pour un soigneur, rester en vie = continuer à soigner' + (+id === 3248 ? ' (SUZAKU de Seiichi dépend de SES PV max)' : '') : role === 'tank' ? ' ; un Tank qui tient plus longtemps protège toute l\'équipe' : ''}.`;
   if (k === 'spd') return `vitesse ${b[2]} → ${Math.round(b[2] * 1.25)} : dans chaque échange elle joue avant les cartes plus lentes (la vitesse décide qui frappe en premier)${mode === 'ab' ? ' ; en Abysse, jouer avant ou après le boss change aussi le moment des Cero' : ''}.`;
   return `critique ${b[3]} % → ${Math.min(60, b[3] + 25)} % : un coup sur ${Math.max(1, Math.round(100 / Math.min(60, b[3] + 25)))} fait ×1,5 dégâts${b[3] >= 18 ? ' (son critique de base est déjà élevé, le module la pousse près du maximum de 60 %)' : ''}.`;
 }
