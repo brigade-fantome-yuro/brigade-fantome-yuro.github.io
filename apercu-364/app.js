@@ -140,7 +140,7 @@ async function loadKB() {
   // MAJ 3.0 (03/12) : les nouvelles LR du jeu absentes de la base du site (Kirito, Asuna, Higuruma, Benimaru, Kokushibo, Hisoka, Ishtar, Roy Mustang,
   // Ulquiorra…) sont ajoutées depuis le catalogue du jeu + les stats et techniques 3.0 (cards3.js, tech3.js), pour la collection, le marché et les pages.
   try { const have = new Set((kb.cards || []).map(c => Number(c.id))); kb.card_images = kb.card_images || { byName: {} }; kb.card_images.byName = kb.card_images.byName || {};
-    for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5] || have.has(id) || !B3[id]) continue;
+    for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5]) continue; if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; if (have.has(id) || !B3[id]) continue;
       kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) });
       if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
   setTwoShot(kb.twoshot);
