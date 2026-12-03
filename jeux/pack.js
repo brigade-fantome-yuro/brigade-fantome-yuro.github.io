@@ -37,13 +37,15 @@ async function loadDB() {
   const j = await fetch('jeux/pack-stats.json?v=' + (Z.ctx.APP_V || '')).then(r => r.json());
   const cat = new Map((Z.ctx.S.kb?.card_catalog?.cards || []).map(c => [c[0], c]));
   const cards = new Map(), by = { E: [], L: [], M: [], S: [], T: [] };
+  // Cartes réellement présentes dans le booster Éclipse du jeu (relevé du 03/12 : nouvelles LR ajoutées, cartes exclusives comme Alucard, Janemba ou Ryuk retirées).
+  let POOL = null; if (j.pool) { POOL = new Set(); for (const x of String(j.pool).split(',')) { const [a, b] = x.split('-').map(Number); for (let i = a; i <= (b || a); i++) POOL.add(i); } }
   for (const [id, r, hp, atk, c] of j.cards) {
     if (!by[r]) continue; const k = cat.get(id); if (!k) continue;
     // Étoiles (Nicolas 30/11) : SSR, UR… à 5★ (valeurs du fichier) ; LR et TR à 0★.
     let H = hp, A = atk, st = 5;
     if (r === 'S' || r === 'T') { st = 0; const b0 = { id, hp: Math.round(hp / 1.4), atk: Math.round(atk / 1.4) }; try { const s0 = Z.ctx.statsAt ? Z.ctx.statsAt(b0, 0) : b0; H = s0.hp; A = s0.atk; } catch (e) { H = b0.hp; A = b0.atk; } }
     cards.set(id, { id, n: k[1], a: k[2] || '', r, hp: H, atk: A, st, c: c || '', img: k[4] || '', p: H * A });
-    if (!k[5]) by[r].push(id);   // versions éveillées (prestige) : pas dans les boosters, seulement par évolution
+    if (!k[5] && (!POOL || POOL.has(id))) by[r].push(id);   // versions éveillées (prestige) : pas dans les boosters, seulement par évolution ; POOL = cartes du vrai booster Éclipse du jeu
   }
   // UR d'évolution (Nicolas 29/11) : une carte de base tirée évolue tout de suite dans le booster (Boros → Boros Second Form…).
   const byName = new Map([...cards.values()].map(c => [c.n, c.id])), evo = new Map();
@@ -288,7 +290,7 @@ function hub(m) {
     <button class="btn primary section" id="pNew">Créer le salon</button></div>
   <div class="card section"><h2>Rejoindre</h2><div class="row"><input id="pCode" maxlength="5" placeholder="CODE" autocomplete="off" style="text-transform:uppercase;max-width:140px"><button class="btn primary" id="pJoin">Rejoindre</button></div><p class="red small" id="pErr"></p></div>
   <div class="card section"><h2>Règles du jeu</h2><ul class="small">
-    <li>Le créateur du salon choisit le KI d’ouverture : <b>500 000 KI</b> (500 boosters, environ 5 minutes) ou <b>1 000 000 KI</b> (1 000 boosters, environ 10 minutes). Chaque joueur ouvre ses boosters Éclipse (5 cartes chacun, taux du jeu : Épique 91 %, Légendaire 8 %, Mythique 0,8 %, LR 0,07 %), par 10. L'ouverture est automatique et synchronisée : tout le monde ouvre au même rythme. Quand un joueur sort une LR, tout le monde bascule sur sa cinématique (avec une sonnerie) et l'ouverture reprend ensuite pour tous.</li>
+    <li>Le créateur du salon choisit le KI d’ouverture : <b>500 000 KI</b> (500 boosters, environ 5 minutes) ou <b>1 000 000 KI</b> (1 000 boosters, environ 10 minutes). Chaque joueur ouvre ses boosters Éclipse (5 cartes chacun, taux du jeu : Épique 93,3 %, Légendaire 6 %, Mythique 0,6 %, LR 0,09 %), par 10. L'ouverture est automatique et synchronisée : tout le monde ouvre au même rythme. Quand un joueur sort une LR, tout le monde bascule sur sa cinématique (avec une sonnerie) et l'ouverture reprend ensuite pour tous.</li>
     <li>Toutes les cartes sont à <b>5★</b>. Rien n'est ajouté à ta collection : les cartes ne servent que pour la partie.</li>
     <li>Équipe de <b>3 cartes</b> parmi tes tirages, en ${TIME.pick} s : 1 carte par rôle, les cartes sans rôle sont neutres (autant que tu veux).</li>
     <li>Combat en 3 contre 3 dans le moteur du simulateur, ${TIME.move} s par coup. À 2 : écran partagé, tu vois l'ouverture de l'adversaire en direct. À 3 et plus : multiplex sur les plus gros tirages.</li>

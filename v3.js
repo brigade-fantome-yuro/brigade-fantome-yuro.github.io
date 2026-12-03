@@ -143,6 +143,7 @@ export function castleV3() {
 // Étude salle du temps 3.0 (moteur du jeu, gardiens fixes, 02/12/2026) ; « fast » = durée réelle en vitesse ×2 (animations du jeu comprises, 03/12/2026).
 export const SALLE = {
   fast: [["Eren Yeager", "Goku ( MUI )", "Majin Vegeta", 13.7], ["Eren Yeager", "Dracule Mihawk", "Ulquiorra Cifer ( Murciélago )", 14.6], ["Eren Yeager", "Majin Vegeta", "Kokushibo", 14.6], ["Eren Yeager", "Majin Vegeta", "Itachi Uchiha", 14.9], ["Goku ( MUI )", "Majin Vegeta", "Itachi Uchiha", 15.1], ["Majin Vegeta", "Itachi Uchiha", "Kokushibo", 15.3], ["Eren Yeager", "Dracule Mihawk", "Boros Second Form", 15.4], ["Eren Yeager", "Goku ( MUI )", "Ulquiorra Cifer ( Murciélago )", 15.4]],
+  mods: [["Majin Vegeta", "Itachi Uchiha", "Kokushibo", 15.4, 11.7, ["atk+crit", "hp+spd", "atk+crit"]], ["Eren Yeager", "Higuruma", "Ulquiorra Cifer ( Murciélago )", 16.5, 11.8, ["hp+crit", "atk+crit", "atk+crit"]], ["Eren Yeager", "Goku ( MUI )", "Ulquiorra Cifer ( Murciélago )", 17.0, 12.0, ["atk+crit", "atk+crit", "atk+crit"]], ["Eren Yeager", "Majin Vegeta", "Itachi Uchiha", 16.1, 12.1, ["spd+crit", "atk+crit", "atk+crit"]], ["Eren Yeager", "Dracule Mihawk", "Ulquiorra Cifer ( Murciélago )", 15.0, 12.6, ["hp+atk", "atk+crit", "atk+crit"]], ["Goku ( MUI )", "Majin Vegeta", "Itachi Uchiha", 15.5, 12.8, ["atk+crit", "atk+spd", "atk+spd"]]],
   lr0: [['Majin Vegeta', 'Itachi Uchiha', 'Lelouch Lamperouge'], ['Majin Vegeta', 'Kokushibo', 'Dio Brando'], ['Majin Vegeta', 'Janemba', 'Escanor ( SUN )'], ['Itachi Uchiha', 'Lelouch Lamperouge', 'Cid Kagenou']],
   ur0: [['Thorfinn ( Rage )', 'Luffy ( Snake Man )', 'Qin Shi Huang ( Release )'], ['Thorfinn ( Rage )', 'Luffy ( Snake Man )', 'Asta ( Semi-Démon )'], ['Thorfinn ( Rage )', 'Qin Shi Huang ( Release )', 'Son Gohan ( Ultime )']]
 };
@@ -156,14 +157,17 @@ export function tempsV3() {
       ['shard', num(f.shard * 100) + ' %', 'de chance d\'éclat d\'étoile', '#ffe27a'],
       ['bolt', TYPE_LABEL[todayType()], 'type du jour', TYPE_COLOR[todayType()]]]))}
   ${sec('Étude 3.0', 'Quelle équipe ?', tiles([
-      ['team', '≈ 100 %', '<b>3 LR</b>, même à 0★ : 1 805 équipes sur 1 812 gagnent tout (≈ 3,5 à 4 tours)', '#7fc79a', true],
+      ['team', '≈ 100 %', '<b>3 LR</b> : 9 505 équipes sur 9 519 gagnent à chaque fois (5★), 1 805 sur 1 812 même à 0★', '#7fc79a', true],
       ['card', '2 600 / 2 600', '<b>100 % Mythiques</b> à 0★ : toutes gagnent (≈ 5 tours)', '#7fc79a'],
       ['skull', '0 / 10', 'l\'ancienne équipe Vegeta · Mai Zenin · Akira Hayama', '#ff3b54']]) +
     `<h3>Les plus rapides en temps réel (vitesse ×2, animations comprises)</h3>${bars(SALLE.fast.map(t => ({ t: t.slice(0, 3).map(short).join(' · '), v: t[3], max: 20, lab: num(t[3]) + ' s', c: 'var(--blood2)' })))}
     <p class="note">Durée d'un combat en vitesse ×2, sans assist, LR à 5★, avec les animations du jeu (moteur et cinématiques du jeu 3.0, 9 519 équipes de 3 LR testées puis les 60 meilleures rejouées 10 fois, 10 victoires sur 10). Le relancement entre deux combats ajoute environ 2 à 3 s. Vegeta finit en peu de tours mais ses animations sont longues : seul compte le temps réel.</p>
-    <h3>Mais le jeu fixe le rythme</h3>
-    ${gauge(350, 400, 'Replay auto mesuré : <b>≈ 340 à 360 KI / min</b>', 'même avec une équipe plus rapide', 350)}
-    <p>Prends une équipe qui gagne <b>à coup sûr et vite</b> : chercher mieux ne rapporte rien.</p>
+    <h3>Avec des modules</h3>
+    <table class="tbl"><thead><tr><th>Équipe et modules</th><th class="n">Sans</th><th class="n">Avec</th></tr></thead><tbody>${SALLE.mods.map(t => `<tr><td>${t.slice(0, 3).map((n, i) => `${short(n)} <span class="small mute">(${t[5][i].split('+').map(k => ({ hp: 'PV', atk: 'ATQ', spd: 'VIT', crit: 'CRIT' }[k])).join(' + ')})</span>`).join(' · ')}</td><td class="n">${num(t[3])} s</td><td class="n"><b>${num(t[4])} s</b></td></tr>`).join('')}</tbody></table>
+    <p class="note">Meilleurs modules trouvés carte par carte (10 combats par réglage, vitesse ×2), puis l'équipe complète rejouée 10 fois. Le plus souvent : <b>ATQ + critique</b> sur les cartes qui tapent, VIT pour jouer plus tôt. Gain : 1 à 5 s par combat.</p>
+    <h3>Ce que ça rapporte</h3>
+    ${(() => { const kpm = sec2 => Math.round(f.ki * 60 / (sec2 + 2.5)); const best = SALLE.fast[0][3]; return gauge(kpm(best), kpm(10), `La plus rapide (${num(best)} s) : <b>≈ ${kpm(best)} KI / min</b>`, `une équipe moyenne (≈ 27 s) : ≈ ${kpm(27)} KI / min`, kpm(27)); })()}
+    <p>Toutes les équipes de 3 LR gagnent, mais la durée change tout : <b>une équipe rapide rapporte presque deux fois plus</b> qu'une équipe moyenne. Pas d'assist : d'après les joueurs, il fait perdre environ 5 s par combat.</p>
     <p class="note">Exemples de LR à 0★ : ${SALLE.lr0.map(t => t.map(short).join(' · ')).join(' ; ')}. Mythiques : ${SALLE.ur0.map(t => t.map(short).join(' · ')).join(' ; ')}.</p>`)}</div>`;
 }
 export function raidsV3() {
@@ -178,6 +182,6 @@ export function maj3Page(m) {
     ${combatBlock()}${typeWheel()}${modesBlock()}</div>${castleV3()}${tempsV3()}${raidsV3()}`;
   bindV3(m);
 }
-export function tempsPage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Salle du temps · 3.0', title: 'Salle du temps', lead: 'Des gardiens fixes : n\'importe quelle équipe de 3 LR gagne. Le rythme du jeu fixe le gain.', jp: '時の間', img: PORTRAIT.vegeta, tag: 'Farm', facts: [['+20', 'KI / victoire'], ['≈ 350', 'KI / min'], ['1 000', 'PV gardien']] })}</div>` + tempsV3(); bindV3(m); }
+export function tempsPage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Salle du temps · 3.0', title: 'Salle du temps', lead: 'Des gardiens fixes : n\'importe quelle équipe de 3 LR gagne. C\'est la durée du combat qui fixe le gain.', jp: '時の間', img: PORTRAIT.vegeta, tag: 'Farm', facts: [['+' + ECO.farm.ki, 'KI / victoire'], ['≈ ' + Math.round(ECO.farm.ki * 60 / (SALLE.fast[0][3] + 2.5)), 'KI / min max'], [fmt(ECO.farm.hp), 'PV gardien']] })}</div>` + tempsV3(); bindV3(m); }
 export function castlePage(m) { m.innerHTML = `<div class="v3">${hero({ eyebrow: 'Château de l\'infini · saison 4', title: 'Château 3.0', lead: 'Type du jour, gardiens plus durs, pièces pour la boutique de saison.', jp: '無限城', img: PORTRAIT.madara, tag: 'Saison 4', facts: [['+30 %', 'type du jour'], ['2 750', 'pièces boutique'], ['Top 3', 'carte exclusive']] })}</div>` + castleV3() + raidsV3(); bindV3(m); }
 export function bindV3(m) { bindTypeWheel(m); bindShop(m); bindCastleShop(m, 'v3c'); }
