@@ -128,6 +128,8 @@ function pendingView(p) {
 /* ---------- Données ---------- */
 // Egress (02/12) : seulement les clés utiles au démarrage (les autres sont lues à la demande), et copie locale de 6 h rafraîchie en arrière-plan après 30 min.
 const KB_KEYS = ['cards', 'ex_cards', 'card_catalog', 'prestige_series', 'evolutions', 'twoshot', 'lexique', 'guides', 'card_prices', 'card_images', 'tower', 'faq'];
+// La garde n'existe pas sur le site : on retire des textes du jeu les phrases qui en parlent.
+const noGarde = s => String(s || '').replace(/\s*\([^)]*\b(la|une) garde\b[^)]*\)/g, '').replace(/[^.]*\b(la|une) garde\b[^.]*\.\s*/g, '').trim();
 async function loadKB() {
   const fetchKB = async () => { const { data, error } = await sb.from('content').select('key,data').in('key', KB_KEYS); if (error) throw error; const o = {}; for (const r of data || []) o[r.key] = r.data; kvPut('kb3', { t: Date.now(), kb: o }); return o; };
   const c = await kvGet('kb3'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
@@ -139,7 +141,7 @@ async function loadKB() {
   // Ulquiorra…) sont ajoutées depuis le catalogue du jeu + les stats et techniques 3.0 (cards3.js, tech3.js), pour la collection, le marché et les pages.
   try { const have = new Set((kb.cards || []).map(c => Number(c.id))); kb.card_images = kb.card_images || { byName: {} }; kb.card_images.byName = kb.card_images.byName || {};
     for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5] || have.has(id) || !B3[id]) continue;
-      kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], x[1]]) });
+      kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) });
       if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
   setTwoShot(kb.twoshot);
   await loadPrices();
@@ -631,7 +633,7 @@ P.persos = m => {
       <h3 style="margin-top:10px">${esc(c.n)}</h3><div class="mute small">${esc(c.a)}</div>
       <div class="row" style="margin:10px 0"><span><b>${fmt(s.hp)}</b> <span class="mute small">PV</span></span><span><b>${fmt(s.atk)}</b> <span class="mute small">ATQ</span></span>${so === 'hyb' ? `<span class="small mute">= ${fmt(s.hp + s.atk)}</span>` : ''}${p ? `<span class="sp"></span><span class="small bone">${fmt(p.median)} KI</span>` : ''}</div>
       ${B3[c.id] ? `<div class="row small" style="margin:-4px 0 10px;gap:12px">${(T3[c.id] || []).map(x => `<span class="chip">${esc(TYPE_FR[x] || x)}</span>`).join('')}<span>Vitesse <b>${B3[c.id][2]}</b></span><span>Critique <b>${B3[c.id][3]} %</b></span></div>` : ''}
-      ${(TECH3[c.id] ? TECH3[c.id].map(t => [t[0], t[1] + (t[2] ? ' (' + t[2] + ')' : '')]) : (c.t || [])).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
+      ${(TECH3[c.id] ? TECH3[c.id].map(t => [t[0], noGarde(t[1]) + (t[2] ? ' (' + t[2] + ')' : '')]) : (c.t || [])).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
     };
     $('#cl').innerHTML = list.map(({ c, s }, i) => { const iu = c.ex ? c.img : lrImg(c); return `<button class="pmini" data-i="${i}">${iu ? `<img loading="lazy" src="${iu}" alt="">` : '<div class="noimg" style="aspect-ratio:3/3.8"></div>'}<span class="pm-r">${c.ex ? 'EX' : c.r === 'Transcendant' ? 'TR' : 'LR'}</span>${so ? `<span class="rank">${i + 1}</span>` : ''}<span class="pm-b"><b>${esc(c.n)}</b><small>${fmt(s.hp)} PV · ${fmt(s.atk)} ATQ</small></span></button>`; }).join('') || '<div class="empty">Aucune carte.</div>';
     $('#cl').querySelectorAll('.pmini').forEach(b => b.onclick = () => { const d = document.createElement('div'); d.className = 'modal'; d.innerHTML = `<div class="mbox">${full(list[+b.dataset.i], +b.dataset.i)}<div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Fermer</button></div></div>`; d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); }; document.body.appendChild(d); });
