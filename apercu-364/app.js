@@ -9,7 +9,7 @@ import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
 import * as SCAN from './scan.js?v=364';
-import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=365a';
+import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=365g';
 import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
@@ -131,8 +131,8 @@ const KB_KEYS = ['cards', 'ex_cards', 'card_catalog', 'prestige_series', 'evolut
 // La garde n'existe pas sur le site : on retire des textes du jeu les phrases qui en parlent.
 const noGarde = s => String(s || '').replace(/\s*\([^)]*\b(la|une) garde\b[^)]*\)/g, '').replace(/[^.]*\b(la|une) garde\b[^.]*\.\s*/g, '').trim();
 async function loadKB() {
-  const fetchKB = async () => { const { data, error } = await sb.from('content').select('key,data').in('key', KB_KEYS); if (error) throw error; const o = {}; for (const r of data || []) o[r.key] = r.data; kvPut('kb3', { t: Date.now(), kb: o }); return o; };
-  const c = await kvGet('kb3'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
+  const fetchKB = async () => { const { data, error } = await sb.from('content').select('key,data').in('key', KB_KEYS); if (error) throw error; const o = {}; for (const r of data || []) o[r.key] = r.data; kvPut('kb4', { t: Date.now(), kb: o }); return o; };
+  const c = await kvGet('kb4'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
   if (!kb) kb = await fetchKB(); else if (Date.now() - c.t > 1800e3) fetchKB().catch(() => { });
   S.kb = kb;
   // MAJ 3.0 : la catégorie de technique de chaque carte vient du jeu 3.0 (cards3.js), quelle que soit la donnée enregistrée.

@@ -140,9 +140,9 @@ export function castleV3() {
     <p class="note">Exemple (jour plante, chambre 97) : avec une carte feu, une équipe passe de 12 à 40 victoires sur 40 dans nos simulations.</p>`)}${castleShopBlock('v3c')}<p class="note"><a href="#guide/acheter">Quoi acheter dans toutes les boutiques →</a></p></div>`;
 }
 
-// Étude salle du temps 3.0 (moteur du jeu, gardiens fixes, 02/12/2026).
+// Étude salle du temps 3.0 (moteur du jeu, gardiens fixes, 02/12/2026) ; « fast » = durée réelle en vitesse ×2 (animations du jeu comprises, 03/12/2026).
 export const SALLE = {
-  fast: [['Majin Vegeta', 'Sung Jin Woo', 'Pucci ( Made In Heaven )', 2.9], ['Dracule Mihawk', 'Majin Vegeta', 'Sung Jin Woo', 2.95], ['Janemba', 'Dracule Mihawk', 'Majin Vegeta', 3], ['Goku ( MUI )', 'Dracule Mihawk', 'Majin Vegeta', 3], ['Goku ( MUI )', 'Majin Vegeta', 'Itachi Uchiha', 3], ['Dracule Mihawk', 'Majin Vegeta', 'Escanor ( SUN )', 3], ['Lelouch Lamperouge', 'Dracule Mihawk', 'Majin Vegeta', 3.25], ['Dracule Mihawk', 'Majin Vegeta', 'Itachi Uchiha', 3.3]],
+  fast: [["Eren Yeager", "Goku ( MUI )", "Majin Vegeta", 13.7], ["Eren Yeager", "Dracule Mihawk", "Ulquiorra Cifer ( Murciélago )", 14.6], ["Eren Yeager", "Majin Vegeta", "Kokushibo", 14.6], ["Eren Yeager", "Majin Vegeta", "Itachi Uchiha", 14.9], ["Goku ( MUI )", "Majin Vegeta", "Itachi Uchiha", 15.1], ["Majin Vegeta", "Itachi Uchiha", "Kokushibo", 15.3], ["Eren Yeager", "Dracule Mihawk", "Boros Second Form", 15.4], ["Eren Yeager", "Goku ( MUI )", "Ulquiorra Cifer ( Murciélago )", 15.4]],
   lr0: [['Majin Vegeta', 'Itachi Uchiha', 'Lelouch Lamperouge'], ['Majin Vegeta', 'Kokushibo', 'Dio Brando'], ['Majin Vegeta', 'Janemba', 'Escanor ( SUN )'], ['Itachi Uchiha', 'Lelouch Lamperouge', 'Cid Kagenou']],
   ur0: [['Thorfinn ( Rage )', 'Luffy ( Snake Man )', 'Qin Shi Huang ( Release )'], ['Thorfinn ( Rage )', 'Luffy ( Snake Man )', 'Asta ( Semi-Démon )'], ['Thorfinn ( Rage )', 'Qin Shi Huang ( Release )', 'Son Gohan ( Ultime )']]
 };
@@ -159,7 +159,8 @@ export function tempsV3() {
       ['team', '≈ 100 %', '<b>3 LR</b>, même à 0★ : 1 805 équipes sur 1 812 gagnent tout (≈ 3,5 à 4 tours)', '#7fc79a', true],
       ['card', '2 600 / 2 600', '<b>100 % Mythiques</b> à 0★ : toutes gagnent (≈ 5 tours)', '#7fc79a'],
       ['skull', '0 / 10', 'l\'ancienne équipe Vegeta · Mai Zenin · Akira Hayama', '#ff3b54']]) +
-    `<h3>Les plus rapides (20 victoires sur 20, barre courte = combat court)</h3>${bars(SALLE.fast.map(t => ({ t: t.slice(0, 3).map(short).join(' · '), v: t[3], max: 4, lab: num(t[3]) + ' tours', c: 'var(--blood2)' })))}
+    `<h3>Les plus rapides en temps réel (vitesse ×2, animations comprises)</h3>${bars(SALLE.fast.map(t => ({ t: t.slice(0, 3).map(short).join(' · '), v: t[3], max: 20, lab: num(t[3]) + ' s', c: 'var(--blood2)' })))}
+    <p class="note">Durée d'un combat en vitesse ×2, sans assist, LR à 5★, avec les animations du jeu (moteur et cinématiques du jeu 3.0, 9 519 équipes de 3 LR testées puis les 60 meilleures rejouées 10 fois, 10 victoires sur 10). Le relancement entre deux combats ajoute environ 2 à 3 s. Vegeta finit en peu de tours mais ses animations sont longues : seul compte le temps réel.</p>
     <h3>Mais le jeu fixe le rythme</h3>
     ${gauge(350, 400, 'Replay auto mesuré : <b>≈ 340 à 360 KI / min</b>', 'même avec une équipe plus rapide', 350)}
     <p>Prends une équipe qui gagne <b>à coup sûr et vite</b> : chercher mieux ne rapporte rien.</p>
