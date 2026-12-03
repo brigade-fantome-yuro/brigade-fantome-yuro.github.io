@@ -2,7 +2,7 @@
 // de chaque réglage (simulations moteur du jeu 3.0, mods3.js) et explication. Règles du jeu : 2 modules max par carte, jamais deux
 // fois la même stat ; PV +13 %, ATQ +13 %, vitesse +25 %, critique +25 points (60 % max) ; vitesse et critique : LR, EX et TRS seulement.
 import { hero, sec, esc, PORTRAIT } from './v3-viz.js';
-import { MODS_RK, MODS_AB } from './mods3.js?v=365f';
+import { MODS_RK, MODS_AB } from './mods3.js?v=365l';
 import { BASE3, CAT3 } from './cards3.js';
 
 const ML = { hp: 'PV +13 %', atk: 'ATQ +13 %', spd: 'Vitesse +25 %', crit: 'Critique +25' };
@@ -47,7 +47,7 @@ export function modulesPage(m, ctx = {}) {
       <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mdMine"> Mes cartes seulement</label><input id="mdQ" placeholder="Rechercher une carte" style="flex:1;min-width:160px"></div>
       <p class="small mute" id="mdNote" style="margin:10px 0 0"></p><div class="pgrid4 md-grid" id="mdGrid" style="margin-top:10px"></div></div>
     ${sec('Priorité', 'Peu de modules ? Équipe ces cartes d\'abord (ranked)', `<ol class="list">${prio.slice(0, 10).map(({ id, x, p }) => `<li><b>${esc(x.n.split(' (')[0])}</b> : ${pill(p.m1)} puis ${pill(p.m2)}, <b>+${Math.round(p.gain)} points</b> de victoire (${pct(p.base)} → ${pct(p.v2)}).</li>`).join('')}</ol><p class="note">Classement par gain total des 2 modules en ranked. Les écarts de moins de 3-4 points sont dans la marge des simulations.</p>`)}
-    <p class="note">Calculé par le Stratège le 02/12/2026 (aucune IA simple), moteur du jeu 3.0, ranked au tour par tour : chaque LR à 5★ dans sa meilleure équipe, contre les 8 meilleures équipes de la finale, 16 combats par réglage (sans module et les 6 paires de modules). Avec 16 combats, un écart de moins d'une dizaine de points reste dans la marge du hasard. Abysse (03/12/2026, Stratège) : chaque carte des 5 meilleures équipes Abysse, dans sa meilleure équipe, 16 combats identiques par réglage contre Ulquiorra.</p></div>`;
+    <p class="note">Calculé par le Stratège le 02/12/2026 (aucune IA simple), moteur du jeu 3.0, ranked au tour par tour : chaque LR à 5★ dans sa meilleure équipe, contre les 8 meilleures équipes de la finale, 16 combats par réglage (sans module et les 6 paires de modules). Avec 16 combats, un écart de moins d'une dizaine de points reste dans la marge du hasard. Abysse (03/12/2026, Stratège) : 46 LR, chacune avec deux partenaires pris dans les meilleures équipes Abysse (une carte par rôle), 16 combats identiques par réglage contre Ulquiorra. Les LR qui ne gagnent aucun combat dans ces équipes (Madara, Toji, Hisoka, Yhwach, Goku MUI, Kirito, Higuruma) ne sont pas listées.</p></div>`;
   const draw = () => {
     const q = (m.querySelector('#mdQ').value || '').toLowerCase(), D = mode === 'rk' ? MODS_RK : MODS_AB;
     m.querySelector('#mdNote').textContent = mode === 'rk' ? 'Ranked : touche une carte pour voir ses meilleurs réglages (Stratège) et le pourquoi.' : 'Abysse : touche une carte pour voir ses meilleurs réglages contre Ulquiorra (Stratège) et le pourquoi.';
