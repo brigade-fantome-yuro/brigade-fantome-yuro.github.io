@@ -9,7 +9,7 @@ import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
 import * as SCAN from './scan.js?v=364';
-import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=365g';
+import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } from './v3.js?v=365j';
 import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
