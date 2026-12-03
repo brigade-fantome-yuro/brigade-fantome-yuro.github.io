@@ -128,6 +128,8 @@ function pendingView(p) {
 /* ---------- Données ---------- */
 // Egress (02/12) : seulement les clés utiles au démarrage (les autres sont lues à la demande), et copie locale de 6 h rafraîchie en arrière-plan après 30 min.
 const KB_KEYS = ['cards', 'ex_cards', 'card_catalog', 'prestige_series', 'evolutions', 'twoshot', 'lexique', 'guides', 'card_prices', 'card_images', 'tower', 'faq'];
+// La garde n'existe pas sur le site : on retire des textes du jeu les phrases qui en parlent.
+const noGarde = s => String(s || '').replace(/\s*\([^)]*\b(la|une) garde\b[^)]*\)/g, '').replace(/[^.]*\b(la|une) garde\b[^.]*\.\s*/g, '').trim();
 async function loadKB() {
   const fetchKB = async () => { const { data, error } = await sb.from('content').select('key,data').in('key', KB_KEYS); if (error) throw error; const o = {}; for (const r of data || []) o[r.key] = r.data; kvPut('kb3', { t: Date.now(), kb: o }); return o; };
   const c = await kvGet('kb3'); let kb = c && c.kb && Date.now() - c.t < 6 * 3600e3 ? c.kb : null;
@@ -139,7 +141,7 @@ async function loadKB() {
   // Ulquiorra…) sont ajoutées depuis le catalogue du jeu + les stats et techniques 3.0 (cards3.js, tech3.js), pour la collection, le marché et les pages.
   try { const have = new Set((kb.cards || []).map(c => Number(c.id))); kb.card_images = kb.card_images || { byName: {} }; kb.card_images.byName = kb.card_images.byName || {};
     for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5] || have.has(id) || !B3[id]) continue;
-      kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], x[1]]) });
+      kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) });
       if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
   setTwoShot(kb.twoshot);
   await loadPrices();
@@ -631,7 +633,7 @@ P.persos = m => {
       <h3 style="margin-top:10px">${esc(c.n)}</h3><div class="mute small">${esc(c.a)}</div>
       <div class="row" style="margin:10px 0"><span><b>${fmt(s.hp)}</b> <span class="mute small">PV</span></span><span><b>${fmt(s.atk)}</b> <span class="mute small">ATQ</span></span>${so === 'hyb' ? `<span class="small mute">= ${fmt(s.hp + s.atk)}</span>` : ''}${p ? `<span class="sp"></span><span class="small bone">${fmt(p.median)} KI</span>` : ''}</div>
       ${B3[c.id] ? `<div class="row small" style="margin:-4px 0 10px;gap:12px">${(T3[c.id] || []).map(x => `<span class="chip">${esc(TYPE_FR[x] || x)}</span>`).join('')}<span>Vitesse <b>${B3[c.id][2]}</b></span><span>Critique <b>${B3[c.id][3]} %</b></span></div>` : ''}
-      ${(TECH3[c.id] ? TECH3[c.id].map(t => [t[0], t[1] + (t[2] ? ' (' + t[2] + ')' : '')]) : (c.t || [])).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
+      ${(TECH3[c.id] ? TECH3[c.id].map(t => [t[0], noGarde(t[1]) + (t[2] ? ' (' + t[2] + ')' : '')]) : (c.t || [])).map(t => `<div class="tech"><b>${esc(t[0])}</b><div class="small mute">${esc(t[1])}</div></div>`).join('') || '<div class="small mute">Pas de technique spéciale.</div>'}</div>`;
     };
     $('#cl').innerHTML = list.map(({ c, s }, i) => { const iu = c.ex ? c.img : lrImg(c); return `<button class="pmini" data-i="${i}">${iu ? `<img loading="lazy" src="${iu}" alt="">` : '<div class="noimg" style="aspect-ratio:3/3.8"></div>'}<span class="pm-r">${c.ex ? 'EX' : c.r === 'Transcendant' ? 'TR' : 'LR'}</span>${so ? `<span class="rank">${i + 1}</span>` : ''}<span class="pm-b"><b>${esc(c.n)}</b><small>${fmt(s.hp)} PV · ${fmt(s.atk)} ATQ</small></span></button>`; }).join('') || '<div class="empty">Aucune carte.</div>';
     $('#cl').querySelectorAll('.pmini').forEach(b => b.onclick = () => { const d = document.createElement('div'); d.className = 'modal'; d.innerHTML = `<div class="mbox">${full(list[+b.dataset.i], +b.dataset.i)}<div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Fermer</button></div></div>`; d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); }; document.body.appendChild(d); });
@@ -1018,7 +1020,7 @@ P.chateausim = m => {
     <div class="pl-row"><div class="pl-slot"><label for="cgRoom">Chambre visée</label><input id="cgRoom" type="number" min="1" max="5000" value="600"></div><div class="pl-slot"><label for="cgMode">Avec quelles cartes</label><select id="cgMode"><option value="mine">Mes LR</option><option value="all">Toutes les LR (5★)</option></select></div></div>
     <div class="row section"><button class="btn primary" id="cgGo">Trouver les équipes</button><span id="cgErr" class="small mute"></span></div><div id="cgOut"></div></div>
   <div id="csSetup" class="card section"><h2>Ton équipe</h2><div class="pl-picks3">${(CS_PRE?.ids || [385, 3244, 1083]).map((id, i) => slot(i, id)).join('')}</div>
-  <div class="pl-row">${[0, 1, 2].map(i => `<div class="pl-slot"><label for="csm${i}">Modules carte ${i + 1}</label><select id="csm${i}"><option value="">Aucun module</option><option value="hp">+13 % PV</option><option value="atk">+13 % attaque</option><option value="spd">+25 % vitesse</option><option value="crit">+25 % critique</option><option value="hp,hp">+13 % PV ×2</option><option value="atk,atk">+13 % attaque ×2</option><option value="hp,atk">PV + attaque</option><option value="atk,spd">attaque + vitesse</option><option value="atk,crit">attaque + critique</option><option value="spd,crit">vitesse + critique</option></select></div>`).join('')}</div>
+  <div class="pl-row">${[0, 1, 2].map(i => `<div class="pl-slot"><label for="csm${i}">Modules carte ${i + 1}</label><select id="csm${i}"><option value="">Aucun module</option><option value="hp">+13 % PV</option><option value="atk">+13 % attaque</option><option value="spd">+25 % vitesse</option><option value="crit">+25 % critique</option><option value="hp,atk">PV + attaque</option><option value="hp,spd">PV + vitesse</option><option value="hp,crit">PV + critique</option><option value="atk,spd">attaque + vitesse</option><option value="atk,crit">attaque + critique</option><option value="spd,crit">vitesse + critique</option></select></div>`).join('')}</div>
   <p class="small mute" style="margin:2px 0 6px">Modules (2 max par carte, fabriqués avec 50 poudres ou gagnés dans l'Abysse) : +13 % PV ou attaque ; vitesse et critique +25 % seulement sur les LR.</p>
   <div class="pl-row"><div class="pl-slot"><label for="csDay">Type des gardiens</label><select id="csDay"><option value="">Celui d'aujourd'hui</option><option value="lumiere">Lumière (dimanche)</option><option value="feu">Feu (lundi)</option><option value="plante">Plante (mardi)</option><option value="eau">Eau (mercredi)</option><option value="roche">Roche (jeudi)</option><option value="ombre">Ombre (vendredi)</option><option value="sang">Sang (samedi)</option></select></div>
   <div class="pl-slot"><label for="csRoom">Chambre</label><input id="csRoom" type="number" min="1" max="5000" value="500"></div><div class="pl-slot"><label for="csN">Précision de l'analyse</label><select id="csN"><option value="12">Rapide</option><option value="24" selected>Normale</option><option value="48">Fine (plus lent)</option></select></div></div>
@@ -1477,7 +1479,9 @@ function viewTrades(el, U) {
 // Univers construits à partir de la base de reconnaissance des cartes (toutes les SSR et toutes les UR du jeu).
 function rarUniverses(r) {
   const base = S.feats?.base || 'https://yurocollection.fr/card-art/', by = new Map();
-  for (const row of S.feats?.rows || []) { if (row[1] !== r) continue; const s = row[3] || '—'; if (!by.has(s)) by.set(s, { s, c: [] }); by.get(s).c.push([row[2], r, row[4] ? (/^https?:/.test(row[4]) ? row[4] : base + row[4] + '.webp') : '', Number(row[0])]); }
+  // Cartes retirées du jeu (ex. anciennes SSR devenues LR le 02/12 : Roy Mustang, Hisoka, Asuna Yuuki, Esdeath…) : absentes du catalogue, on ne les compte plus.
+  const cat = S.kb?.card_catalog?.cards || [], inCat = cat.length > 1000 ? new Set(cat.map(c => Number(c[0]))) : null;
+  for (const row of S.feats?.rows || []) { if (row[1] !== r || (inCat && !inCat.has(Number(row[0])))) continue; const s = row[3] || '—'; if (!by.has(s)) by.set(s, { s, c: [] }); by.get(s).c.push([row[2], r, row[4] ? (/^https?:/.test(row[4]) ? row[4] : base + row[4] + '.webp') : '', Number(row[0])]); }
   return [...by.values()].sort((a, b) => a.s.localeCompare(b.s));
 }
 P.collection = async (m, tab = '') => {

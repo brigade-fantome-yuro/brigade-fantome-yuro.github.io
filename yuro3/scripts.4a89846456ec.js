@@ -236,7 +236,7 @@ if(!globalThis.__yuroSkip)try{(()=>{
 /* passifs-pastilles.js */
 globalThis.__yuroSkip=0;
 if(!globalThis.__yuroSkip)try{(()=>{
- const IC=n=>'assets/passifs/'+n+'.webp';
+ const IC=n=>'https://yurocollection.fr/assets/passifs/'+n+'.webp';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const R=(k,d)=>{try{const v=Number(RW?.[k]);return v>0?v:d;}catch{return d;}};
  const kOf=u=>{try{return typeof rwOf==='function'?rwOf(u):'';}catch{return '';}};
