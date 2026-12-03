@@ -1482,6 +1482,9 @@ function rarUniverses(r) {
   // Cartes retirées du jeu (ex. anciennes SSR devenues LR le 02/12 : Roy Mustang, Hisoka, Asuna Yuuki, Esdeath…) : absentes du catalogue, on ne les compte plus.
   const cat = S.kb?.card_catalog?.cards || [], inCat = cat.length > 1000 ? new Set(cat.map(c => Number(c[0]))) : null;
   for (const row of S.feats?.rows || []) { if (row[1] !== r || (inCat && !inCat.has(Number(row[0])))) continue; const s = row[3] || '—'; if (!by.has(s)) by.set(s, { s, c: [] }); by.get(s).c.push([row[2], r, row[4] ? (/^https?:/.test(row[4]) ? row[4] : base + row[4] + '.webp') : '', Number(row[0])]); }
+  // Cartes du catalogue absentes de la liste de reconnaissance (ex. les 9 nouvelles LR du 02/12) : ajoutées pour que la collection les compte.
+  if (inCat) { const seen = new Set(); for (const u of by.values()) for (const c of u.c) seen.add(c[3]);
+    for (const c of cat) { const id = Number(c[0]); if (c[3] !== r || c[5] || seen.has(id)) continue; const s = c[2] || '—'; if (!by.has(s)) by.set(s, { s, c: [] }); by.get(s).c.push([c[1], r, c[4] || '', id]); seen.add(id); } }
   return [...by.values()].sort((a, b) => a.s.localeCompare(b.s));
 }
 P.collection = async (m, tab = '') => {
