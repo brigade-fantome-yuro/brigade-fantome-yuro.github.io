@@ -21,7 +21,19 @@
     return {profile:{elo:0,wins:0,losses:0,draws:0},queue:null,match:m,history:[]};}
   // Dernière action, au format que l'écran du jeu anime (duelPrepareVisual).
   function lastOf(st){var prev=st.prev,nb=st.b,foe=team(prev,1-st.side),foe2=team(nb,1-st.side),t=st.mv.t,old=foe[t]?foe[t].hp:0,neu=foe2[t]?foe2[t].hp:0;
-    return {side:st.side,active:st.mv.i,target:t,action:st.mv.a,damage:Math.max(0,old-neu),oldHp:old,oldTeams:[structuredClone(prev.players),structuredClone(prev.enemies)],at:'bf'+(++atN)};}
+    var L={side:st.side,active:st.mv.i,target:t,action:st.mv.a,damage:Math.max(0,old-neu),oldHp:old,oldTeams:[structuredClone(prev.players),structuredClone(prev.enemies)],at:'bf'+(++atN)};
+    try{var bp=duelPersp(prev,st.side),bn=duelPersp(nb,st.side),imp=bfImpact(bp,bn,st.mv.i,st.mv.a);if(imp){L.bfImp=imp;L.action=imp.action||L.action;if(imp.atomicHits)L.atomicHits=imp.atomicHits;}}catch(e){}
+    return L;}
+  // Animations des techniques (04/12) : le serveur ranked du jeu envoie le nom de la technique (cannon, infinityvoid, haki…) et ses cibles ;
+  // on les calcule avec le code du jeu lui-même (le même calcul que le Château dans infinityAnimate), sinon l'écran ne jouait qu'une attaque simple.
+  var bfImpFn=null;
+  function bfImpact(prev,next,i,action){
+    if(bfImpFn===null){bfImpFn=false;try{var src=String((W.__G0&&W.__G0.infinityAnimate)||W.infinityAnimate),a=src.indexOf('storyImpact={player:i+1'),pa=src.indexOf('const i=infinityPlayback.active,');
+      if(a>0&&pa>0&&pa<a){var k=src.indexOf('{',a),d=0,q=null,e=-1;for(var j=k;j<src.length;j++){var c=src[j];if(q){if(c==='\\'){j++;continue;}if(c===q)q=null;continue;}if(c==="'"||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'){d--;if(!d){e=j;break;}}}
+        if(e>0)bfImpFn=new Function('previous','next','i','action','const '+src.slice(pa+'const i=infinityPlayback.active,'.length,a)+'return '+src.slice(k,e+1)+';');}}catch(x){bfImpFn=false;}}
+    if(!bfImpFn||!prev||!next)return null;try{return bfImpFn(prev,next,i,action);}catch(x){return null;}}
+  (function(){var o=W.duelPrepareVisual;if(typeof o!=='function'||o.__bf)return;var f=function(d,ui){var l=d&&d.battle&&d.battle.last,r=o.apply(this,arguments);
+      try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
   function push(s){try{if(rankedUI.animating){rankedHoldSnapshot(s);return;}rankedUI.pendingSnapshot=null;applyRankedSnapshot(s);}catch(e){console.warn('[bf ranked]',e);}paint();}
   function paint(){if(!act)return;try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
     if(O&&O.onChange)try{O.onChange(api.info());}catch(e){}}
