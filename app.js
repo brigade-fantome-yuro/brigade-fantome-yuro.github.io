@@ -597,7 +597,7 @@ P.guide = (m, key) => {
   if (key === 'prestige') prestigeImgs(m);
 };
 async function prestigeImgs(m) {
-  const { data } = await sb.from('content').select('data').eq('key', 'prestige_imgs').maybeSingle(); const L = data?.data?.imgs || []; if (!L.length) return;
+  const pd = await contentCached('prestige_imgs'); const L = pd?.imgs || []; if (!L.length) return;
   const d = document.createElement('div'); d.className = 'card section'; d.innerHTML = `<h2>Le tuto en images</h2><div class="pimgs">${L.map((u, i) => `<img src="${u}" alt="Tuto Prestige, image ${i + 1}" loading="lazy">`).join('')}</div>`; m.appendChild(d);
 }
 
@@ -752,7 +752,10 @@ function txSync() {
     TX.rows = add.reverse().concat(base); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
   return TX.busy;
 }
+// Si le relevé du marché s'arrête, on le dit au lieu d'afficher « EN DIRECT » sur des données figées.
+function bfStaleNote(m, last) { const t = Date.parse(last || 0); if (!t || Date.now() - t < 3 * 3600e3 || m.querySelector('.bf-stale')) return; m.querySelector('.live')?.remove(); const d = document.createElement('div'); d.className = 'card bf-stale'; d.style.cssText = 'border:1px solid #ff9f43;margin:8px 0'; d.textContent = '⏸ Relevé du marché en pause depuis le ' + new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '. Les dernières ventes et les alertes reprendront dès son retour.'; m.prepend(d); }
 P.transactions = async m => {
+  setTimeout(() => txSync().then(r => bfStaleNote(m, r?.[0]?.sold_at)).catch(() => { }), 0);
   let mode = 'all', card = '', who = '', rows = [], wrows = null, wq = '', win = '24h', winUser = '24h', all30 = null, all30At = 0; const WD = { '24h': 1, '7j': 7, '30j': 30 };
   loadAlerts().then(() => { const b = document.querySelector('#txm [data-m="al"]'); if (b && S.alerts?.length) b.textContent = `Mes alertes (${S.alerts.length})`; }).catch(() => {});
   m.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Dernières transactions</h1><span class="live" title="Mis à jour en direct"><i></i>EN DIRECT</span></div><p class="mute">Toutes les ventes réelles (24 h, 7 jours ou 30 jours au choix) sur les LR et les UR d'évolution, comme le comptoir du jeu : heure, carte, prix, vendeur et acheteur. La plus récente en haut. Tape un pseudo YURO pour voir tous ses achats et toutes ses ventes.</p>
@@ -1226,6 +1229,8 @@ const collCacheGet = async () => { try { const db = await collDB(); return await
 const kvGet = async k => { try { const db = await collDB(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result ?? null); q.onerror = () => res(null); }); } catch (e) { return null; } };
 const kvPut = async (k, v) => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { /* rien */ } };
 const vis = () => document.visibilityState === 'visible';
+// Egress (04/12) : grosses clés de content gardées 6 h en local (IndexedDB) au lieu d'être relues à chaque visite.
+const contentCached = async (key, ttl = 6 * 3600e3) => { const c = await kvGet('ct_' + key); if (c && Date.now() - c.t < ttl) return c.d; const { data } = await sb.from('content').select('data').eq('key', key).maybeSingle(); const d = data?.data ?? null; if (d != null) kvPut('ct_' + key, { t: Date.now(), d }); return d ?? (c ? c.d : null); };
 const collCachePut = async v => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'all:' + S.user.id); } catch (e) { /* rien */ } };
 const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {}, upd: r[5] || null }; } return C; };
 // Date de la dernière mise à jour de la collection d'un membre (29/11) : la plus récente de ses lignes. 0 = inconnue (lignes d'avant l'ajout de la date).
@@ -1823,6 +1828,7 @@ async function pushTest(after) {
   after?.();
 }
 P.alertes = async m => {
+  setTimeout(() => txSync().then(r => bfStaleNote(m, r?.[0]?.sold_at)).catch(() => { }), 0);
   await Promise.all([loadWatch(), loadAlerts()]);
   const lr = S.kb.cards.filter(c => !c.r).map(c => c.n).sort((a, b) => a.localeCompare(b));
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">Marché</span><h1 style="margin-top:12px">Alertes marché</h1><p class="mute">Choisis une LR (ou une UR d'évolution : Pucci, Ichigo, Saitama, Aizen, Sukuna, Vegeta) et ton prix max. Dès qu'elle est mise en vente à ton prix <b>ou moins</b>, tu reçois une notification, même site fermé.</p></section>
@@ -1931,8 +1937,8 @@ function scanButton(label, getCandidates, onAdd) {
 }
 
 // Lecture des captures par l'illustration des cartes (voir scan.js) : étoiles et exemplaires compris.
-async function loadFeats() { if (S.feats) return S.feats; const { data } = await sb.from('content').select('data').eq('key', 'card_feats').maybeSingle(); S.feats = data?.data || { rows: [] }; SCAN.setFeats(S.feats.rows);
-  try { const { data: sr } = await sb.from('content').select('data').eq('key', 'card_serials').maybeSingle(); SCAN.setSerials(sr?.data?.order || []); S.serial = new Map((sr?.data?.order || []).map((id, i) => [Number(id), i + 1])); } catch (e) { /* sans numéros : reconnaissance carte par carte */ }
+async function loadFeats() { if (S.feats) return S.feats; S.feats = (await contentCached('card_feats')) || { rows: [] }; SCAN.setFeats(S.feats.rows);
+  try { const srd = await contentCached('card_serials'); SCAN.setSerials(srd?.order || []); S.serial = new Map((srd?.order || []).map((id, i) => [Number(id), i + 1])); } catch (e) { /* sans numéros : reconnaissance carte par carte */ }
   return S.feats; }
 async function qtyOCR() { const w = await ocrWorker(() => {}); try { await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' }); } catch (e) { /* ancien moteur */ } return w; }
 let NAMEOCR = null;
@@ -2220,7 +2226,7 @@ const OPP = [[972, 117, 408], [972, 385, 408], [972, 385, 222], [175, 385, 408],
 const unitOf = (c, st) => { const s = statsAt(c, st); return { id: c.id, hp: s.hp, atk: s.atk }; };
 const oppTeams = () => OPP.map(ids => ids.map(id => LRS().find(c => c.id === id))).filter(t => t.every(Boolean));
 // Résultats calculés avec le moteur de combat du jeu (tous les trios autorisés contre la méta réelle, à 0★ et à 5★).
-async function loadRMeta() { if (S.rmeta !== undefined) return S.rmeta; const { data } = await sb.from('content').select('data').eq('key', 'ranked_meta').maybeSingle(); const d = data?.data; if (!d) { S.rmeta = null; return null; }
+async function loadRMeta() { if (S.rmeta !== undefined) return S.rmeta; const d = await contentCached('ranked_meta'); if (!d) { S.rmeta = null; return null; }
   const map = new Map(); for (const row of d.trios.split(';')) { const [ids, q0, q5, f0, f5, p0, p5, o] = row.split(','); map.set(ids.split('-').map(Number).sort((x, y) => x - y).join(','), { q0: +q0 / 1000, q5: +q5 / 1000, f0: f0 ? +f0 / 1000 : null, f5: f5 ? +f5 / 1000 : null, p0, p5, o: o ? o.split('-').map(Number) : null }); }
   // 02/12 : classement refait après le passage du ranked au tour par tour (fichier du site, prime sur l'ancien calcul).
   try { const r = await fetch('ranked-top-3b.json?v=' + APP_V); if (r.ok) { const x = await r.json(); d.top = x.top; d.n = x.n; d.observed = x.observed; d.note = x.note; if (x.tiers) { d.tiers = x.tiers; d.tierLabels = x.tierLabels || {}; } } } catch (e) { /* ancien calcul */ }
@@ -2472,7 +2478,7 @@ P.equipe = async (m, mode = 'chateau') => {
 window.__bf = { S, twCall: (...a) => twCall(...a), engUnit: (...a) => engUnit(...a), roleOk: t => roleOk(t), LRS: () => LRS(), synergy: t => synergy(t), metaName: ids => metaName(ids), OPP };
 
 /* ---------- Guides générés depuis les données du jeu ---------- */
-async function loadEvoItems() { if (S.evoItems) return S.evoItems; const { data } = await sb.from('content').select('data').eq('key', 'evo_items').maybeSingle(); S.evoItems = data?.data || {}; return S.evoItems; }
+async function loadEvoItems() { if (S.evoItems) return S.evoItems; S.evoItems = (await contentCached('evo_items')) || {}; return S.evoItems; }
 const RC = { Commun: 'C', Rare: 'R', 'Épique': 'E', 'Légendaire': 'L', Mythique: 'M', Secret: 'S' };
 async function evoGuide(m) {
   const E = S.kb.evolutions?.list || []; const IT = await loadEvoItems();
@@ -3179,8 +3185,9 @@ async function arCall() {
     el.href = `#arene/${x.tourn_id}/${x.id}`; el.textContent = refCall ? '⚖️ Arbitre : des équipes de tournoi attendent ta validation' : x.status === 'check' ? '⚔️ Équipes enregistrées : l’arbitre va lancer le combat' : x.status === 'mercato' ? '🎮 Ton match de tournoi (Mercato) est prêt : entrer dans la salle' : x.status === 'live' ? '⚔️ Ton combat de tournoi est en cours : y retourner' : '⚔️ Ton match de tournoi est prêt : entrer dans la salle';
   } catch (e) { /* rien */ }
 }
-setInterval(() => { if (vis()) arCall(); }, 60000);
-setInterval(() => { if (S.user && !document.hidden) mxCall().catch(() => { }); }, 30000);
+// Egress (04/12) : appels de tournoi toutes les 2 min et invitations Mercato toutes les 60 s, onglet visible seulement (avant : 60 s et 30 s).
+setInterval(() => { if (vis()) arCall(); }, 120000);
+setInterval(() => { if (S.user && vis()) mxCall().catch(() => { }); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { AR_CALL_AT = 0; arCall(); } });
 
 /* Salle de match : ban → équipe → combat (joueur) ou spectateur / arbitre. */
