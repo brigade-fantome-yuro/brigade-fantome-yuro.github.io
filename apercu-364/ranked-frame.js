@@ -34,7 +34,7 @@
     if(!bfImpFn||!prev||!next)return null;try{return bfImpFn(prev,next,i,action);}catch(x){return null;}}
   W.__bfImpact=bfImpact;   // contrôle (tests)
   (function(){var o=W.duelPrepareVisual;if(typeof o!=='function'||o.__bf)return;var f=function(d,ui){var l=d&&d.battle&&d.battle.last,r=o.apply(this,arguments);
-      try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
+      try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});try{if(typeof higMarkImpact==='function')higMarkImpact(imp,d.battle&&d.battle.teams&&d.battle.teams[l.side]&&d.battle.teams[l.side][l.active],l.side===d.side?'player':'enemy',l.active);}catch(x){}storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
   // Chaque redessin du jeu remettait la zone de combat en haut (téléphone) : on garde la position, puis on recadre si besoin.
   (function(){var o=W.renderRanked;if(typeof o!=='function'||o.__bf)return;var f=function(){var sc=W.document.querySelector('section.combat-page'),st=sc?sc.scrollTop:0,r=o.apply(this,arguments);if(O&&D&&W.innerWidth<700){var s2=W.document.querySelector('section.combat-page');if(s2&&st&&s2.scrollTop!==st)s2.scrollTop=st;}return r;};f.__bf=1;W.renderRanked=f;})();
   function push(s){try{if(rankedUI.animating){rankedHoldSnapshot(s);return;}rankedUI.pendingSnapshot=null;applyRankedSnapshot(s);}catch(e){console.warn('[bf ranked]',e);}paint();}
