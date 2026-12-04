@@ -2550,11 +2550,13 @@ async function shrinkImage(file, max = 1024) {
   const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', .82);
 }
+// 04/12 : Kakashi n'attend plus les simulations (2-3 min) : 6 s maximum chacune, sinon il répond sans (et renvoie vers la page Meilleure équipe).
+const kkWithin = (p, ms = 6000) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 async function kakashiCtx() {
   try { await loadMyLR(); const own = S.mylr.cards || {}; if (Object.keys(own).length < 3) return '';
-    const L = []; const bc = await bestCastleSim(own); if (bc) L.push(`Meilleure équipe château (combats simulés) : ${bc.team.map(c => `${c.n} ${own[c.id] || 0}★`).join(', ')} → chambre sûre ${bc.r.sure} (gagnée 9 fois sur 10), jouable ${bc.r.play} (1 fois sur 2), max ${bc.r.max} (1 fois sur 5).`);
-    const br = await bestRankedSim(own); if (br) L.push(`Équipe ranked conseillée (matchs simulés avec le moteur du jeu contre la méta) : ${br.team.map(c => `${c.n} ${own[c.id] || 0}★`).join(', ')}, indice de force ${Math.round(br.r.avg * 100)}/100.`);
-    for (const md of ['chateau', 'ranked']) { const t = (S.mylr.teams?.[md] || []).map(id => LRS().find(c => c.id === +id)).filter(Boolean); if (t.length === 3) { const r = md === 'chateau' ? await simCastle(t, own) : null; L.push(`Équipe ${md} actuelle du membre : ${t.map(c => c.n).join(', ')}${r ? ` (chambre sûre ${r.sure}, jouable ${r.play}, max ${r.max})` : ''}.`); } }
+    const L = []; const bc = await kkWithin(bestCastleSim(own)); if (bc) L.push(`Meilleure équipe château (combats simulés) : ${bc.team.map(c => `${c.n} ${own[c.id] || 0}★`).join(', ')} → chambre sûre ${bc.r.sure} (gagnée 9 fois sur 10), jouable ${bc.r.play} (1 fois sur 2), max ${bc.r.max} (1 fois sur 5).`);
+    const br = await kkWithin(bestRankedSim(own)); if (br) L.push(`Équipe ranked conseillée (matchs simulés avec le moteur du jeu contre la méta) : ${br.team.map(c => `${c.n} ${own[c.id] || 0}★`).join(', ')}, indice de force ${Math.round(br.r.avg * 100)}/100.`);
+    for (const md of ['chateau', 'ranked']) { const t = (S.mylr.teams?.[md] || []).map(id => LRS().find(c => c.id === +id)).filter(Boolean); if (t.length === 3) { const r = md === 'chateau' ? await kkWithin(simCastle(t, own)) : null; L.push(`Équipe ${md} actuelle du membre : ${t.map(c => c.n).join(', ')}${r ? ` (chambre sûre ${r.sure}, jouable ${r.play}, max ${r.max})` : ''}.`); } }
     return L.join('\n'); } catch { return ''; }
 }
 P.kakashi = m => {
