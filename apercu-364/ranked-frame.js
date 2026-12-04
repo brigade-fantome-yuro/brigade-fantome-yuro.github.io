@@ -32,6 +32,7 @@
       if(a>0&&pa>0&&pa<a){var k=src.indexOf('{',a),d=0,q=null,e=-1;for(var j=k;j<src.length;j++){var c=src[j];if(q){if(c==='\\'){j++;continue;}if(c===q)q=null;continue;}if(c==="'"||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'){d--;if(!d){e=j;break;}}}
         if(e>0)bfImpFn=new Function('previous','next','i','action','const '+src.slice(pa+'const i=infinityPlayback.active,'.length,a)+'return '+src.slice(k,e+1)+';');}}catch(x){bfImpFn=false;}}
     if(!bfImpFn||!prev||!next)return null;try{return bfImpFn(prev,next,i,action);}catch(x){return null;}}
+  W.__bfImpact=bfImpact;   // contrôle (tests)
   (function(){var o=W.duelPrepareVisual;if(typeof o!=='function'||o.__bf)return;var f=function(d,ui){var l=d&&d.battle&&d.battle.last,r=o.apply(this,arguments);
       try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
   // Chaque redessin du jeu remettait la zone de combat en haut (téléphone) : on garde la position, puis on recadre si besoin.
