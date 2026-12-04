@@ -2,7 +2,7 @@
 // Pour chaque coup possible (carte, action, cible), la suite du match est simulée avec les mêmes tirages pour tous les coups,
 // exactement comme le Stratège le fait avant de jouer ; les meilleurs coups (et le tien) sont ensuite rejoués beaucoup plus.
 // Aucune IA simple : la note d'un coup vient uniquement de l'évaluation du Stratège.
-importScripts('engine3.js?v=366b', 'rk-brain.js?v=364q');
+importScripts('engine3.js?v=366n', 'rk-brain.js?v=364q');
 (() => {
 const EN = self.BFDuel.engine;
 const flipS = S => ({ b: EN.persp(S.b, 1), s: 1 - S.s, last: 1 - (S.last ?? 0), winner: S.winner == null ? null : S.winner === 'draw' ? 'draw' : 1 - S.winner, pk: null, ex: S.ex, first: S.first == null ? null : 1 - S.first, tb: S.tb, next: S.next });
