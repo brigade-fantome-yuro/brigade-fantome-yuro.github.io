@@ -2,7 +2,7 @@
 // Chaque coup est noté par le coach (combats rejoués à partir de la position), flèches ‹ › pour revenir à n'importe quel coup.
 import { sec, chip, esc, fmt, TC } from './v3-viz.js';
 import { TECH3 } from './tech3.js?v=364';
-import { savedTeam } from './v3-abyss.js?v=364y';
+import { savedTeam } from './v3-abyss.js?v=366b';
 
 let W = null, seq = 0; const wait = new Map();
 const call = msg => { if (!W) { W = new Worker('abyss-worker.js?v=366b'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f || data.prog != null) return; wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
