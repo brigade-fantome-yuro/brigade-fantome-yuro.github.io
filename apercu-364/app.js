@@ -979,7 +979,9 @@ P.jeux = async (m, arg) => { if (/^pack(\/|$)/.test(arg || '')) { const d = awai
   if (/^(duel|colisee)(\/|$)/.test(arg || '')) { const d = await import('./jeux/duel.js?v=' + APP_V); return d.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V, loadBattleFrame }); }   // mini-jeu Duel : version de test, lien direct seulement (29/11)
   const g = await import('./jeux/mercato.js?v=' + APP_V); await g.page(m, arg, { sb, S, ROLE, statsAt, lrImg, toast, APP_V }); mxInvitePanel(m, arg).catch(() => { }); };
 // Invitation d'un membre (par-dessus le module Mercato, sans le modifier) : visible pour l'hôte tant que le salon attend son invité.
+// Mercato (04/12, consigne Nicolas) : invitations retirées, on rejoint une partie avec son code seulement.
 async function mxInvitePanel(m, arg) {
+  return;
   document.getElementById('mxInv')?.remove();
   // Duel (4 lettres) ou salon à plusieurs (5 lettres, #jeux/mercato/salon/CODE) : l'hôte invite tant que le salon attend des joueurs (29/11).
   const code = (/^mercato\/(?:salon\/)?([A-Z]{4,5})(?![A-Z])/.exec(arg || '') || [])[1]; if (!code) return;
@@ -2654,7 +2656,6 @@ async function cxUnlock() { const p = cxP(S.user?.id); if (!p || CX_BUSY) return
 const NP_TYPES = [
   { k: 'echanges', t: 'Échanges possibles', d: 'Un membre a en double une carte qui te manque', site: true, push: false },
   { k: 'tournoi', t: 'Tournoi', d: 'Ton match commence, résultat, tour suivant', site: false, push: false },
-  { k: 'mercato', t: 'Mercato', d: 'Invitation dans un salon', site: true, push: false },
   { k: 'alertes', t: 'Alertes marché', d: 'Une carte passe sous ton prix', site: true, push: true },
   { k: 'collection', t: 'Collection', d: 'Rappel toutes les 48 h sans mise à jour', site: false, push: false },
   { k: 'news', t: 'Nouveautés du site', d: 'Nouvelle fonction, refonte', site: true, push: false }];
@@ -3142,6 +3143,7 @@ async function arTourn(m, t) {
 
 // Invitation Mercato reçue : bandeau « Rejoindre » sur tout le site (30 min, tant que le salon attend).
 async function mxCall() {
+  return;
   // 29/11 : bandeau identique à « Nouvelle version » (bas de l'écran, en relief), vérifié toutes les 10 s et au retour sur l'onglet ; aussi pour les salons à plusieurs.
   const { data } = await sb.from('mercato_invites').select('id,code,from_name,created_at').eq('to_id', S.user.id).gte('created_at', new Date(Date.now() - 30 * 60000).toISOString()).order('created_at', { ascending: false }).limit(1);
   let el = document.getElementById('mxCall'); const x = npOn('mercato') ? data?.[0] : null;
@@ -3187,7 +3189,7 @@ async function arCall() {
 }
 // Egress (04/12) : appels de tournoi toutes les 2 min et invitations Mercato toutes les 60 s, onglet visible seulement (avant : 60 s et 30 s).
 setInterval(() => { if (vis()) arCall(); }, 120000);
-setInterval(() => { if (S.user && vis()) mxCall().catch(() => { }); }, 60000);
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { AR_CALL_AT = 0; arCall(); } });
 
 /* Salle de match : ban → équipe → combat (joueur) ou spectateur / arbitre. */
