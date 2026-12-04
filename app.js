@@ -2,9 +2,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import * as CFG from './config.js?v=364';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=364';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=366i';
 import { TECH3 } from './tech3.js?v=364';
-import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=364';
+import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=366i';
 import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
@@ -14,11 +14,11 @@ import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=365m';
-import { CAT3, teamCatOk } from './cards3.js?v=364';
+import { CAT3, teamCatOk } from './cards3.js?v=366i';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=366b';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=364y';
-import { abyssBestPage } from './v3-abyss-best.js?v=366b';
+import { abyssBestPage } from './v3-abyss-best.js?v=366g';
 import { abyssPlayPage } from './v3-abyss-play.js?v=366b';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
@@ -1259,9 +1259,9 @@ const copyText = async txt => { let ok = false; try { await navigator.clipboard.
   if (ok) toast('Message copié : colle-le sur Discord'); else prompt('Copie ce message :', txt); };
 const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable : recharge la page');
 let collInflight = null;
-// Egress (02/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 7 jours (ou sans copie locale).
+// Egress (02/12, 04/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 30 jours (ou sans copie locale). Les lignes ne sont jamais supprimées (upsert), les deltas suffisent.
 async function collDelta() {
-  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 7 * 864e5) return false;
+  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 30 * 864e5) return false;
   const since = new Date(Date.parse(c) - 15 * 60000).toISOString(), sel = 'user_id,universe,owned,dupes,qty,updated_at';
   const out = []; for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('checklist').select(sel).gt('updated_at', since).order('updated_at').range(from, from + 999); if (error) return false; out.push(...(data || [])); if (!data || data.length < 1000) break; }
   for (const r of out) { const u = (S.coll[r.user_id] = S.coll[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; if (r.updated_at && r.updated_at > S.collMax) S.collMax = r.updated_at; }
@@ -2202,7 +2202,11 @@ let TW = null, twSeq = 0; const twWait = new Map();
 // Matchs ranked : uniquement LE STRATÈGE des deux côtés (st-duel-worker.js), plus aucune IA simple.
 let STW = null; const stWait = new Map(); let stSeq = 0;
 function stCall(msg) { if (!STW) { STW = new Worker('st-duel-worker.js?v=' + APP_V); STW.onmessage = ({ data }) => { if (data.prog != null && data.r == null) return; const f = stWait.get(data.id); if (f) { stWait.delete(data.id); f(data.r || { avg: 0, res: [] }); } }; } return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); STW.postMessage({ ...msg, id }); }); }
-function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+// 04/12 (ticket Zypp) : simulations du château réparties sur plusieurs workers (une seule file faisait attendre des dizaines de minutes).
+let TWP = null; const twBusy = [];
+function twPoolCall(msg) { if (!TWP) { const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); TWP = Array.from({ length: n }, (_, k) => { const w = new Worker('team-worker.js?v=' + APP_V); twBusy[k] = 0; w.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); twBusy[k]--; f(data.r); } }; return w; }); }
+  let k = 0; for (let j = 1; j < TWP.length; j++) if (twBusy[j] < twBusy[k]) k = j; twBusy[k]++; return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TWP[k].postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (msg && msg.kind === 'castle') return twPoolCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 // Moteur 3.0 : on n'envoie que la carte, ses étoiles et ses modules ; le moteur du jeu calcule PV, attaque, vitesse, critique et types (stats 3.0, nerfs compris).
 const engUnit = (c, st, mods) => ({ name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), stars: +st || 0, ...(mods && mods.length ? { mods } : {}) });
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
@@ -2210,7 +2214,7 @@ const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'My
 let CASTLE_CAT = null;
 const castleCatalog = () => CASTLE_CAT || (CASTLE_CAT = (() => { const all = (S.kb.card_catalog?.cards || []).filter(c => CAT_RAR[c[3]] && !c[5]).map(c => ({ name: c[1], rarity: CAT_RAR[c[3]], image: c[4] || '' })); return all.length > 100 ? all : (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })); })());
 const SIMC = new Map();
-function simCastle(team, own, n = 100) {
+function simCastle(team, own, n = 24) {
   const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e12';
   if (!SIMC.has(key)) { let c = null; try { c = JSON.parse(localStorage.getItem('bfc:' + key) || 'null'); } catch {}
     SIMC.set(key, c ? Promise.resolve(c) : twCall({ kind: 'castle', team: team.map(x => engUnit(x, own[x.id] || 0)), catalog: castleCatalog(), n }).then(r => { try { localStorage.setItem('bfc:' + key, JSON.stringify(r)); } catch {} return r; })); }
@@ -2224,11 +2228,12 @@ async function bestCastleSim(own, onp, current) {
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (!roleOk(t)) continue; const e = castleEval(t, own);
     const pw = t.reduce((n, c) => { const s = statsAt(c, own[c.id] || 0); return n + s.hp / 100 + s.atk / 10; }, 0);
     cand.push({ t, v: e.room + (t.some(c => [385, 3244].includes(c.id)) ? 300 : 0) + (t.some(c => HEALERS.includes(c.id)) ? 200 : 0) + (t.some(c => [340, 499, 329].includes(c.id)) ? 80 : 0) + pw }); }
-  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 32);
+  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 8);
   if (current?.length === 3 && roleOk(current) && !pool.some(x => x.t.every(c => current.some(y => y.id === c.id)))) pool.push({ t: current });
-  const quick = []; for (let i = 0; i < pool.length; i++) { if (i % 4 === 0) { onp?.(i, pool.length + 5); await nextFrame(); } const r = await simCastle(pool[i].t, own, 30); quick.push({ t: pool[i].t, sc: r.play * 1000 + r.sure }); }
-  quick.sort((a, b) => b.sc - a.sc); let best = null; const fin = quick.slice(0, 5);
-  for (let i = 0; i < fin.length; i++) { onp?.(pool.length + i + 1, pool.length + 5); await nextFrame(); const r = await simCastle(fin[i].t, own); const sc = r.play * 1000 + r.sure + r.max / 1000; if (!best || sc > best.sc) best = { team: fin[i].t, r, sc }; }
+  let nd = 0; onp?.(0, pool.length + 3); const quick = await Promise.all(pool.map(x => simCastle(x.t, own, 8).then(r => { onp?.(++nd, pool.length + 3); return { t: x.t, sc: r.play * 1000 + r.sure }; })));
+  quick.sort((a, b) => b.sc - a.sc); let best = null; const fin = quick.slice(0, 3);
+  const FR = await Promise.all(fin.map(x => simCastle(x.t, own).then(r => { onp?.(++nd, pool.length + 3); return r; })));
+  fin.forEach((x, i) => { const r = FR[i], sc = r.play * 1000 + r.sure + r.max / 1000; if (!best || sc > best.sc) best = { team: x.t, r, sc }; });
   return best;
 }
 function rankedScore(team, own) {
@@ -2488,7 +2493,7 @@ P.equipe = async (m, mode = 'chateau') => {
     const u = $('#use'); if (u) u.onclick = async () => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   };
   const bind = () => $('.picks').querySelectorAll('select').forEach(sel => sel.onchange = async () => { const i = +sel.dataset.slot; team[i] = byId(sel.value); team = team.filter(Boolean); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); show(); });
-  $('#af').onclick = async () => { const b = mode === 'chateau' ? await bestCastleSim(own) : await bestRankedSim(own); if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
+  $('#af').onclick = async () => { const af = $('#af'), t0 = af.textContent; af.disabled = true; const onp = (i, n) => { af.textContent = `⏳ Recherche en cours… ${Math.round(i / n * 100)} %`; }; onp(0, 1); let b = null; try { b = mode === 'chateau' ? await bestCastleSim(own, onp, team) : await bestRankedSim(own); } finally { af.disabled = false; af.textContent = t0; } if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
   bind(); show();
 };
 
@@ -3032,7 +3037,10 @@ const arVil = c => !!S.arVil?.has(c.id);
 const arPool = () => (S.kb.cards || []).filter(c => c.r !== 'Transcendant');
 const arCard = id => (S.kb.cards || []).find(c => c.id === +id);
 const arName = id => S.members?.find(p => p.id === id)?.discord || (id ? 'Joueur' : '—');
-const arUnit = (c, st) => { const s = statsAt(c, st); return { name: c.n, rarity: 'Secret', image: lrImg(c), hp: s.hp, atk: s.atk }; };
+const arUnit = (c, st, mods) => { const s = statsAt(c, st); return { name: c.n, rarity: 'Secret', image: lrImg(c), hp: s.hp, atk: s.atk, ...(Array.isArray(mods) && mods.length ? { mods: mods.slice(0, 2) } : {}) }; };
+// Modules et assist de l'arène (04/12) : 2 modules au choix par carte (bonus du jeu), assist comme dans le jeu (une LR avec un rôle, hors équipe, non soumise aux règles).
+const AR_MODS = [['hp', 'PV'], ['atk', 'ATQ'], ['spd', 'Vitesse'], ['crit', 'Critique']];
+const arModTxt = m => (AR_MODS.find(x => x[0] === m) || [m, m])[1];
 const arRoundName = (k, R) => k === R - 1 ? 'Finale' : k === R - 2 ? 'Demi-finales' : k === R - 3 ? 'Quarts de finale' : `Tour ${k + 1}`;
 let AR_OFF = 0; // décalage horloge serveur (ms)
 async function arClock() { try { const r = await fetch(SUPABASE_URL + '/rest/v1/', { method: 'HEAD', headers: { apikey: SUPABASE_ANON_KEY } }); const d = Date.parse(r.headers.get('date')); if (d) AR_OFF = d - Date.now(); } catch (e) { /* rien */ } }
@@ -3212,10 +3220,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function arRoom(m, t, mid) {
   if (!t) { m.innerHTML = '<div class="empty">Tournoi introuvable.</div>'; return; }
   const me = S.user.id, ref = arIsAdmin() || t.referees.includes(me);
-  let M = null, side = null, myPick = [], myBan = [], view = '', duel = null, saveT = null;
+  let M = null, side = null, myPick = [], myBan = [], myExtra = {}, view = '', duel = null, saveT = null, saveX = null;
   m.innerHTML = `<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><a class="small mute" href="#arene/${t.id}">← ${esc(t.name)}</a><span id="arHud" class="small"></span></div><div id="arBody"></div>`;
   const load = async () => { const { data } = await sb.from('arena_match').select('*').eq('id', mid).single(); return data; };
-  const loadPick = async () => { if (side == null) return; const { data } = await sb.from('arena_pick').select('team,ban,ban2').eq('match_id', mid).eq('side', side).maybeSingle(); myPick = (data?.team || []).map(Number); myBan = [data?.ban, data?.ban2].filter(x => x != null).map(Number); };
+  const loadPick = async () => { if (side == null) return; let { data, error } = await sb.from('arena_pick').select('team,ban,ban2,extra').eq('match_id', mid).eq('side', side).maybeSingle(); if (error) ({ data } = await sb.from('arena_pick').select('team,ban,ban2').eq('match_id', mid).eq('side', side).maybeSingle()); myExtra = data?.extra && typeof data.extra === 'object' ? data.extra : {}; myPick = (data?.team || []).map(Number); myBan = [data?.ban, data?.ban2].filter(x => x != null).map(Number); };
   const names = () => [arName(M.p1), arName(M.p2)];
   const hud = () => {
     const h = $('#arHud'); if (!h || !M) return;
@@ -3248,6 +3256,20 @@ async function arRoom(m, t, mid) {
     B.querySelectorAll('.ar-c').forEach(b => b.onclick = async () => { const id = +b.dataset.c; try { await arRpc('arena_set_ban', { mid, card: id }); myBan = nb > 1 ? [...myBan, id] : [id]; drawBan(); } catch (e) { /* toast déjà affiché */ } });
   }
 
+  // Assist + modules de l'équipe (04/12) : enregistrés à part (arena_set_extra), vérifiés par le serveur.
+  const extraSave = () => { clearTimeout(saveX); saveX = setTimeout(() => arRpc('arena_set_extra', { mid, extra: myExtra }).catch(() => { }), 250); };
+  function arExtraHTML() {
+    const as = myExtra.assist, opts = arPool().filter(c => c.c && !myPick.includes(c.id)).sort((x, y) => x.n.localeCompare(y.n));
+    const mods = myExtra.mods || {};
+    const modSel = (id, k) => { const L = mods[id] || [], v = L[k] || '', other = L[1 - k]; return `<select data-armod="${id}:${k}" style="width:auto;min-height:32px"><option value="">— module ${k + 1}</option>${AR_MODS.filter(([m]) => m !== other).map(([m, l]) => `<option value="${m}" ${v === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`; };
+    return `<div class="card" style="margin-top:10px"><b>Assist et modules</b> <span class="small mute">(comme dans le jeu : l'assist joue 2 fois dans le combat avec l'effet de son rôle ; 2 modules par carte, bonus du jeu)</span>
+      <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small">Assist :</span><select id="arAs" style="width:auto;min-height:32px"><option value="">Aucun</option>${opts.map(c => `<option value="${c.id}" ${as === c.id ? 'selected' : ''}>${esc(c.n)} · ${esc(AR_ROLES[c.c] || c.c)}</option>`).join('')}</select></div>
+      ${myPick.map(id => { const c = arCard(id); return c ? `<div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small" style="min-width:140px">${esc(c.n)}</span>${modSel(id, 0)}${modSel(id, 1)}</div>` : ''; }).join('')}</div>`;
+  }
+  function arExtraBind() {
+    const a = $('#arAs'); if (a) a.onchange = () => { const v = +a.value; if (v) myExtra.assist = v; else delete myExtra.assist; extraSave(); };
+    document.querySelectorAll('[data-armod]').forEach(sel => sel.onchange = () => { const [id, k] = sel.dataset.armod.split(':').map(Number); const mods = myExtra.mods = myExtra.mods || {}; const L = (mods[id] || []).slice(0, 2); L[k] = sel.value || null; const out = [...new Set(L.filter(Boolean))]; if (out.length) mods[id] = out; else delete mods[id]; extraSave(); drawPick(); });
+  }
   function drawPick() {
     view = 'pick'; const B = $('#arBody'), banned = (M.banned || []).map(Number);
     const bnTxt = banned.length ? `Bannies : <b>${banned.map(id => esc(arCard(id)?.n || id)).join(', ')}</b>` : 'Aucune carte bannie.';
@@ -3271,11 +3293,13 @@ async function arRoom(m, t, mid) {
     const rTxt = R.length ? `<p class="small">Règles : <b>${R.map(arRuleTxt).map(esc).join(' · ')}</b>${has('budget') ? ` · Points : <b>${used}/10</b>` : ''}</p>` : '';
     B.innerHTML = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Ton équipe</b><span class="small">${bnTxt}</span></div>${revHTML}
       <div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(myPick[i]); return c ? cardTile(c, t.stars, 'on', '') : '<div class="ar-c empty">Carte ' + (i + 1) + '</div>'; }).join('')}</div>
+      ${arExtraHTML()}
       <div class="row section"><button class="btn primary" id="arRdy" ${myPick.length === 3 ? '' : 'disabled'}>${M.ready[side] ? '✅ Prêt (annuler)' : 'Je suis prêt'}</button><span class="small">${M.ready[1 - side] ? '✅ Ton adversaire est prêt.' : 'Ton adversaire prépare son équipe…'}</span></div>
       ${rTxt}${t.rules?.budget ? `<p class="small mute">Règle libre : ${esc(t.rules.budget)} (vérifiée par l’arbitre)</p>` : ''}${M.note ? `<p class="small warn">${esc(M.note)}</p>` : ''}</div>
       <div class="ar-grid">${arPool().map(c => cardTile(c, t.stars, cls(c), why(c))).join('')}</div>`;
     B.querySelectorAll('.ar-grid .ar-c, .ar-team .ar-c[data-c]').forEach(b => b.onclick = () => { const id = +b.dataset.c; myPick = myPick.includes(id) ? myPick.filter(x => x !== id) : [...myPick, id].slice(0, 3); drawPick(); clearTimeout(saveT); saveT = setTimeout(() => arRpc('arena_set_pick', { mid, team: myPick }).catch(() => { }), 250); });
-    $('#arRdy').onclick = async () => { clearTimeout(saveT); try { await arRpc('arena_set_pick', { mid, team: myPick }); await arRpc('arena_ready', { mid, on_: !M.ready[side] }); } catch (e) { /* toast */ } };
+    $('#arRdy').onclick = async () => { clearTimeout(saveT); try { await arRpc('arena_set_pick', { mid, team: myPick }); clearTimeout(saveX); { const mx = {}; if (myExtra.assist && !myPick.includes(myExtra.assist)) mx.assist = myExtra.assist; const mo = {}; for (const id of myPick) if (myExtra.mods?.[id]?.length) mo[id] = myExtra.mods[id]; if (Object.keys(mo).length) mx.mods = mo; myExtra = mx; await arRpc('arena_set_extra', { mid, extra: mx }).catch(() => { }); } await arRpc('arena_ready', { mid, on_: !M.ready[side] }); } catch (e) { /* toast */ } };
+    arExtraBind();
   }
 
   async function arRefPanel() {
@@ -3290,7 +3314,8 @@ async function arRoom(m, t, mid) {
   async function drawCheck() {
     view = 'check'; const B = $('#arBody');
     const team = s => (s === 0 ? M.team1 : M.team2) || [];
-    const row = (s, lbl) => `<div style="margin-top:10px"><b>${esc(lbl)}</b><div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(+team(s)[i]); return c ? cardTile(c, t.stars, 'on') : '<div class="ar-c empty">—</div>'; }).join('')}</div></div>`;
+    const exTxt = s => { const x = (s === 0 ? M.extra1 : M.extra2) || {}, as = x.assist && arCard(x.assist); const md = Object.entries(x.mods || {}).map(([id, L]) => `${esc(arCard(+id)?.n || id)} : ${L.map(arModTxt).join(' + ')}`).join(' · '); return (as || md) ? `<p class="small">${as ? `Assist : <b>${esc(as.n)}</b>` : 'Pas d’assist'}${md ? ` · Modules : ${md}` : ''}</p>` : ''; };
+    const row = (s, lbl) => `<div style="margin-top:10px"><b>${esc(lbl)}</b><div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(+team(s)[i]); return c ? cardTile(c, t.stars, 'on') : '<div class="ar-c empty">—</div>'; }).join('')}</div>${exTxt(s)}</div>`;
     if (ref) {
       B.innerHTML = `<div class="card section"><b>⚖️ Équipes à valider</b><p class="small mute">Vérifie les deux équipes, puis lance le combat. Les joueurs attendent ta validation.</p>
         ${row(0, names()[0])}${row(1, names()[1])}
@@ -3368,14 +3393,16 @@ function arDuel(W, M0, side, t, nm, mid) {
   const spec = side == null, me = spec ? 0 : side;
   const toL = s => s == null ? s : s ^ me; // côté serveur → côté local
   const teamIds = s => (s === 0 ? M0.team1 : M0.team2).map(Number);
-  const A = teamIds(me).map(id => arUnit(arCard(id), t.stars)), B = teamIds(1 - me).map(id => arUnit(arCard(id), t.stars));
+  const ext = s => ((s === 0 ? M0.extra1 : M0.extra2) || {});
+  const A = teamIds(me).map(id => arUnit(arCard(id), t.stars, ext(me).mods?.[id])), B = teamIds(1 - me).map(id => arUnit(arCard(id), t.stars, ext(1 - me).mods?.[id]));
+  A.rs = me; B.rs = 1 - me; if (Number.isInteger(ext(me).assist)) A.assist = ext(me).assist; if (Number.isInteger(ext(1 - me).assist)) B.assist = ext(1 - me).assist;
   const E = W.BFDuel.engine;
   // Hasard identique sur tous les écrans : graine de la manche + numéro du coup.
   W.__arSeed = M0.seed | 0; W.__arIdx = 0;
   if (!W.__arWrapped) {
     const rng = salt => { let s = (W.__arSeed ^ Math.imul(W.__arIdx + 1, 2654435761) ^ salt) | 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
     const wrap = (fn, salt) => function () { const R = W.Math.random; W.Math.random = rng(salt); try { return fn.apply(this, arguments); } finally { W.Math.random = R; } };
-    W.duelAdvanceCore = wrap(W.duelAdvanceCore, 0x1F2E3D); W.duelAfter = wrap(W.duelAfter, 0x4C5B6A); W.__arWrapped = 1;
+    W.duelAdvanceCore = wrap(W.duelAdvanceCore, 0x1F2E3D); W.duelAfter = wrap(W.duelAfter, 0x4C5B6A); if (W.assistCast) W.assistCast = wrap(W.assistCast, 0x7A8B9C); W.__arWrapped = 1;
   }
   let moves = [], applied = 0, waiter = null, lastLen = 1, stopped = false;
   const key = M0.game + ':' + M0.seed;
@@ -3384,7 +3411,7 @@ function arDuel(W, M0, side, t, nm, mid) {
   const flush = () => {
     if (!waiter) return; const mv = moves[applied]; if (!mv) return;
     if (!spec && ((mv.s ^ me) !== 1)) return;
-    const w = waiter; waiter = null; const go = () => { if (!stopped) w({ i: mv.i, a: mv.a, t: mv.t }); };
+    const w = waiter; waiter = null; const go = () => { if (!stopped) w({ i: mv.i, a: mv.a, t: mv.t, ...(Number.isInteger(mv.as) ? { as: mv.as } : {}) }); };
     if (spec) { const d = (mv._at || 0) + 5000 - Date.now(); if (d > 0) setTimeout(go, d); else go(); } else go();
   };
   const send = (args, n = 0) => sb.rpc('arena_move', args).then(({ error }) => {
@@ -3399,7 +3426,7 @@ function arDuel(W, M0, side, t, nm, mid) {
       const h = H[k]; applied++; W.__arIdx = applied;
       if (!spec && h.side === 0) { // mon coup : on l'envoie
         const D = h.D, res = winL(D), idx = applied - 1;
-        send({ mid, idx, mv: { i: h.mv.i, a: h.mv.a, t: h.mv.t }, nxt: D.winner == null ? (D.s ^ me) : null, res: res == null ? null : res < 0 ? -1 : (res ^ me) });
+        send({ mid, idx, mv: { i: h.mv.i, a: h.mv.a, t: h.mv.t, ...(Number.isInteger(h.mv.as) ? { as: h.mv.as } : {}) }, nxt: D.winner == null ? (D.s ^ me) : null, res: res == null ? null : res < 0 ? -1 : (res ^ me) });
       }
     }
     lastLen = H.length;

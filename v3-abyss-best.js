@@ -60,7 +60,8 @@ export async function abyssBestPage(m, ctx = {}) {
       const T3 = L.slice(0, 5).map(x => x.t);
       L = rank(T3, await rateAll(T3.map(t => t.map(unit)), 200, k => prog('Étape 3/4 : 5 meilleures × 200 combats', .7 + k * .3), 9001));
       // Étape 4 : LE STRATÈGE rejoue les 10 meilleures (il choisit chaque coup en simulant la suite) : c'est son résultat qui fait le classement.
-      const T4 = [...new Set([...T3, ...T2.slice(0, 10)])].slice(0, 10), SF = 6;
+      // 04/12 (ticket Karu) : 6 combats donnaient 0, 33 ou 50 % pour la même équipe d'une recherche à l'autre : 20 combats sur les 6 meilleures.
+      const T4 = [...new Set([...T3, ...T2.slice(0, 10)])].slice(0, 6), SF = 20;
       const ST = new Array(T4.length); { const parts = Array.from({ length: NW }, () => []); T4.forEach((t, i) => parts[i % NW].push(i)); const dn = new Array(T4.length).fill(0);
         await Promise.all(parts.map((idx, k) => (async () => { for (const i of idx) { ST[i] = await ask(k, { kind: 'stratRate', team: T4[i].map(unit), n: SF, rollouts: 6, seed: 5000, assist: 408 }, p => { dn[i] = p; prog(`Étape 4/4 : le Stratège rejoue les ${T4.length} meilleures × ${SF} combats`, dn.reduce((a, b) => a + b, 0) / T4.length); }); } })())); }
       const simple = new Map(L.map(x => [x.t, x.r]));
