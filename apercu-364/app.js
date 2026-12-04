@@ -1259,9 +1259,9 @@ const copyText = async txt => { let ok = false; try { await navigator.clipboard.
   if (ok) toast('Message copié : colle-le sur Discord'); else prompt('Copie ce message :', txt); };
 const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable : recharge la page');
 let collInflight = null;
-// Egress (02/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 7 jours (ou sans copie locale).
+// Egress (02/12, 04/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 30 jours (ou sans copie locale). Les lignes ne sont jamais supprimées (upsert), les deltas suffisent.
 async function collDelta() {
-  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 7 * 864e5) return false;
+  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 30 * 864e5) return false;
   const since = new Date(Date.parse(c) - 15 * 60000).toISOString(), sel = 'user_id,universe,owned,dupes,qty,updated_at';
   const out = []; for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('checklist').select(sel).gt('updated_at', since).order('updated_at').range(from, from + 999); if (error) return false; out.push(...(data || [])); if (!data || data.length < 1000) break; }
   for (const r of out) { const u = (S.coll[r.user_id] = S.coll[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; if (r.updated_at && r.updated_at > S.collMax) S.collMax = r.updated_at; }
