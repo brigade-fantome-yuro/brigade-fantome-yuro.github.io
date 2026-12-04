@@ -10,7 +10,7 @@ function bfUnit(u){u=u||{};var c=(u.id!=null&&cards.find(function(x){return x.id
  var x=towerUnit(src);var hp=u.hp||u.maxHp,atk=u.atk||u.attack;
  if(hp>0)x.maxHp=x.hp=Math.round(hp);else if(u.stars>0&&c){var m=cardStarMultiplier(u.stars);x.maxHp=x.hp=Math.round(x.maxHp*m);x.attack=Math.round(x.attack*m);}
  if(atk>0)x.attack=Math.round(atk);
- if(Array.isArray(u.mods)&&u.mods.length)towerApplyMods(x,u.mods,c||src);
+ if(Array.isArray(u.mods)&&u.mods.length){var mm=u.mods.map(function(m){return typeof m==='string'?{s:m,v:(typeof ECO_MODULE_BONUS!=='undefined'&&ECO_MODULE_BONUS[m])||0}:m;}).filter(function(m){return m&&m.s&&m.v;}).slice(0,2);if(mm.length)towerApplyMods(x,mm,c||src);}
  if(u.image)x.image=u.image;x.cooldown=0;return x;}
 function bfDayNow(day){if(!day)return Date.now();var t=Date.now();for(var k=0;k<7;k++){var n=t+k*864e5;if(towerDayType(n)===day)return n;}return t;}
 // Chambre du château : gardiens tirés comme dans le jeu, dans TOUT le catalogue du jeu (type du jour, techniques des gardiens dès la chambre 50). Le catalogue envoyé par le site est ignoré.

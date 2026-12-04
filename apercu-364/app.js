@@ -3037,7 +3037,10 @@ const arVil = c => !!S.arVil?.has(c.id);
 const arPool = () => (S.kb.cards || []).filter(c => c.r !== 'Transcendant');
 const arCard = id => (S.kb.cards || []).find(c => c.id === +id);
 const arName = id => S.members?.find(p => p.id === id)?.discord || (id ? 'Joueur' : '—');
-const arUnit = (c, st) => { const s = statsAt(c, st); return { name: c.n, rarity: 'Secret', image: lrImg(c), hp: s.hp, atk: s.atk }; };
+const arUnit = (c, st, mods) => { const s = statsAt(c, st); return { name: c.n, rarity: 'Secret', image: lrImg(c), hp: s.hp, atk: s.atk, ...(Array.isArray(mods) && mods.length ? { mods: mods.slice(0, 2) } : {}) }; };
+// Modules et assist de l'arène (04/12) : 2 modules au choix par carte (bonus du jeu), assist comme dans le jeu (une LR avec un rôle, hors équipe, non soumise aux règles).
+const AR_MODS = [['hp', 'PV'], ['atk', 'ATQ'], ['spd', 'Vitesse'], ['crit', 'Critique']];
+const arModTxt = m => (AR_MODS.find(x => x[0] === m) || [m, m])[1];
 const arRoundName = (k, R) => k === R - 1 ? 'Finale' : k === R - 2 ? 'Demi-finales' : k === R - 3 ? 'Quarts de finale' : `Tour ${k + 1}`;
 let AR_OFF = 0; // décalage horloge serveur (ms)
 async function arClock() { try { const r = await fetch(SUPABASE_URL + '/rest/v1/', { method: 'HEAD', headers: { apikey: SUPABASE_ANON_KEY } }); const d = Date.parse(r.headers.get('date')); if (d) AR_OFF = d - Date.now(); } catch (e) { /* rien */ } }
@@ -3217,10 +3220,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function arRoom(m, t, mid) {
   if (!t) { m.innerHTML = '<div class="empty">Tournoi introuvable.</div>'; return; }
   const me = S.user.id, ref = arIsAdmin() || t.referees.includes(me);
-  let M = null, side = null, myPick = [], myBan = [], view = '', duel = null, saveT = null;
+  let M = null, side = null, myPick = [], myBan = [], myExtra = {}, view = '', duel = null, saveT = null, saveX = null;
   m.innerHTML = `<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><a class="small mute" href="#arene/${t.id}">← ${esc(t.name)}</a><span id="arHud" class="small"></span></div><div id="arBody"></div>`;
   const load = async () => { const { data } = await sb.from('arena_match').select('*').eq('id', mid).single(); return data; };
-  const loadPick = async () => { if (side == null) return; const { data } = await sb.from('arena_pick').select('team,ban,ban2').eq('match_id', mid).eq('side', side).maybeSingle(); myPick = (data?.team || []).map(Number); myBan = [data?.ban, data?.ban2].filter(x => x != null).map(Number); };
+  const loadPick = async () => { if (side == null) return; let { data, error } = await sb.from('arena_pick').select('team,ban,ban2,extra').eq('match_id', mid).eq('side', side).maybeSingle(); if (error) ({ data } = await sb.from('arena_pick').select('team,ban,ban2').eq('match_id', mid).eq('side', side).maybeSingle()); myExtra = data?.extra && typeof data.extra === 'object' ? data.extra : {}; myPick = (data?.team || []).map(Number); myBan = [data?.ban, data?.ban2].filter(x => x != null).map(Number); };
   const names = () => [arName(M.p1), arName(M.p2)];
   const hud = () => {
     const h = $('#arHud'); if (!h || !M) return;
@@ -3253,6 +3256,20 @@ async function arRoom(m, t, mid) {
     B.querySelectorAll('.ar-c').forEach(b => b.onclick = async () => { const id = +b.dataset.c; try { await arRpc('arena_set_ban', { mid, card: id }); myBan = nb > 1 ? [...myBan, id] : [id]; drawBan(); } catch (e) { /* toast déjà affiché */ } });
   }
 
+  // Assist + modules de l'équipe (04/12) : enregistrés à part (arena_set_extra), vérifiés par le serveur.
+  const extraSave = () => { clearTimeout(saveX); saveX = setTimeout(() => arRpc('arena_set_extra', { mid, extra: myExtra }).catch(() => { }), 250); };
+  function arExtraHTML() {
+    const as = myExtra.assist, opts = arPool().filter(c => c.c && !myPick.includes(c.id)).sort((x, y) => x.n.localeCompare(y.n));
+    const mods = myExtra.mods || {};
+    const modSel = (id, k) => { const v = (mods[id] || [])[k] || ''; return `<select data-armod="${id}:${k}" style="width:auto;min-height:32px"><option value="">— module ${k + 1}</option>${AR_MODS.map(([m, l]) => `<option value="${m}" ${v === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`; };
+    return `<div class="card" style="margin-top:10px"><b>Assist et modules</b> <span class="small mute">(comme dans le jeu : l'assist joue 2 fois dans le combat avec l'effet de son rôle ; 2 modules par carte, bonus du jeu)</span>
+      <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small">Assist :</span><select id="arAs" style="width:auto;min-height:32px"><option value="">Aucun</option>${opts.map(c => `<option value="${c.id}" ${as === c.id ? 'selected' : ''}>${esc(c.n)} · ${esc(AR_ROLES[c.c] || c.c)}</option>`).join('')}</select></div>
+      ${myPick.map(id => { const c = arCard(id); return c ? `<div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small" style="min-width:140px">${esc(c.n)}</span>${modSel(id, 0)}${modSel(id, 1)}</div>` : ''; }).join('')}</div>`;
+  }
+  function arExtraBind() {
+    const a = $('#arAs'); if (a) a.onchange = () => { const v = +a.value; if (v) myExtra.assist = v; else delete myExtra.assist; extraSave(); };
+    document.querySelectorAll('[data-armod]').forEach(sel => sel.onchange = () => { const [id, k] = sel.dataset.armod.split(':').map(Number); const mods = myExtra.mods = myExtra.mods || {}; const L = (mods[id] || []).slice(0, 2); L[k] = sel.value || null; const out = L.filter(Boolean); if (out.length) mods[id] = out; else delete mods[id]; extraSave(); drawPick(); });
+  }
   function drawPick() {
     view = 'pick'; const B = $('#arBody'), banned = (M.banned || []).map(Number);
     const bnTxt = banned.length ? `Bannies : <b>${banned.map(id => esc(arCard(id)?.n || id)).join(', ')}</b>` : 'Aucune carte bannie.';
@@ -3276,11 +3293,13 @@ async function arRoom(m, t, mid) {
     const rTxt = R.length ? `<p class="small">Règles : <b>${R.map(arRuleTxt).map(esc).join(' · ')}</b>${has('budget') ? ` · Points : <b>${used}/10</b>` : ''}</p>` : '';
     B.innerHTML = `<div class="card section"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b>Ton équipe</b><span class="small">${bnTxt}</span></div>${revHTML}
       <div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(myPick[i]); return c ? cardTile(c, t.stars, 'on', '') : '<div class="ar-c empty">Carte ' + (i + 1) + '</div>'; }).join('')}</div>
+      ${arExtraHTML()}
       <div class="row section"><button class="btn primary" id="arRdy" ${myPick.length === 3 ? '' : 'disabled'}>${M.ready[side] ? '✅ Prêt (annuler)' : 'Je suis prêt'}</button><span class="small">${M.ready[1 - side] ? '✅ Ton adversaire est prêt.' : 'Ton adversaire prépare son équipe…'}</span></div>
       ${rTxt}${t.rules?.budget ? `<p class="small mute">Règle libre : ${esc(t.rules.budget)} (vérifiée par l’arbitre)</p>` : ''}${M.note ? `<p class="small warn">${esc(M.note)}</p>` : ''}</div>
       <div class="ar-grid">${arPool().map(c => cardTile(c, t.stars, cls(c), why(c))).join('')}</div>`;
     B.querySelectorAll('.ar-grid .ar-c, .ar-team .ar-c[data-c]').forEach(b => b.onclick = () => { const id = +b.dataset.c; myPick = myPick.includes(id) ? myPick.filter(x => x !== id) : [...myPick, id].slice(0, 3); drawPick(); clearTimeout(saveT); saveT = setTimeout(() => arRpc('arena_set_pick', { mid, team: myPick }).catch(() => { }), 250); });
-    $('#arRdy').onclick = async () => { clearTimeout(saveT); try { await arRpc('arena_set_pick', { mid, team: myPick }); await arRpc('arena_ready', { mid, on_: !M.ready[side] }); } catch (e) { /* toast */ } };
+    $('#arRdy').onclick = async () => { clearTimeout(saveT); try { await arRpc('arena_set_pick', { mid, team: myPick }); clearTimeout(saveX); { const mx = {}; if (myExtra.assist && !myPick.includes(myExtra.assist)) mx.assist = myExtra.assist; const mo = {}; for (const id of myPick) if (myExtra.mods?.[id]?.length) mo[id] = myExtra.mods[id]; if (Object.keys(mo).length) mx.mods = mo; myExtra = mx; await arRpc('arena_set_extra', { mid, extra: mx }).catch(() => { }); } await arRpc('arena_ready', { mid, on_: !M.ready[side] }); } catch (e) { /* toast */ } };
+    arExtraBind();
   }
 
   async function arRefPanel() {
@@ -3295,7 +3314,8 @@ async function arRoom(m, t, mid) {
   async function drawCheck() {
     view = 'check'; const B = $('#arBody');
     const team = s => (s === 0 ? M.team1 : M.team2) || [];
-    const row = (s, lbl) => `<div style="margin-top:10px"><b>${esc(lbl)}</b><div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(+team(s)[i]); return c ? cardTile(c, t.stars, 'on') : '<div class="ar-c empty">—</div>'; }).join('')}</div></div>`;
+    const exTxt = s => { const x = (s === 0 ? M.extra1 : M.extra2) || {}, as = x.assist && arCard(x.assist); const md = Object.entries(x.mods || {}).map(([id, L]) => `${esc(arCard(+id)?.n || id)} : ${L.map(arModTxt).join(' + ')}`).join(' · '); return (as || md) ? `<p class="small">${as ? `Assist : <b>${esc(as.n)}</b>` : 'Pas d’assist'}${md ? ` · Modules : ${md}` : ''}</p>` : ''; };
+    const row = (s, lbl) => `<div style="margin-top:10px"><b>${esc(lbl)}</b><div class="ar-team">${[0, 1, 2].map(i => { const c = arCard(+team(s)[i]); return c ? cardTile(c, t.stars, 'on') : '<div class="ar-c empty">—</div>'; }).join('')}</div>${exTxt(s)}</div>`;
     if (ref) {
       B.innerHTML = `<div class="card section"><b>⚖️ Équipes à valider</b><p class="small mute">Vérifie les deux équipes, puis lance le combat. Les joueurs attendent ta validation.</p>
         ${row(0, names()[0])}${row(1, names()[1])}
@@ -3373,14 +3393,16 @@ function arDuel(W, M0, side, t, nm, mid) {
   const spec = side == null, me = spec ? 0 : side;
   const toL = s => s == null ? s : s ^ me; // côté serveur → côté local
   const teamIds = s => (s === 0 ? M0.team1 : M0.team2).map(Number);
-  const A = teamIds(me).map(id => arUnit(arCard(id), t.stars)), B = teamIds(1 - me).map(id => arUnit(arCard(id), t.stars));
+  const ext = s => ((s === 0 ? M0.extra1 : M0.extra2) || {});
+  const A = teamIds(me).map(id => arUnit(arCard(id), t.stars, ext(me).mods?.[id])), B = teamIds(1 - me).map(id => arUnit(arCard(id), t.stars, ext(1 - me).mods?.[id]));
+  if (Number.isInteger(ext(me).assist)) A.assist = ext(me).assist; if (Number.isInteger(ext(1 - me).assist)) B.assist = ext(1 - me).assist;
   const E = W.BFDuel.engine;
   // Hasard identique sur tous les écrans : graine de la manche + numéro du coup.
   W.__arSeed = M0.seed | 0; W.__arIdx = 0;
   if (!W.__arWrapped) {
     const rng = salt => { let s = (W.__arSeed ^ Math.imul(W.__arIdx + 1, 2654435761) ^ salt) | 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
     const wrap = (fn, salt) => function () { const R = W.Math.random; W.Math.random = rng(salt); try { return fn.apply(this, arguments); } finally { W.Math.random = R; } };
-    W.duelAdvanceCore = wrap(W.duelAdvanceCore, 0x1F2E3D); W.duelAfter = wrap(W.duelAfter, 0x4C5B6A); W.__arWrapped = 1;
+    W.duelAdvanceCore = wrap(W.duelAdvanceCore, 0x1F2E3D); W.duelAfter = wrap(W.duelAfter, 0x4C5B6A); if (W.assistCast) W.assistCast = wrap(W.assistCast, 0x7A8B9C); W.__arWrapped = 1;
   }
   let moves = [], applied = 0, waiter = null, lastLen = 1, stopped = false;
   const key = M0.game + ':' + M0.seed;
@@ -3389,7 +3411,7 @@ function arDuel(W, M0, side, t, nm, mid) {
   const flush = () => {
     if (!waiter) return; const mv = moves[applied]; if (!mv) return;
     if (!spec && ((mv.s ^ me) !== 1)) return;
-    const w = waiter; waiter = null; const go = () => { if (!stopped) w({ i: mv.i, a: mv.a, t: mv.t }); };
+    const w = waiter; waiter = null; const go = () => { if (!stopped) w({ i: mv.i, a: mv.a, t: mv.t, ...(Number.isInteger(mv.as) ? { as: mv.as } : {}) }); };
     if (spec) { const d = (mv._at || 0) + 5000 - Date.now(); if (d > 0) setTimeout(go, d); else go(); } else go();
   };
   const send = (args, n = 0) => sb.rpc('arena_move', args).then(({ error }) => {
@@ -3404,7 +3426,7 @@ function arDuel(W, M0, side, t, nm, mid) {
       const h = H[k]; applied++; W.__arIdx = applied;
       if (!spec && h.side === 0) { // mon coup : on l'envoie
         const D = h.D, res = winL(D), idx = applied - 1;
-        send({ mid, idx, mv: { i: h.mv.i, a: h.mv.a, t: h.mv.t }, nxt: D.winner == null ? (D.s ^ me) : null, res: res == null ? null : res < 0 ? -1 : (res ^ me) });
+        send({ mid, idx, mv: { i: h.mv.i, a: h.mv.a, t: h.mv.t, ...(Number.isInteger(h.mv.as) ? { as: h.mv.as } : {}) }, nxt: D.winner == null ? (D.s ^ me) : null, res: res == null ? null : res < 0 ? -1 : (res ^ me) });
       }
     }
     lastLen = H.length;

@@ -15,7 +15,7 @@
     if(!o.picks&&queued&&D.winner==null)picks[queued.side]={active:queued.mv.i,action:queued.mv.a};
     var fin=D.winner!=null&&!o.mid,t=Date.now();
     var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t),kind:'ranked',
-      battle:D.tb?{teams:[b.players,b.enemies],turn:D.s==null?0:D.s,next:Number.isInteger(D.next)?D.next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,winner:fin?D.winner:null,soloAssist:null}:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
+      battle:D.tb?{teams:[b.players,b.enemies],turn:D.s==null?0:D.s,next:Number.isInteger(D.next)?D.next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,winner:fin?D.winner:null,assists:b.assists?[b.assists[0],b.assists[1]]:undefined,soloAssist:o.solo||null}:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
         sim:{ex:D.ex||1,picks:picks,pending:o.pending||null,order:o.order||null,flip:!!o.flip},winner:fin?D.winner:null,soloAssist:null},
       eloDelta:[0,0],eloBefore:[0,0]};
     return {profile:{elo:0,wins:0,losses:0,draws:0},queue:null,match:m,history:[]};}
@@ -31,9 +31,9 @@
   function fresh(){gen++;rankedUI.seen={};rankedUI.seenAt={};try{rankedFinishVisual();}catch(e){}rankedUI.pendingSnapshot=null;rankedUI.active=0;rankedUI.target=0;push(snapshot());}
   function record(from,side,mv,after){H=H.slice(0,I+1);H.push({D:after,from:from,side:side,mv:mv});I=H.length-1;}
   // Un camp choisit (coup secret). Renvoie false si le coup est impossible.
-  function choose(side,mv){if(!D||D.winner!=null||D.s!==side)return false;var from=D,R;if(D.tb&&Number.isInteger(D.next))mv={i:D.next,a:mv.a,t:mv.t};try{R=EN().step(D,mv);}catch(e){return false;}
+  function choose(side,mv){if(!D||D.winner!=null||D.s!==side)return false;var from=D,R;if(D.tb&&Number.isInteger(D.next))mv=Object.assign({},mv,{i:D.next});try{R=EN().step(D,mv);}catch(e){return false;}
     record(from,side,mv,R);D=R;
-    if(R.tb){var st={side:side,prev:from.b,b:R.b,mv:R.last?{i:R.last.i,a:R.last.a,t:R.last.t}:mv};push(snapshot({last:lastOf(st)}));next();return true;}
+    if(R.tb){var st={side:side,prev:from.b,b:R.b,mv:R.last?{i:R.last.i,a:R.last.a,t:R.last.t}:mv},ar=R.last&&R.last.ar,aa=ar&&R.b.assists&&R.b.assists[side],solo=ar?Object.assign({},ar,{side:side,key:aa&&aa.key,name:aa&&aa.name,image:aa&&aa.image,at:Date.now()}):null;try{rankedUI.assistTarget=null;}catch(e){}push(snapshot({last:lastOf(st),solo:solo}));next();return true;}
     if(R.pk&&R.seq==null){push(snapshot());next();return true;}
     play(from,R);return true;}
   // Révélation de l'échange : les deux actions s'animent l'une après l'autre, comme sur le serveur du jeu.
@@ -70,7 +70,7 @@
     if(action==='abandon'){gen++;aiTok++;queued=null;D=Object.assign({},D,{winner:1-s});if(O.onQuit&&O.abandonQuits)return O.onQuit();push(snapshot());return;}
     if(action==='timeout')return;
     if(D.winner!=null||playing||isAi(s))return;
-    var mv={i:(D.tb&&Number.isInteger(D.next)&&D.s===s)?D.next:(rankedUI.active|0),a:action,t:rankedUI.target|0},pb=D.b;var mine=team(pb,s)[mv.i];
+    var mv={i:(D.tb&&Number.isInteger(D.next)&&D.s===s)?D.next:(rankedUI.active|0),a:action,t:rankedUI.target|0},pb=D.b;if(Number.isInteger(rankedUI.assistTarget))mv.as=rankedUI.assistTarget;var mine=team(pb,s)[mv.i];
     if(!duelReady(mine)){note('Cette carte a déjà joué, est figée ou K.O.');return;}
     var foes=team(pb,1-s);if(!foes[mv.t]||foes[mv.t].hp<=0||foes[mv.t].banished){var t=foes.findIndex(function(u){return u.hp>0&&!u.banished;});mv.t=t<0?0:t;}
     // Coup vérifié tout de suite avec le moteur du jeu.

@@ -4,7 +4,7 @@
 // (pas K.O., pas étourdie). Quand plus aucune carte n'est prête des deux côtés, fin de manche (mêmes effets que la fin de tour du jeu).
 // Pour les simulateurs, les deux choix d'un échange sont faits l'un après l'autre : le premier reste en attente (D.pk) sans changer le combat,
 // le second déclenche l'échange. Les actions possibles : attaque, technique, et les techniques spéciales (ultime, HOLLOW PURPLE, RAGE).
-function duelSw(b){var o=Object.assign({},b);o.players=b.enemies;o.enemies=b.players;return o;}
+function duelSw(b){var o=Object.assign({},b);o.players=b.enemies;o.enemies=b.players;if(b.assists)o.assists=[b.assists[1],b.assists[0]];return o;}
 function duelPersp(b,side){return side?duelSw(b):b;}
 function duelReady(u){return !!u&&u.hp>0&&!u.acted&&!u.banished&&(!(u.frozen>0)||rimuruSelfCleanse(u));}
 function duelAvail(team){return team.some(duelReady);}
@@ -23,7 +23,9 @@ function duelRoundTicks(b){
   for(const s of sides)for(const p of s[0]){p.acted=false;p.cooldown=Math.max(0,(p.cooldown||0)-1);tickGalaxyTired(p);delete p.struck;}
   b.log=b.log.slice(-30);
 }
-function duelStart(A,B,starter){var b={room:1,players:A.map(bfUnit),enemies:B.map(bfUnit),turn:1,alt:0,result:null,log:['Le combat ranked commence. À chaque échange, la carte la plus rapide joue en premier.']};return {b:b,s:starter,last:1-starter,winner:null,pk:null,ex:1,first:starter};}
+// Assist (04/12, arène) : A.assist / B.assist = id de la carte d'assist, comme dans le jeu (assistCreate : une carte avec un rôle, hors équipe).
+function duelAssistOf(T,units){var id=T&&T.assist;if(!Number.isInteger(id)||typeof assistCreate!=='function')return null;try{var c=cards.find(function(x){return x.id===id;});var a=c?assistCreate(c,units.map(function(u){return u.cardId;})):null;if(a){a.key=String(id);a.name=c.name;a.image=c.image;}return a;}catch(e){return null;}}
+function duelStart(A,B,starter){var b={room:1,players:A.map(bfUnit),enemies:B.map(bfUnit),turn:1,alt:0,result:null,assists:null,log:['Le combat ranked commence. À chaque échange, la carte la plus rapide joue en premier.']};var a0=duelAssistOf(A,b.players),a1=duelAssistOf(B,b.enemies);if(a0||a1)b.assists=[a0,a1];else delete b.assists;return {b:b,s:starter,last:1-starter,winner:null,pk:null,ex:1,first:starter};}
 function duelName(u){return u&&(u.shadowName||u.name)||'?';}
 // Action d'un camp dans le combat vu en absolu ; replis comme dans le jeu (rkSimRun) : autre cible, puis attaque.
 function duelRun(b,side,p){var pb=duelPersp(b,side),T=duelTargets(pb),alt=T.length?T[0]:-1;
@@ -92,9 +94,11 @@ function duelPolicyStep(D){var m=duelPolicy(D);if(!m)return null;for(const a of 
 function tbStart(A,B,starter){var D=duelStart(A,B,starter|0);D.tb=1;D.b.log=['Le combat ranked commence. Chaque carte joue à son tour, de la plus rapide à la plus lente (les deux équipes mélangées).'];return tbAdvance(D);}
 function tbOrder(b){var L=[];[0,1].forEach(function(s){duelTeam(b,s).forEach(function(u,i){if(duelReady(u))L.push({s:s,i:i,u:u});});});L.sort(function(x,y){return speedCmp(x.u,y.u)||x.s-y.s||x.i-y.i;});return L;}
 function tbAdvance(D){var b=D.b;for(var g=0;g<6;g++){var w=duelWinner(b);if(w!=null){D.winner=w;D.s=null;D.next=null;return D;}var L=tbOrder(b);if(L.length){D.s=L[0].s;D.next=L[0].i;return D;}if(g&&b===D.b)b=D.b=structuredClone(b);duelRoundTicks(b);if(b.turn>60){D.winner=duelHpCap(b);D.s=null;D.next=null;return D;}}D.winner=duelHpCap(b);return D;}
-function tbStep(D,mv){if(D.winner!=null)throw Error('Match terminé.');var side=D.s,i=Number.isInteger(D.next)?D.next:mv.i;var r=duelRun(D.b,side,{i:i,a:mv.a,t:mv.t});if(!r)throw Error('Action impossible.');
+// Assist joué avec l'action (comme le ranked du jeu : la cible d'assist part avec le coup). Effet : assistCast du jeu.
+function tbAssist(b,side,as){if(!Number.isInteger(as)||!b.assists)return null;var pb=duelPersp(b,side),a=pb.assists&&pb.assists[0];if(!a||typeof assistCast!=='function')return null;var r=assistCast(a,pb.players,pb.enemies,as);try{var who=(r.side==='foe'?pb.enemies:pb.players)[as];b.log=(b.log||[]).concat([typeof assistLogText==='function'?assistLogText(r,who&&who.name):'ASSIST']).slice(-30);}catch(e){}return r;}
+function tbStep(D,mv){if(D.winner!=null)throw Error('Match terminé.');var side=D.s,i=Number.isInteger(D.next)?D.next:mv.i;var B0=D.b,AR=null;if(Number.isInteger(mv.as)){B0=structuredClone(D.b);AR=tbAssist(B0,side,mv.as);}var r=duelRun(B0,side,{i:i,a:mv.a,t:mv.t});if(!r)throw Error('Action impossible.');
   var b=r.b;b.log=b.log.filter(function(x){return !/^Chambre \d+ conquise|^Défaite\. Ton record/.test(x);}).slice(-30);
-  var N={b:b,s:null,next:null,winner:null,tb:1,first:D.first,ex:(D.ex||1)+1,last:{side:side,i:i,a:r.a,t:r.t}};return tbAdvance(N);}
+  var N={b:b,s:null,next:null,winner:null,tb:1,first:D.first,ex:(D.ex||1)+1,last:{side:side,i:i,a:r.a,t:r.t,as:AR?mv.as:undefined,ar:AR||undefined}};return tbAdvance(N);}
 // Coup de l'IA du jeu pour la carte qui doit jouer.
 function tbPolicy(D){if(D.winner!=null||D.s==null)return null;var b=structuredClone(D.b);duelTeam(b,D.s).forEach(function(u,k){if(k!==D.next)u.acted=true;});var X={b:b,s:D.s,last:1-D.s,winner:null,pk:null,ex:D.ex||1,first:D.first};var m=duelPolicy(X);if(!m)return null;return {i:D.next,t:m.t,order:m.order};}
 function tbPolicyStep(D){var m=tbPolicy(D);if(!m)return null;for(var k=0;k<m.order.length;k++){try{return {D:tbStep(D,{i:m.i,a:m.order[k],t:m.t}),mv:{i:m.i,a:m.order[k],t:m.t}};}catch(e){}}try{var pb=duelPersp(D.b,D.s),T=duelTargets(pb);return {D:tbStep(D,{i:D.next,a:'attack',t:T[0]}),mv:{i:D.next,a:'attack',t:T[0]}};}catch(e){}return null;}
