@@ -1363,10 +1363,14 @@ function collectionWizard(U, coll, save, refresh) {
 // Index nom → clés construit une seule fois par table de prix (avant : parcours de toutes les clés pour chaque carte, très lent).
 const CPX = new WeakMap();
 function cpIdx(M) { let ix = CPX.get(M); if (!ix) { ix = new Map(); for (const k of Object.keys(M)) { const n = k.slice(0, k.lastIndexOf('|')); const a = ix.get(n); if (a) a.push(k); else ix.set(n, [k]); } CPX.set(M, ix); } return ix; }
+// 04/12 : médiane 14 j calculée sur les ventes déjà chargées (S.sales, copie locale + lecture incrémentale) : à jour sans lecture Supabase en plus.
+// Seulement pour les noms uniques au catalogue (les ventes ne portent que le nom de la carte) ; sinon le guide publié (card_prices) sert.
+let SM14 = null; const salesMed14 = name => { if (!S.sales?.length) return null; if (!SM14 || SM14.src !== S.sales) { const t0 = Date.now() - 14 * 864e5, m = new Map(); for (const x of S.sales) if (x.ts >= t0 && +x.price > 0) { const a = m.get(x.card); if (a) a.push(+x.price); else m.set(x.card, [+x.price]); } SM14 = { src: S.sales, m }; } const v = SM14.m.get(name); if (!v?.length) return null; v.sort((a, b) => a - b); const k = v.length >> 1; return [v.length % 2 ? v[k] : Math.round((v[k - 1] + v[k]) / 2), v.length]; };
+let DUPN = null; const dupNames = () => DUPN && DUPN.k === S.kb ? DUPN.s : (DUPN = { k: S.kb, s: (() => { const seen = new Set(), d = new Set(); for (const c of S.kb?.card_catalog?.cards || []) { if (seen.has(c[1])) d.add(c[1]); seen.add(c[1]); } return d; })() }).s;
 function cardPrice(name, series) { const pick = M => { let v = M[name + '|' + series]; if (v == null) { const ks = cpIdx(M).get(name) || []; if (ks.length === 1) v = M[ks[0]]; } return v; };
   // Nouvelles LR du 02/12 qui portent le nom d'une ancienne carte (Kokushibo, Kirito, Benimaru, Higuruma…) : les ventes relevées sont celles de l'ancienne carte (≈ 10 000 KI).
   // Une LR ne se vend jamais à ce prix : on ignore ces ventes et on prend le prix en vente.
-  let v = pick(S.kb.card_prices?.p || {}); if (v && v[0] < 30000 && lrNameSet().has(name)) v = null;
+  let v = !dupNames().has(name) ? salesMed14(name) : null; if (!v) v = pick(S.kb.card_prices?.p || {}); if (v && v[0] < 30000 && lrNameSet().has(name)) v = null;
   if (v) return { med: v[0], n: v[1] }; const l = pick(S.kb.card_prices?.l || {}); return l ? { med: l, list: true } : null; }
 let LRNS = null; const lrNameSet = () => LRNS && LRNS.k === S.kb ? LRNS.s : (LRNS = { k: S.kb, s: new Set((S.kb?.card_catalog?.cards || []).filter(c => c[3] === 'S' && !c[5]).map(c => c[1])) }).s;
 // Ce qu'il manque pour compléter chaque univers du Prestige, avec le prix réel de chaque carte manquante.
