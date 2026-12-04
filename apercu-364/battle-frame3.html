@@ -44,7 +44,9 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
   else for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
   window.__bfGame=usedLive?('live '+(LIVE.at||'')):'local';
   // L'écran d'accueil du jeu (collection, navigation) ne s'affiche jamais dans le cadre : seul l'écran de combat compte.
-  try{window.switchView=function(){};}catch(e){}try{var vr=document.getElementById('viewRoot');if(vr&&!vr.querySelector('.combat-page,.ranked-page,.infinity-page'))vr.innerHTML='';}catch(e){}
+  try{window.switchView=function(){};}catch(e){}
+  // Messages du jeu (« technique déjà utilisée », « action impossible »…) : affichés par le site (avant : le jeu cherchait son bandeau #toast, absent du cadre, et plantait).
+  try{window.notify=function(m){try{if(window.__bfNotify)window.__bfNotify(String(m||''));}catch(e){}};}catch(e){}try{var vr=document.getElementById('viewRoot');if(vr&&!vr.querySelector('.combat-page,.ranked-page,.infinity-page'))vr.innerHTML='';}catch(e){}
   await load('engine3.js?v='+v);try{window.__G0={renderInfinity:renderInfinity,infinityScheduleAuto:infinityScheduleAuto,performInfinityAction:performInfinityAction,infinityResultHTML:infinityResultHTML,infinityAnimate:infinityAnimate};}catch(e){}await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);await load('ranked-frame.js?v='+v);await load('castle-frame.js?v='+v);
   // Les cinématiques et transitions sont celles des scripts du jeu 3.0 chargés plus haut (plus de copies fx.js / yuro-ui.js, qui remplaçaient le code du jeu par d'anciennes versions).
   // yuro-ui.js : seulement l'écran « Match classé » et les volets (fonctions à part, il ne remplace rien du jeu).

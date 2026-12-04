@@ -8,6 +8,8 @@
 3. Changer `YV` (version du cache) dans `tools/build-engine3.py`.
 4. `python3 tools/build-engine3.py` → régénère `engine3.js`.
 5. `python3 tools/build-frame3.py` → régénère `frame3.js` (écran de combat).
+6. Écran de combat (`battle-frame3.html`) : il charge la version du jeu EN DIRECT listée dans `yuro-live.json` (scripts `js` + styles `css`, relevés dans l'onglet du jeu : `document.querySelectorAll('script[src],link[rel=stylesheet]')`). Mettre ce fichier à jour à chaque mise à jour du jeu ; si le jeu ne répond pas, le cadre se rabat sur `yuro3/` (liste FILES de `battle-frame3.html`, à garder égale à `yuro3/FILES.txt`).
+   Leçon du 04/12 : `yuro3/` mis à jour sans `battle-frame3.html` (scripts du 02/12 + styles du 02/12 dans le cadre) → écran décalé, compétences sans animation.
 
 Pièces sources : `engine3-body.js`, `engine3-duel.js` (ranked), `frame-glue-v2.js` (écran).
 
