@@ -494,9 +494,11 @@ async function accueil2(m) {
   try { const c = JSON.parse(localStorage.bf_cv || 'null'); if (c && c.u === S.user.id && Date.now() - c.t < 6 * 3600e3) last = { ...(last || {}), lr_value: c.v }; } catch (e) { /* rien */ }
   const v = $('#n2val'); if (v) v.innerHTML = `<span class="small mute">Valeur de ta collection</span><div class="cd">${last ? fmt(last.lr_value) + ' <span class="small mute">KI</span>' : '—'}</div>${last && first && last !== first ? `<span class="small ${last.lr_value >= first.lr_value ? 'up' : 'down'}">${last.lr_value >= first.lr_value ? '▲ +' : '▼ '}${fmt(last.lr_value - first.lr_value)} KI depuis le ${new Date(first.day).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>` : ''}<span class="small mute">${me ? String(me.pct).replace('.', ',') + ' % du jeu' : ''}${S.mylr?.cards ? ` · ${Object.keys(S.mylr.cards).length} LR` : ''}</span><a class="btn ghost" href="#collection/A/moi" style="margin-top:8px;min-height:38px">Voir ma collection</a>`;
   // Échanges possibles : chargés en arrière-plan (collections des membres).
-  (async () => { try { await ensureColl(); const mine = myColl(); let n = 0, ppl = new Set();
-      const per = [];
-      for (const p of S.members || []) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}; let k = 0; for (const [u, r] of Object.entries(th)) for (const c of r.dupes || []) if (!mine[u]?.owned?.has(c)) k++; if (k) { per.push([p, k]); n += k; ppl.add(p.id); } }
+  (async () => { try { let n = 0, ppl = new Set();
+      const per = [], rows = await dupesForMe();
+      if (rows) { const byId = new Map((S.members || []).map(p => [p.id, p])), cnt = new Map(); for (const r of rows) { const p = byId.get(r.holder); if (!p || !p.share) continue; cnt.set(p, (cnt.get(p) || 0) + 1); } for (const [p, k] of cnt) { per.push([p, k]); n += k; ppl.add(p.id); } }
+      else { await ensureColl(); const mine = myColl();
+      for (const p of S.members || []) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}; let k = 0; for (const [u, r] of Object.entries(th)) for (const c of r.dupes || []) if (!mine[u]?.owned?.has(c)) k++; if (k) { per.push([p, k]); n += k; ppl.add(p.id); } } }
       per.sort((x, y) => y[1] - x[1]);
       const el = $('#n2ex'); if (!n || !el) return;
       el.hidden = false;
@@ -1872,10 +1874,20 @@ P.alertes = async m => {
 // Bandeau en haut du site quand une de tes alertes a une annonce en vente à ton prix (les notifications passent par le service worker).
 // Alerte échange (29/11) : un membre vient de déclarer en double une carte qui te manque (collection SSR / UR). Les paires déjà vues sont gardées
 // sur l'appareil (bf_trSeen) ; au tout premier passage on les mémorise sans alerter, pour ne pas afficher des centaines d'échanges d'un coup.
+// Piste 3 (04/12, egress) : « qui a en double ce qui te manque » calculé par la base (fonction dupes_for_me) : quelques Ko au lieu des
+// collections de tous les membres pour l'accueil et l'alerte échanges. Gardé 5 min. Si la fonction n'existe pas encore : null = ancien calcul.
+let DFM = null;
+const dupesForMe = async () => {
+  if (DFM && DFM.u === S.user?.id && Date.now() - DFM.t < 300000) return DFM.d;
+  const { data, error } = await sb.rpc('dupes_for_me'); if (error) return null;
+  if (!S.members?.length) { const { data: pr } = await sb.from('profiles').select('id,discord,share,status,nen,level,avatar,keep,yuro_name').eq('status', 'approved'); if (pr) S.members = pr; }
+  DFM = { u: S.user?.id, t: Date.now(), d: data || [] }; return DFM.d;
+};
 async function tradeAlert() {
-  if (!S.user || !S.profile?.share) return; await ensureColl(); await soldLoad();
-  const me = S.coll[S.user.id] || {}, cur = [];
-  for (const p of S.members || []) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}, kp = keepOf(p.id);
+  if (!S.user || !S.profile?.share) return; const rows = await dupesForMe(); if (!rows) await ensureColl(); await soldLoad();
+  const me = rows ? {} : (S.coll[S.user.id] || {}), cur = [];
+  if (rows) { const byId = new Map((S.members || []).map(p => [p.id, p])); for (const r of rows) { const p = byId.get(r.holder); if (p && p.share && r.mine_has && !soldGone(p.id, { _: { qty: { [r.card]: r.qty || 0 } } }, [r.card])) cur.push([p, r.universe, r.card]); } }
+  else for (const p of S.members || []) { if (!p.share || p.id === S.user.id) continue; const th = S.coll[p.id] || {}, kp = keepOf(p.id);
     for (const [u, r] of Object.entries(th)) { const mine = me[u]; if (!mine || !mine.owned.size) continue;
       for (const n of r.dupes) if (!mine.owned.has(n) && !kp.has(String(n).toLowerCase()) && !soldGone(p.id, th, [n])) cur.push([p, u, n]); } }
   let seen = null; try { seen = JSON.parse(localStorage.bf_trSeen || 'null'); } catch (e) { /* rien */ }
