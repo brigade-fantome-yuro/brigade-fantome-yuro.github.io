@@ -3395,7 +3395,7 @@ function arDuel(W, M0, side, t, nm, mid) {
   const teamIds = s => (s === 0 ? M0.team1 : M0.team2).map(Number);
   const ext = s => ((s === 0 ? M0.extra1 : M0.extra2) || {});
   const A = teamIds(me).map(id => arUnit(arCard(id), t.stars, ext(me).mods?.[id])), B = teamIds(1 - me).map(id => arUnit(arCard(id), t.stars, ext(1 - me).mods?.[id]));
-  if (Number.isInteger(ext(me).assist)) A.assist = ext(me).assist; if (Number.isInteger(ext(1 - me).assist)) B.assist = ext(1 - me).assist;
+  A.rs = me; B.rs = 1 - me; if (Number.isInteger(ext(me).assist)) A.assist = ext(me).assist; if (Number.isInteger(ext(1 - me).assist)) B.assist = ext(1 - me).assist;
   const E = W.BFDuel.engine;
   // Hasard identique sur tous les écrans : graine de la manche + numéro du coup.
   W.__arSeed = M0.seed | 0; W.__arIdx = 0;
