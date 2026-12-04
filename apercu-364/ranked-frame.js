@@ -34,16 +34,20 @@
     if(!bfImpFn||!prev||!next)return null;try{return bfImpFn(prev,next,i,action);}catch(x){return null;}}
   (function(){var o=W.duelPrepareVisual;if(typeof o!=='function'||o.__bf)return;var f=function(d,ui){var l=d&&d.battle&&d.battle.last,r=o.apply(this,arguments);
       try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
+  // Chaque redessin du jeu remettait la zone de combat en haut (téléphone) : on garde la position, puis on recadre si besoin.
+  (function(){var o=W.renderRanked;if(typeof o!=='function'||o.__bf)return;var f=function(){var sc=W.document.querySelector('section.combat-page'),st=sc?sc.scrollTop:0,r=o.apply(this,arguments);if(O&&D&&W.innerWidth<700){var s2=W.document.querySelector('section.combat-page');if(s2&&st&&s2.scrollTop!==st)s2.scrollTop=st;}return r;};f.__bf=1;W.renderRanked=f;})();
   function push(s){try{if(rankedUI.animating){rankedHoldSnapshot(s);return;}rankedUI.pendingSnapshot=null;applyRankedSnapshot(s);}catch(e){console.warn('[bf ranked]',e);}paint();}
   function paint(){if(!act)return;var sy=W.scrollY||0,sc0=W.document.querySelector('section.combat-page'),st0=sc0?sc0.scrollTop:0;try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
     // Téléphone : l'écran ne remonte plus tout en haut à chaque coup (on garde la position du joueur, près des boutons d'action).
     try{if(sy>0&&W.scrollY!==sy){W.scrollTo(0,sy);requestAnimationFrame(function(){if(Math.abs(W.scrollY-sy)>4)W.scrollTo(0,sy);});}}catch(e){}
     // Téléphone : l'écran du jeu défile dans sa propre zone (section.combat-page). On garde la position, puis on montre l'arène pendant une action
     // (les cinématiques se jouent sur les cartes) et l'arène + les boutons quand c'est au joueur de choisir.
-    try{if(W.innerWidth<700){var sc=W.document.querySelector('section.combat-page');if(sc){if(st0)sc.scrollTop=st0;var ar=W.document.querySelector('.story-arena'),ac=W.document.querySelector('.story-actions'),off=function(e){return e.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;},tg=null;
-      if(ar&&rankedUI.animating)tg=off(ar)-8;else if(ar&&ac&&D&&D.winner==null&&D.s!=null&&!isAi(D.s))tg=Math.max(off(ar)-8,off(ac)+ac.offsetHeight-sc.clientHeight+8);
-      if(tg!=null&&Math.abs(sc.scrollTop-tg)>30)sc.scrollTo({top:Math.max(0,tg),behavior:'smooth'});}}}catch(e){}
+    phoneView(st0);setTimeout(function(){phoneView(0);},160);
     if(O&&O.onChange)try{O.onChange(api.info());}catch(e){}}
+  function phoneView(st0){try{if(W.innerWidth>=700||!D)return;var sc=W.document.querySelector('section.combat-page');if(!sc)return;if(st0)sc.scrollTop=st0;
+      var ar=W.document.querySelector('.story-arena'),ac=W.document.querySelector('.story-actions'),off=function(e){return e.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;},tg=null;
+      if(ar&&rankedUI.animating)tg=off(ar)-8;else if(ar&&ac&&D.winner==null&&D.s!=null&&!isAi(D.s))tg=Math.max(off(ar)-8,off(ac)+ac.offsetHeight-sc.clientHeight+8);
+      if(tg!=null&&Math.abs(sc.scrollTop-tg)>30)sc.scrollTo({top:Math.max(0,tg),behavior:st0?'smooth':'auto'});}catch(e){}}
   function softPaint(){if(!act)return;try{if(!rankedUI.animating)renderRanked();}catch(e){}}
   function idle(){return !rankedUI.animating&&!rankedUI.pendingSnapshot;}
   function whenIdle(tok,fn){(function w(){if(tok!==gen)return;if(!idle())return setTimeout(w,120);fn();})();}
