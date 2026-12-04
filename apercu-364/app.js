@@ -853,6 +853,10 @@ function bfBars() { const top = Math.max(0, ...['header.n2top', 'nav.n2subs', 'n
 function bfPhoneH() { const { top, bot } = bfBars(); return Math.round(Math.max(460, (window.visualViewport?.height || window.innerHeight) - top - bot - 6)); }
 function bfPhoneScroll(el) { try { const { top } = bfBars(); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - top - 3), behavior: 'smooth' }); } catch (e) { /* rien */ } }
 window.bfPhoneH = bfPhoneH; window.bfPhoneScroll = bfPhoneScroll;
+// Son du cadre de combat (04/12) : le jeu ne joue ses sons (techniques, coups) qu'après un toucher DANS le cadre. Un toucher sur la page du site
+// (choix d'équipe, enchères, bouton « Jouer mon combat ») le débloque aussi maintenant ; avant, les premières techniques (et tout pour un spectateur) restaient muettes.
+function bfAudioWake(W) { try { if (!W || !W.document) return; W.document.dispatchEvent(new W.Event('pointerdown')); if (typeof W.gameAudio === 'function') W.gameAudio(); const C = W.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }
+window.bfAudioWake = bfAudioWake;
 function loadBattleFrame(host) {
   if (host.__bfW && host.__bfW.__bfReady) return Promise.resolve(host.__bfW);
   return new Promise((ok, ko) => {
@@ -860,7 +864,8 @@ function loadBattleFrame(host) {
     const t0 = Date.now();
     const chk = () => { const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { host.__bfW = W; window.BFCastle = W.BFCastle; window.BFDuel = W.BFDuel; W.__bfNotify = m => toast(m);
         // Son activé par défaut (spectateurs compris) : le moindre clic ou toucher sur la page débloque le son du cadre de combat.
-        if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame').forEach(fr => { try { const C = fr.contentWindow.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
+        if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame,iframe.mx-frame').forEach(fr => bfAudioWake(fr.contentWindow)); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
+        if (navigator.userActivation?.hasBeenActive) bfAudioWake(W);
         // Hauteur fixe : l'écran de combat du jeu se cale sur la hauteur de la fenêtre (vh), une hauteur automatique le ferait grandir sans fin.
         const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800; if (!hw) return;
           // Écran large : le cadre a la taille d'un écran d'ordinateur (mise en page du jeu 3.0 prévue pour ~1400 px), puis il est réduit pour tenir dans la colonne. Mobile : taille réelle.

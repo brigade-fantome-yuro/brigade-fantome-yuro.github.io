@@ -1065,7 +1065,7 @@ function loadFrame() {
     // Hauteur fixée une fois, puis seulement si la fenêtre change vraiment de taille (plus de 80 px) : sinon l'écran de combat grandissait et rétrécissait tout seul (Nicolas 28/11).
     let lastH = 0; const phone = () => (host.clientWidth || window.innerWidth) < 700 && window.bfPhoneH; const fit = () => { const h = phone() ? window.bfPhoneH() : Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))); if (Math.abs(h - lastH) < 80) return; lastH = h; f.style.height = h + 'px'; }; fit(); window.addEventListener('resize', fit); if (phone()) setTimeout(() => window.bfPhoneScroll?.(host), 300);
     const t0 = Date.now();
-    const chk = () => { if (!X) return; const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { X.W = W; prepFrame(W); ok(W); } else if (Date.now() - t0 > 30000) ko(new Error('timeout')); else setTimeout(chk, 150); };
+    const chk = () => { if (!X) return; const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { X.W = W; prepFrame(W); if (navigator.userActivation?.hasBeenActive) window.bfAudioWake?.(W); ok(W); } else if (Date.now() - t0 > 30000) ko(new Error('timeout')); else setTimeout(chk, 150); };
     chk();
   }));
 }
