@@ -258,7 +258,7 @@ function ensureCss() {
   
   @media(max-width:899px){#pTeam,#pGrid{grid-template-columns:repeat(3,1fr);gap:6px}#pTeam .pk-c.empty{min-height:0!important;aspect-ratio:330/460!important}.pk-pick span{font-size:10px;padding:3px 4px}}   /* téléphone : 3 cartes par ligne au choix d'équipe */
   body:has(#pBody .pk-arena, #pBody #pTeam, #pBody iframe) #bfvbar{display:none!important}   /* le bandeau « Nouvelle version » ne cache pas la partie (il s'installe après) */
-  .pk-vx{position:absolute;inset:0;z-index:8;background:#050305;animation:pkIn .25s ease-out;overflow:hidden}.pk-vx iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+  .pk-vx{position:absolute;inset:0;z-index:8;background:#050305;animation:pkIn .25s ease-out;overflow:hidden}.pk-vx iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#050305;color-scheme:dark}
   .pk-vx .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-weight:800;font-size:clamp(14px,3.4vw,22px);text-shadow:0 0 18px rgba(255,51,85,.7);opacity:0;animation:pkIn .5s ease-out 4.6s forwards}.pk-vx .cap small{display:block;color:#ff6b86;letter-spacing:3px;font-size:11px}
   .pk-fs{position:absolute;right:8px;bottom:8px;z-index:9;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid #3a2c3e;background:rgba(10,7,12,.85);color:#fff;cursor:pointer;backdrop-filter:blur(4px)}
   .pk-fs:hover{border-color:var(--blood2)}
