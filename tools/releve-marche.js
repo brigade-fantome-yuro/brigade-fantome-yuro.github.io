@@ -79,6 +79,27 @@
     } catch (e) { R.err++; log('ERR ' + e.message); if (/refuse|401|403/.test(e.message)) { log('jeton refusé : à recoller'); delete localStorage.__bfPub; panel(); } }
     finally { window.__bfRvBusy = false; }
   }
+  // Guide des prix du site (content.card_prices) et prix les plus bas en vente (content.market_watch), toutes les 15 min.
+  // p : médiane des ventes des 14 derniers jours (historique gardé ici, il se remplit au fil des jours) ; l : annonce la moins chère.
+  const PRICES_MS = 900000;
+  function histAdd(sales) {
+    const H = ls('__bfRvHist', '[]'), seen = new Set(H.map((h) => h[0] + '|' + h[1] + '|' + h[2]));
+    for (const s of sales || []) { const t = Date.parse(s.created_at), k = s.card_key + '|' + s.price + '|' + t; if (!seen.has(k)) { H.push([s.card_key, s.price, t]); seen.add(k); } }
+    const lim = Date.now() - 14 * 864e5; const K = H.filter((h) => h[2] >= lim); save('__bfRvHist', K); return K;
+  }
+  async function publishPrices(d) {
+    const H = histAdd(d.sales), by = {};
+    for (const [ck, price] of H) { const c = card(ck); if (!c) continue; const k = c.name + '|' + (c.series || ''); (by[k] = by[k] || []).push(Number(price)); }
+    const p = {}; for (const k in by) { const v = by[k].sort((x, y) => x - y), m = v.length >> 1; p[k] = [v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2), v.length]; }
+    const l = {}, watch = {};
+    for (const x of d.listings || []) { if (x.kind !== 'sale' || !x.card) continue; const k = x.card.name + '|' + (x.card.series || ''), pr = Number(x.price); if (!(pr > 0)) continue; if (l[k] == null || pr < l[k]) l[k] = pr; const w = watch[x.card.name] || (watch[x.card.name] = { min: pr, n: 0 }); w.n++; if (pr < w.min) w.min = pr; }
+    await rpc('publish_content', { token: localStorage.__bfPub, k: 'card_prices', d: { p, l, at: Date.now() } });
+    await rpc('publish_content', { token: localStorage.__bfPub, k: 'market_watch', d: { at: new Date().toISOString(), cards: watch } });
+    localStorage.__bfRvPricesAt = String(Date.now()); log('guide des prix publié : ' + Object.keys(p).length + ' cartes vendues, ' + Object.keys(l).length + ' en vente');
+  }
+  window.__bfRvPrices = async () => { const r = await fetch('/api/market?sales=1', { credentials: 'same-origin', cache: 'no-store' }); await publishPrices(await r.json()); };
+  setTimeout(() => { if (localStorage.__bfPub && Date.now() - (+localStorage.__bfRvPricesAt || 0) > PRICES_MS) window.__bfRvPrices().catch((e) => log('ERR prix ' + e.message)); }, 20000);
+  clearInterval(window.__bfRvPInt); window.__bfRvPInt = setInterval(() => { if (localStorage.__bfPub && Date.now() - (+localStorage.__bfRvPricesAt || 0) > PRICES_MS) window.__bfRvPrices().catch((e) => log('ERR prix ' + e.message)); }, 60000);
   window.__bfRvTick = tick;
   window.__bfRvInt = setInterval(() => tick(false), LIST_MS);
   log('relevé lancé'); tick(true);
