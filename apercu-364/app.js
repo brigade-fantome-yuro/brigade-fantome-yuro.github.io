@@ -18,7 +18,7 @@ import { CAT3, teamCatOk } from './cards3.js?v=364';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=366b';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=364y';
-import { abyssBestPage } from './v3-abyss-best.js?v=366b';
+import { abyssBestPage } from './v3-abyss-best.js?v=366g';
 import { abyssPlayPage } from './v3-abyss-play.js?v=366b';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
