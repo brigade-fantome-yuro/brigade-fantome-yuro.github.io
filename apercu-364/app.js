@@ -2,9 +2,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import * as CFG from './config.js?v=364';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=364';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=366i';
 import { TECH3 } from './tech3.js?v=364';
-import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=364';
+import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=366i';
 import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
@@ -14,7 +14,7 @@ import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=365m';
-import { CAT3, teamCatOk } from './cards3.js?v=364';
+import { CAT3, teamCatOk } from './cards3.js?v=366i';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=366b';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=364y';
