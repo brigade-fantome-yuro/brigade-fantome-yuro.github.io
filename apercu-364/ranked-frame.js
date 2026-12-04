@@ -14,7 +14,7 @@
     if(o.picks)picks=o.picks;else if(D.pk){var p=D.pk;picks[p.side]=(p.side===side&&!isAi(p.side))?{active:p.i,action:p.a}:{hidden:true};}
     if(!o.picks&&queued&&D.winner==null)picks[queued.side]={active:queued.mv.i,action:queued.mv.a};
     var fin=D.winner!=null&&!o.mid,t=Date.now();
-    var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t),kind:'ranked',
+    var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t-600000),kind:'ranked',
       battle:D.tb?{teams:[b.players,b.enemies],turn:D.s==null?0:D.s,next:Number.isInteger(D.next)?D.next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,winner:fin?D.winner:null,assists:b.assists?[b.assists[0],b.assists[1]]:undefined,soloAssist:o.solo||null}:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
         sim:{ex:D.ex||1,picks:picks,pending:o.pending||null,order:o.order||null,flip:!!o.flip},winner:fin?D.winner:null,soloAssist:null},
       eloDelta:[0,0],eloBefore:[0,0]};

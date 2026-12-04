@@ -25,16 +25,26 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
 // Écran de combat du jeu dans un document à part : le moteur et les cinématiques du jeu y tournent comme dans le jeu.
 (async function(){
   var v=new URLSearchParams(location.search).get('v')||'';
-  // Feuille de style : celle du jeu YURO en direct (toujours à jour, liste dans yuro-css.json), puis nos réglages ; copie locale si le jeu ne répond pas.
+  // Version du jeu en direct (yuro-live.json, relevée sur yurocollection.fr) : scripts ET feuilles de style du même jour, servis par le jeu.
+  // Avant (04/12) : scripts du 02/12 copiés dans yuro3/ + styles du 02/12 → écran décalé, compétences et animations du jeu manquantes.
+  var LIVE=null;try{LIVE=await (await fetch('yuro-live.json?v='+v+'&t='+Date.now())).json();}catch(e){LIVE=null;}
   var css=document.getElementById('bfCss'),local=function(){css.href='castle-battle-frame.css?v='+v;};
-  try{var L=(await (await fetch('yuro-css.json?v='+v)).json()).files||[];if(!L.length)throw 0;
+  try{var L=(LIVE&&LIVE.css&&LIVE.css.length?LIVE.css:null)||(await (await fetch('yuro-css.json?v='+v)).json()).files||[];if(!L.length)throw 0;
     var ok=await Promise.all(L.map(function(n){return new Promise(function(res){var l=document.createElement('link');l.rel='stylesheet';l.href='https://yurocollection.fr/'+n;l.onload=function(){res(true)};l.onerror=function(){res(false)};document.head.insertBefore(l,css);setTimeout(function(){res(!!l.sheet)},6000);});}));
     if(ok.every(Boolean))css.href='battle-overrides.css?v='+v;else{document.querySelectorAll('link[href^="https://yurocollection.fr/"]').forEach(function(l){l.remove()});local();}
   }catch(e){local();}
   // Moteur 3.0 : les scripts du jeu (dossier yuro3/) tournent dans cette page, puis le moteur des simulateurs (engine3.js) et l'écran de la Brigade (frame3.js).
-  var FILES=["i18n.38cb9d33a0d9.js", "scripts.4a89846456ec.js", "scripts.d91e252163ae.js", "scripts.a79ccad0714c.js", "scripts.b39e65d4b7c8.js", "scripts.d00ae5059f49.js", "scripts.077c03b031d6.js", "scripts.ceffd032e8c9.js", "scripts.1904340c1994.js", "scripts.33b37765b221.js", "scripts.ba55ac7c9a8e.js", "scripts.47926ff399e7.js"];
+  var FILES=["i18n.4926999c1df7.js", "scripts.e9587f397323.js", "scripts.d76e1042fe79.js", "scripts.0fe54d13b9e3.js", "scripts.ce75f13ee527.js", "scripts.979b2f2c5269.js", "scripts.8c2b582cc610.js", "scripts.44e9edbb7ce2.js", "scripts.596d18dca241.js", "scripts.0b5944d3c889.js", "scripts.184c79792097.js", "scripts.b6c2993343bc.js"];
   var load=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=e.onerror=function(){res()};document.head.appendChild(e);});};
-  for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
+  var loadOk=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=function(){res(true)};e.onerror=function(){res(false)};document.head.appendChild(e);});};
+  // Bibliothèque des effets du jeu (Spine) : le jeu la charge dans sa page avant ses scripts.
+  await load('assets/vfx/spine-webgl-3.8.js?v='+v);
+  var live=LIVE&&LIVE.js&&LIVE.js.length?LIVE.js:null,usedLive=false;
+  if(live&&await loadOk('https://yurocollection.fr/'+live[0])){usedLive=true;for(var j=1;j<live.length;j++)await load('https://yurocollection.fr/'+live[j]);}
+  else for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
+  window.__bfGame=usedLive?('live '+(LIVE.at||'')):'local';
+  // L'écran d'accueil du jeu (collection, navigation) ne s'affiche jamais dans le cadre : seul l'écran de combat compte.
+  try{window.switchView=function(){};}catch(e){}try{var vr=document.getElementById('viewRoot');if(vr&&!vr.querySelector('.combat-page,.ranked-page,.infinity-page'))vr.innerHTML='';}catch(e){}
   await load('engine3.js?v='+v);try{window.__G0={renderInfinity:renderInfinity,infinityScheduleAuto:infinityScheduleAuto,performInfinityAction:performInfinityAction,infinityResultHTML:infinityResultHTML,infinityAnimate:infinityAnimate};}catch(e){}await load('frame3.js?v='+v);await load('abyss-frame.js?v='+v);await load('ranked-frame.js?v='+v);await load('castle-frame.js?v='+v);
   // Les cinématiques et transitions sont celles des scripts du jeu 3.0 chargés plus haut (plus de copies fx.js / yuro-ui.js, qui remplaçaient le code du jeu par d'anciennes versions).
   // yuro-ui.js : seulement l'écran « Match classé » et les volets (fonctions à part, il ne remplace rien du jeu).
