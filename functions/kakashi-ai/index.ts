@@ -24,20 +24,20 @@ function buildKnowledge(kb: Record<string, any>, prices: any[], mine: any) {
   const ts = kb.twoshot || {};
   L.push('## Les LR (Secret) du jeu : rôle, PV/ATQ à 0★ et 5★, techniques');
   for (const c of (kb.cards || [])) {
-    const t = ts[c.id]; const s5 = t ? `${t[5][0]}/${t[5][1]}` : `${Math.round(c.hp * 1.4)}/${Math.round(c.atk * 1.4)}`;
+    const s5 = `${Math.round(c.hp * 1.1)}/${Math.round(c.atk * 1.1)}`; // 3.0 : 5★ = +10 %
     L.push(`- ${c.n} (${c.a}) · ${c.r || 'LR'}${c.p ? ' (version éveillée)' : ''} · ${ROLE[c.c] || 'sans rôle'} · 0★ ${c.hp}/${c.atk} · 5★ ${s5} · ${(c.t || []).map((x: string[]) => `${x[0]} : ${x[1]}`).join(' / ')}`);
   }
   L.push('\n## Château de l\'infini : gardiens (3 par chambre, mêmes stats)');
-  L.push('Formule exacte : scale = 0,5 + chambre×0,018 + floor(chambre/10)×0,02 ; PV = round((155 + min(90,(chambre−1)×3))×scale) ; ATQ = max(1, round((32 + min(26,(chambre−1)×0,9))×scale×0,95)). Étoile = +8 % PV et ATQ par étoile.');
-  L.push('Repères : ' + [100, 300, 500, 600, 700, 800, 900, 1000].map(r => { const g = towerAt(r); return `ch.${r} ${g.hp} PV/${g.atk} ATQ`; }).join(' ; '));
-  L.push('Chambre max d\'Ayanokouji avec la boucle (survit à 2 coups, ≥1 % PV), sans soin / avec un soin de 30 % : 0★ 453/597, 1★ 490/647, 2★ 529/697, 3★ 567/746, 4★ 605/796, 5★ 643/846.');
+  // 04/12 : château 3.0 (moteur du jeu du 04/12). Les gardiens deviennent très forts vite : aucune équipe ne dépasse quelques centaines de chambres.
+  L.push('Château 3.0 (jeu du 04/12) : 3 gardiens par chambre, tirés dans tout le catalogue, type du jour, techniques des gardiens dès la chambre 50. Stats d\'un gardien (valeurs exactes du jeu) : ch.1 760 PV/70 ATQ ; ch.10 796 PV/79 ATQ ; ch.20 836 PV/89 ATQ ; ch.30 876 PV/110 ATQ ; ch.40 916 PV/146 ATQ ; ch.50 956 PV/186 ATQ ; ch.60 1009 PV/227 ATQ ; ch.70 1200 PV/270 ATQ ; ch.80 1401 PV/315 ATQ ; ch.90 1606 PV/361 ATQ ; ch.100 1819 PV/409 ATQ ; ch.150 2965 PV/667 ATQ ; ch.200 4216 PV/948 ATQ ; ch.250 5561 PV/1251 ATQ ; ch.300 6973 PV/1568 ATQ ; ch.400 10002 PV/2250 ATQ ; ch.500 13236 PV/2977 ATQ ; ch.600 16658 PV/3746 ATQ ; ch.700 20235 PV/4551 ATQ ; ch.800 23950 PV/5386 ATQ ; ch.900 27794 PV/6251 ATQ ; ch.1000 31758 PV/7142 ATQ.');
+  L.push('Étoiles 3.0 : +1 % / +3 % / +5 % / +7 % / +10 % de PV et d\'ATQ de 1★ à 5★ (et non +8 % par étoile). Une LR à 5★ a environ 1 000 à 1 400 PV : les chambres au-delà de ~150-200 sont hors de portée. Pour la chambre max d\'une équipe, utilise UNIQUEMENT le CALCUL DU SITE (vrais combats simulés avec le moteur du jeu) ; s\'il n\'est pas fourni, renvoie vers la page Château › Meilleure équipe du site au lieu d\'inventer des chambres.');
   for (const [k, g] of Object.entries(kb.guides || {})) {
     // deno-lint-ignore no-explicit-any
     const gg = g as any; L.push(`\n## Guide : ${gg.title}`);
     for (const s of gg.sections || []) L.push(`### ${s.h}\n${(s.p || []).join(' ')}${s.list ? '\n- ' + s.list.join('\n- ') : ''}`);
   }
   if (kb.evolutions?.list) {
-    L.push('\n## Éveils (définitifs ; la version éveillée prend +8 %/étoile comme les autres LR)');
+    L.push('\n## Éveils (définitifs ; la version éveillée prend les mêmes bonus d\'étoiles que les autres LR)');
     // deno-lint-ignore no-explicit-any
     for (const e of kb.evolutions.list) L.push(`- ${e.from.n} → ${e.to.n} : ${e.ki} KI${(e.cards || []).map((c: any) => `, ${c.q}× ${c.n}`).join('')}${e.items.map((i: any) => `, ${i.q}× ${i.n} (${i.src.join(' / ') || 'introuvable'})`).join('')}`);
   }
