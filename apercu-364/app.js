@@ -2202,7 +2202,11 @@ let TW = null, twSeq = 0; const twWait = new Map();
 // Matchs ranked : uniquement LE STRATÈGE des deux côtés (st-duel-worker.js), plus aucune IA simple.
 let STW = null; const stWait = new Map(); let stSeq = 0;
 function stCall(msg) { if (!STW) { STW = new Worker('st-duel-worker.js?v=' + APP_V); STW.onmessage = ({ data }) => { if (data.prog != null && data.r == null) return; const f = stWait.get(data.id); if (f) { stWait.delete(data.id); f(data.r || { avg: 0, res: [] }); } }; } return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); STW.postMessage({ ...msg, id }); }); }
-function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+// 04/12 (ticket Zypp) : simulations du château réparties sur plusieurs workers (une seule file faisait attendre des dizaines de minutes).
+let TWP = null; const twBusy = [];
+function twPoolCall(msg) { if (!TWP) { const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); TWP = Array.from({ length: n }, (_, k) => { const w = new Worker('team-worker.js?v=' + APP_V); twBusy[k] = 0; w.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); twBusy[k]--; f(data.r); } }; return w; }); }
+  let k = 0; for (let j = 1; j < TWP.length; j++) if (twBusy[j] < twBusy[k]) k = j; twBusy[k]++; return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TWP[k].postMessage({ ...msg, id }); }); }
+function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (msg && msg.kind === 'castle') return twPoolCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 // Moteur 3.0 : on n'envoie que la carte, ses étoiles et ses modules ; le moteur du jeu calcule PV, attaque, vitesse, critique et types (stats 3.0, nerfs compris).
 const engUnit = (c, st, mods) => ({ name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), stars: +st || 0, ...(mods && mods.length ? { mods } : {}) });
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
@@ -2210,7 +2214,7 @@ const CAT_RAR = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'My
 let CASTLE_CAT = null;
 const castleCatalog = () => CASTLE_CAT || (CASTLE_CAT = (() => { const all = (S.kb.card_catalog?.cards || []).filter(c => CAT_RAR[c[3]] && !c[5]).map(c => ({ name: c[1], rarity: CAT_RAR[c[3]], image: c[4] || '' })); return all.length > 100 ? all : (S.kb.cards || []).filter(c => !c.r).map(c => ({ name: c.n, rarity: 'Secret', image: lrImg(c) })); })());
 const SIMC = new Map();
-function simCastle(team, own, n = 100) {
+function simCastle(team, own, n = 24) {
   const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|e12';
   if (!SIMC.has(key)) { let c = null; try { c = JSON.parse(localStorage.getItem('bfc:' + key) || 'null'); } catch {}
     SIMC.set(key, c ? Promise.resolve(c) : twCall({ kind: 'castle', team: team.map(x => engUnit(x, own[x.id] || 0)), catalog: castleCatalog(), n }).then(r => { try { localStorage.setItem('bfc:' + key, JSON.stringify(r)); } catch {} return r; })); }
@@ -2224,11 +2228,12 @@ async function bestCastleSim(own, onp, current) {
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (!roleOk(t)) continue; const e = castleEval(t, own);
     const pw = t.reduce((n, c) => { const s = statsAt(c, own[c.id] || 0); return n + s.hp / 100 + s.atk / 10; }, 0);
     cand.push({ t, v: e.room + (t.some(c => [385, 3244].includes(c.id)) ? 300 : 0) + (t.some(c => HEALERS.includes(c.id)) ? 200 : 0) + (t.some(c => [340, 499, 329].includes(c.id)) ? 80 : 0) + pw }); }
-  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 32);
+  cand.sort((a, b) => b.v - a.v); const pool = cand.slice(0, 8);
   if (current?.length === 3 && roleOk(current) && !pool.some(x => x.t.every(c => current.some(y => y.id === c.id)))) pool.push({ t: current });
-  const quick = []; for (let i = 0; i < pool.length; i++) { if (i % 4 === 0) { onp?.(i, pool.length + 5); await nextFrame(); } const r = await simCastle(pool[i].t, own, 30); quick.push({ t: pool[i].t, sc: r.play * 1000 + r.sure }); }
-  quick.sort((a, b) => b.sc - a.sc); let best = null; const fin = quick.slice(0, 5);
-  for (let i = 0; i < fin.length; i++) { onp?.(pool.length + i + 1, pool.length + 5); await nextFrame(); const r = await simCastle(fin[i].t, own); const sc = r.play * 1000 + r.sure + r.max / 1000; if (!best || sc > best.sc) best = { team: fin[i].t, r, sc }; }
+  let nd = 0; onp?.(0, pool.length + 3); const quick = await Promise.all(pool.map(x => simCastle(x.t, own, 8).then(r => { onp?.(++nd, pool.length + 3); return { t: x.t, sc: r.play * 1000 + r.sure }; })));
+  quick.sort((a, b) => b.sc - a.sc); let best = null; const fin = quick.slice(0, 3);
+  const FR = await Promise.all(fin.map(x => simCastle(x.t, own).then(r => { onp?.(++nd, pool.length + 3); return r; })));
+  fin.forEach((x, i) => { const r = FR[i], sc = r.play * 1000 + r.sure + r.max / 1000; if (!best || sc > best.sc) best = { team: x.t, r, sc }; });
   return best;
 }
 function rankedScore(team, own) {
@@ -2488,7 +2493,7 @@ P.equipe = async (m, mode = 'chateau') => {
     const u = $('#use'); if (u) u.onclick = async () => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   };
   const bind = () => $('.picks').querySelectorAll('select').forEach(sel => sel.onchange = async () => { const i = +sel.dataset.slot; team[i] = byId(sel.value); team = team.filter(Boolean); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); show(); });
-  $('#af').onclick = async () => { const b = mode === 'chateau' ? await bestCastleSim(own) : await bestRankedSim(own); if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
+  $('#af').onclick = async () => { const af = $('#af'), t0 = af.textContent; af.disabled = true; const onp = (i, n) => { af.textContent = `⏳ Recherche en cours… ${Math.round(i / n * 100)} %`; }; onp(0, 1); let b = null; try { b = mode === 'chateau' ? await bestCastleSim(own, onp, team) : await bestRankedSim(own); } finally { af.disabled = false; af.textContent = t0; } if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
   bind(); show();
 };
 
