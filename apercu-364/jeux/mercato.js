@@ -1102,7 +1102,11 @@ async function mountFight() {
   });
   SEED = f.seed; W.reducedMotion = F.replay ? () => true : (X.rmOrig || W.reducedMotion);
   W.BFDuel.mount(null, { frame: true, A: f.A.map(toU), B: f.B.map(toU), names: [G.players[0].name, G.players[1].name], bottom: me === 1 ? 1 : 0, ai: F.ai, aiPick, onChange: info => onDuel(info, F), onQuit: () => {} });
-  W.BFDuel.start(f.starter);
+  // Écran d'avant-combat (04/12) : celui du site avec les deux vraies équipes (celui du jeu montrait l'équipe du compte du jeu, pas celle du Mercato).
+  const go = () => { if (X?.F === F) W.BFDuel.start(f.starter); };
+  if (!F.replay && W.yuroMatchIntro) { const mine = me === 1 ? 1 : 0, T = [f.A.map(toU), f.B.map(toU)], N = [G.players[0].name, G.players[1].name];
+    W.yuroMatchIntro({ names: [N[mine], N[1 - mine]], teams: [T[mine], T[1 - mine]], kanji: '競', eyebrow: 'Mercato YURO · combat ' + fid, meLabel: X.spec ? 'JOUEUR 1' : 'TOI' }).then(go, go); }
+  else go();
 }
 function onDuel(info, F) {
   if (!X || X.F !== F) return;
