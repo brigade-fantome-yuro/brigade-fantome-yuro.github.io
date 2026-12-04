@@ -847,6 +847,12 @@ P.transactions = async m => {
 
 /* ---------- Jouer un match ranked (simulateur jouable + analyse de chaque coup) ---------- */
 // Écran de combat du jeu dans un cadre (iframe) : les cinématiques du jeu y fonctionnent comme dans le jeu.
+// Téléphone (04/12) : l'écran de combat occupe exactement la place entre la barre du haut et la barre du bas, et la page se cale dessus
+// au début du combat (avant : cadre plus haut que l'écran, boutons d'action cachés sous la barre du bas, deux défilements imbriqués).
+function bfBars() { const top = Math.max(0, ...['header.n2top', 'nav.n2subs', 'nav.n2tabs'].map(q => document.querySelector(q)).filter(e => e && /sticky|fixed/.test(getComputedStyle(e).position)).map(e => e.getBoundingClientRect().bottom)); const b = document.querySelector('.n2bot'); return { top, bot: b && getComputedStyle(b).display !== 'none' ? b.offsetHeight : 0 }; }
+function bfPhoneH() { const { top, bot } = bfBars(); return Math.round(Math.max(460, (window.visualViewport?.height || window.innerHeight) - top - bot - 6)); }
+function bfPhoneScroll(el) { try { const { top } = bfBars(); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - top - 3), behavior: 'smooth' }); } catch (e) { /* rien */ } }
+window.bfPhoneH = bfPhoneH; window.bfPhoneScroll = bfPhoneScroll;
 function loadBattleFrame(host) {
   if (host.__bfW && host.__bfW.__bfReady) return Promise.resolve(host.__bfW);
   return new Promise((ok, ko) => {
@@ -859,8 +865,8 @@ function loadBattleFrame(host) {
         const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800; if (!hw) return;
           // Écran large : le cadre a la taille d'un écran d'ordinateur (mise en page du jeu 3.0 prévue pour ~1400 px), puis il est réduit pour tenir dans la colonne. Mobile : taille réelle.
           if (hw >= 700 && hw < BW) { const s = hw / BW; Object.assign(f.style, { width: BW + 'px', height: BH + 'px', transform: 'scale(' + s + ')', transformOrigin: '0 0' }); host.style.height = Math.round(BH * s) + 'px'; host.style.minHeight = '0'; }
-          else { Object.assign(f.style, { width: '100%', transform: '', height: Math.round(Math.min(980, Math.max(600, window.innerHeight - 40))) + 'px' }); host.style.height = ''; } };
-        fit(); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
+          else { Object.assign(f.style, { width: '100%', transform: '', height: (hw < 700 ? bfPhoneH() : Math.round(Math.min(980, Math.max(600, window.innerHeight - 40)))) + 'px' }); host.style.height = ''; } };
+        fit(); if ((host.clientWidth || 0) < 700) setTimeout(() => bfPhoneScroll(host), 250); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
       else if (Date.now() - t0 > 25000) ko(new Error('timeout')); else setTimeout(chk, 120); };
     chk();
   });

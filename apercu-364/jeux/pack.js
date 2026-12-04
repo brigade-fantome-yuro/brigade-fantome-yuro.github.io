@@ -745,7 +745,7 @@ function pickHTML(G) {
   const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
   const L = best(owned(G, Z.me)), lim = Z.more ? L.length : 60;
   const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${pickCls(c, mine, roles, rd)}"><div class="face">${faceHTML(c)}</div><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span>${techOf(c) ? `<i class="pk-tq" data-tech="${c.id}" title="Voir les techniques">✦</i>` : ''}</button>`;
-  return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="aspect-ratio:auto;min-height:120px"></div>'; }).join('')}</div>
+  return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="box-sizing:content-box;padding-bottom:30px"></div>'; }).join('')}</div>
     ${err ? `<p class="small red">${esc(err)}</p>` : ''}
     <div class="row section"><button class="btn primary" id="pReady" ${mine.length === 3 && !err ? '' : 'disabled'}>${rd ? '✅ Prêt (annuler)' : 'Prêt'}</button><button class="btn ghost" id="pBest" ${rd ? 'disabled' : ''}>Meilleure équipe</button><span class="small mute">1 carte par rôle, les cartes sans rôle sont neutres. Équipe secrète jusqu’au combat.</span></div></div>
     ${rd ? '' : `<div class="card section"><p class="small mute">${L.length} cartes différentes tirées, les plus fortes d’abord.</p><div class="pk-pick" id="pGrid">${L.slice(0, lim).map(tileP).join('')}</div>${L.length > lim ? '<button class="btn ghost section" id="pMore" style="width:100%">Afficher toutes mes cartes</button>' : ''}</div>`}`;
