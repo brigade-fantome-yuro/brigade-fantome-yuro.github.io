@@ -3261,14 +3261,14 @@ async function arRoom(m, t, mid) {
   function arExtraHTML() {
     const as = myExtra.assist, opts = arPool().filter(c => c.c && !myPick.includes(c.id)).sort((x, y) => x.n.localeCompare(y.n));
     const mods = myExtra.mods || {};
-    const modSel = (id, k) => { const v = (mods[id] || [])[k] || ''; return `<select data-armod="${id}:${k}" style="width:auto;min-height:32px"><option value="">— module ${k + 1}</option>${AR_MODS.map(([m, l]) => `<option value="${m}" ${v === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`; };
+    const modSel = (id, k) => { const L = mods[id] || [], v = L[k] || '', other = L[1 - k]; return `<select data-armod="${id}:${k}" style="width:auto;min-height:32px"><option value="">— module ${k + 1}</option>${AR_MODS.filter(([m]) => m !== other).map(([m, l]) => `<option value="${m}" ${v === m ? 'selected' : ''}>${l}</option>`).join('')}</select>`; };
     return `<div class="card" style="margin-top:10px"><b>Assist et modules</b> <span class="small mute">(comme dans le jeu : l'assist joue 2 fois dans le combat avec l'effet de son rôle ; 2 modules par carte, bonus du jeu)</span>
       <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small">Assist :</span><select id="arAs" style="width:auto;min-height:32px"><option value="">Aucun</option>${opts.map(c => `<option value="${c.id}" ${as === c.id ? 'selected' : ''}>${esc(c.n)} · ${esc(AR_ROLES[c.c] || c.c)}</option>`).join('')}</select></div>
       ${myPick.map(id => { const c = arCard(id); return c ? `<div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap;align-items:center"><span class="small" style="min-width:140px">${esc(c.n)}</span>${modSel(id, 0)}${modSel(id, 1)}</div>` : ''; }).join('')}</div>`;
   }
   function arExtraBind() {
     const a = $('#arAs'); if (a) a.onchange = () => { const v = +a.value; if (v) myExtra.assist = v; else delete myExtra.assist; extraSave(); };
-    document.querySelectorAll('[data-armod]').forEach(sel => sel.onchange = () => { const [id, k] = sel.dataset.armod.split(':').map(Number); const mods = myExtra.mods = myExtra.mods || {}; const L = (mods[id] || []).slice(0, 2); L[k] = sel.value || null; const out = L.filter(Boolean); if (out.length) mods[id] = out; else delete mods[id]; extraSave(); drawPick(); });
+    document.querySelectorAll('[data-armod]').forEach(sel => sel.onchange = () => { const [id, k] = sel.dataset.armod.split(':').map(Number); const mods = myExtra.mods = myExtra.mods || {}; const L = (mods[id] || []).slice(0, 2); L[k] = sel.value || null; const out = [...new Set(L.filter(Boolean))]; if (out.length) mods[id] = out; else delete mods[id]; extraSave(); drawPick(); });
   }
   function drawPick() {
     view = 'pick'; const B = $('#arBody'), banned = (M.banned || []).map(Number);

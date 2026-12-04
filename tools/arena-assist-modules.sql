@@ -22,6 +22,7 @@ begin
     for k, v in select * from jsonb_each(extra->'mods') loop
       if k !~ '^[0-9]+$' or not (k::int = any(ids)) then return 'Modules : carte hors de l’équipe.'; end if;
       if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 2 then return 'Modules : 2 au plus par carte.'; end if;
+      if (select count(*) from jsonb_array_elements_text(v)) <> (select count(distinct x) from jsonb_array_elements_text(v) x) then return 'Modules : pas deux fois le même module sur une carte.'; end if;
       for m in select * from jsonb_array_elements(v) loop
         if not ((m #>> '{}') in ('hp', 'atk', 'spd', 'crit')) then return 'Module inconnu.'; end if;
       end loop;
