@@ -28,6 +28,7 @@
     document.body.appendChild(d);
     d.querySelector('#__bfRvOk').onclick = () => { const v = d.querySelector('#__bfRvTok').value.trim(); if (v) { localStorage.__bfPub = v; d.remove(); log('jeton enregistré'); tick(true); } };
   }
+  const MARCHE_OK = (c) => !!c && (c.rarity === 'Secret' || c.rarity === 'Transcendant' || (c.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|aizen|ichigo|enrico pucci|pucci)\b/i.test(c.name || '')));
   const card = (ck) => { try { return marketByKey(ck) || null; } catch (e) { return null; } };
   const ckOf = (c) => { try { const m = cards.find((x) => x.anilistCharacterId && x.anilistCharacterId === c.anilistCharacterId && (!c.series || x.series === c.series)); return m ? marketCardKey(m) : null; } catch (e) { return null; } };
   async function rpc(fn, body) {
@@ -62,17 +63,19 @@
         lastSalesAt = Date.now();
         const news = d.sales.filter((s) => s.created_at > lastPushed);
         if (news.length) {
-          const tx = [], sales = [];
+          const tx = [], sales = []; let wait = false;
           for (const s of news) {
             const c = card(s.card_key), t = Date.parse(s.created_at), id = s.card_key + '|' + s.price + '|' + s.created_at;
-            if (!c || !c.rarity) { R.skip = (R.skip || 0) + 1; let ready = false; try { ready = cards.length > 500 && !!marketByKey(news[0].card_key); } catch (e) {} if (ready) continue; tx.length = 0; break; } // 05/12 : carte non reconnue (catalogue du jeu pas encore chargé, ex. page rechargée) → on n'envoie rien ce tour-ci (nouvel essai 5 min plus tard) plutôt qu'une fausse « LR »
+            if (!c || !c.rarity) { R.skip = (R.skip || 0) + 1; let ready = false; try { ready = cards.length > 500 && !!marketByKey(news[0].card_key); } catch (e) {} if (ready) continue; wait = true; break; } // 05/12 : carte non reconnue (catalogue du jeu pas encore chargé, ex. page rechargée) → on n'envoie rien ce tour-ci (nouvel essai 5 min plus tard) plutôt qu'une fausse « LR »
             const b = buys.find((x) => x.ck === s.card_key && Number(x.price) === Number(s.price) && Math.abs(x.t - t) < 90000);
             const name = c ? c.name : s.card_key.split(':').slice(2).join(':');
             sales.push({ id, card: name, price: s.price, t });
+            if (!MARCHE_OK(c)) continue; // Nicolas 05/12 : transactions = LR + UR Vegeta, Saitama, Pucci, Aizen, Ichigo, Sukuna seulement
             tx.push({ id, ck: s.card_key, card: name, rarity: c ? c.rarity : '', img: c ? c.image : '', price: s.price, t, buyer: b ? b.buyer : '', seller: b ? b.seller : '', prestige: false });
           }
-          if (!tx.length) { log('ventes en attente : catalogue du jeu pas prêt'); } else {
-          for (let i = 0; i < tx.length; i += 200) { await rpc('publish_tx', { token: localStorage.__bfPub, rows: tx.slice(i, i + 200) }); await rpc('publish_sales', { token: localStorage.__bfPub, rows: sales.slice(i, i + 200) }); }
+          if (wait) { log('ventes en attente : catalogue du jeu pas prêt'); } else {
+          for (let i = 0; i < tx.length; i += 200) await rpc('publish_tx', { token: localStorage.__bfPub, rows: tx.slice(i, i + 200) });
+          for (let i = 0; i < sales.length; i += 200) await rpc('publish_sales', { token: localStorage.__bfPub, rows: sales.slice(i, i + 200) });
           lastPushed = news.reduce((m, s) => (s.created_at > m ? s.created_at : m), lastPushed);
           localStorage.__bfRvLast = lastPushed; R.sent += tx.length; log('ventes envoyées : ' + tx.length); }
         }
