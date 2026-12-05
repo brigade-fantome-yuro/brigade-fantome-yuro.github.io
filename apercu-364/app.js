@@ -465,7 +465,7 @@ async function accueil2(m) {
       <div class="card"><b>Kakashi</b><p class="small mute" style="margin:4px 0 10px">Une question sur YURO ou sur le site ? Le bot de la Brigade te répond.</p><a class="btn" href="#kakashi">Demander à Kakashi</a></div>
       ${standalone() ? '' : `<div class="card small"><b>📲 Installer le site comme une app</b><div class="mute" style="margin-top:4px">${isIOS() ? 'Sur iPhone : Partager → Sur l\'écran d\'accueil.' : 'Menu du navigateur (⋮) → Installer l\'application.'}</div></div>`}</aside></div>`;
   const [news, ev, txr, lrr, rk, snap] = await Promise.all([loadNews().catch(() => []), loadEvents().catch(() => []),
-    sb.from('tx').select('card,rarity,price,sold_at').gte('sold_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('price', { ascending: false }).limit(6).then(r => r.data || [], () => []),
+    sb.from('tx').select('card,rarity,price,sold_at').neq('rarity', '').not('rarity', 'is', null).gte('sold_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('price', { ascending: false }).limit(6).then(r => r.data || [], () => []),
     sb.from('my_lr').select('user_id,updated_at,teams').order('updated_at', { ascending: false }).limit(40).then(r => r.data || [], () => []),
     sb.rpc('collection_ranking').then(r => r.data || [], () => []),
     sb.from('coll_snap').select('day,lr_value,pct').eq('user_id', S.user.id).order('day', { ascending: false }).limit(60).then(r => r.data || [], () => [])]);
@@ -751,7 +751,7 @@ function txSync() {
     let base = TX.rows.filter(r => Date.parse(r.sold_at) >= lim); if (Date.now() - TX.full > 7 * 864e5) { base = []; TX.full = Date.now(); }
     const last = base.length ? base[0].sold_at : new Date(lim).toISOString(); let add = [];
     for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('tx').select(TX_SEL).gt('sold_at', last).order('sold_at', { ascending: true }).range(from, from + 999); if (error) { if (!base.length && !add.length) throw error; break; } add = add.concat(data || []); if (!data || data.length < 1000) break; }
-    TX.rows = add.reverse().concat(base); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
+    TX.rows = add.reverse().concat(base).filter(r => r.rarity); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
   return TX.busy;
 }
 // Si le relevé du marché s'arrête, on le dit au lieu d'afficher « EN DIRECT » sur des données figées.
