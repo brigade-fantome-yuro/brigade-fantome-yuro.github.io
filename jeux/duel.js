@@ -16,7 +16,6 @@ const RULES = [
   ['ban2', 'Double ban : 2 bans par joueur.'],
   ['healer1', '1 healer obligatoire.'],
   ['noS', 'Interdit : les cartes du rang S de la tier list.'],
-  ['budget', 'Budget : 10 points maximum (rang S 5, A 4, B 3, les autres 2).'],
   ['imposed', 'Carte imposée dans toutes les équipes.'],
   ['villains', 'Équipe de méchants uniquement.']];
 const FORMATS = { duel: [2], equipes: [4, 6], royale: [3, 4, 6, 8] };
