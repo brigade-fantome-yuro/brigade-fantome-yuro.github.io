@@ -2,14 +2,14 @@
 
 À lancer depuis la racine du dépôt.
 
-## Moteur des simulateurs (après un nerf ou buff du jeu)
-1. Remplacer les scripts du jeu dans `yuro3/` par les nouveaux fichiers publics du jeu (`scripts.<hash>.js`, `i18n.<hash>.js`).
-2. Mettre leurs noms, dans l'ordre de chargement du jeu, dans `yuro3/FILES.txt`.
-3. Changer `YV` (version du cache) dans `tools/build-engine3.py`.
-4. `python3 tools/build-engine3.py` → régénère `engine3.js`.
-5. `python3 tools/build-frame3.py` → régénère `frame3.js` (écran de combat).
-6. Écran de combat (`battle-frame3.html`) : il charge la version du jeu EN DIRECT listée dans `yuro-live.json` (scripts `js` + styles `css`, relevés dans l'onglet du jeu : `document.querySelectorAll('script[src],link[rel=stylesheet]')`). Mettre ce fichier à jour à chaque mise à jour du jeu ; si le jeu ne répond pas, le cadre se rabat sur `yuro3/` (liste FILES de `battle-frame3.html`, à garder égale à `yuro3/FILES.txt`).
-   Leçon du 04/12 : `yuro3/` mis à jour sans `battle-frame3.html` (scripts du 02/12 + styles du 02/12 dans le cadre) → écran décalé, compétences sans animation.
+## Mise à jour du jeu (procédure unique, outil `tools/maj-jeu/`)
+Une seule liste fait foi pour tout le site : `apercu-364/yuro-live.json` (`v` = version, `js` = scripts, `css` = styles). L'écran de combat, `engine3.js`, `frame3.js` et les simulateurs la lisent tous.
+1. Dans l'onglet du jeu, coller `tools/maj-jeu/releve-jeu.js` dans la console → télécharge `yuro-jeu-AAAAMMJJ-HHMM.txt` (tous les scripts + MANIFEST).
+2. `python3 tools/maj-jeu/maj-jeu.py <fichier.txt>` (option `--site apercu-364`) : copie dans `yuro3/`, écrit `yuro-live.json`, `FILES.txt` et la liste de `battle-frame3.html`, reconstruit engine3/frame3, régénère les stats des cartes (`gen-cards3.js --write`), compare le château avec kakashi.js et l'Edge Function, vérifie les images et sons, puis compare l'ancien et le nouveau moteur (Abysse + duels). Rapport : `tools/maj-jeu/RAPPORT.md`.
+3. Ouvrir `apercu-364/test-moteur.html` et cliquer « Lancer » : chaque LR/Transcendant joue sa compétence avec le vrai bouton du jeu ; tout doit être OK (« à regarder » = pas d'effet visuel détecté, à vérifier à l'œil).
+4. Si kakashi Edge Function diffère : la mettre à jour (accord de Nicolas).
+5. Monter la version de l'aperçu, commit, push ; publier en ligne seulement après « go publie ».
+Leçon du 04/12 : `yuro3/` mis à jour sans l'écran de combat (scripts et styles du 02/12 restés dans le cadre) → écran décalé, compétences sans animation. D'où la liste unique.
 
 Pièces sources : `engine3-body.js`, `engine3-duel.js` (ranked), `frame-glue-v2.js` (écran).
 
