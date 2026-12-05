@@ -346,6 +346,8 @@ function nav2Where(h) {
 (() => { const rs = history.replaceState.bind(history); history.replaceState = function (st, t, u) { const r = rs(st, t, u); try { if (app?.dataset.mode === 'full2' && $('#n2pills')) nav2Update(location.hash.slice(1) || 'accueil'); } catch (e) { /* rien */ } return r; }; })();
 // Recherche globale 1+5 (maquette B validée le 26/11) : cartes, membres, pages du site et échanges possibles. Pas de tirages (le site ne les suit pas).
 const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Nicolas 05/12 : un clic sur une vente de l'accueil ouvre Transactions directement sur cette vente (surlignée).
+document.addEventListener('click', e => { const a = e.target.closest?.('[data-txgo]'); if (a) try { sessionStorage.setItem('bf_txgo', a.dataset.txgo); } catch (er) { /* rien */ } }, true);
 function goQ(hash, q) { try { sessionStorage.bf_q = q; } catch (e) { /* rien */ } if (location.hash === hash) { window.dispatchEvent(new HashChangeEvent('hashchange')); } else location.hash = hash; }
 window.addEventListener('hashchange', () => { let q = null; try { q = sessionStorage.bf_q; } catch (e) { /* rien */ } if (!q) return; let n = 0;
   const t = setInterval(() => { const i = document.querySelector('#main #q'); if (i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); try { sessionStorage.removeItem('bf_q'); } catch (e) { /* rien */ } clearInterval(t); } if (++n > 40) clearInterval(t); }, 100); });
@@ -476,10 +478,10 @@ async function accueil2(m) {
   // Fil public : seulement les membres qui partagent leur collection.
   const feedOk = id => { const p = S.members?.find(q => q.id === id); return !!p && p.share; };
   // Fil rangé par rubrique : chaque rubrique est une grille de cartes (comme une page d'actus).
-  const tile = x => `<a class="card n2item" href="${x.h}"><b>${x.b}</b><span class="small mute">${x.s}</span></a>`;
+  const tile = x => `<a class="card n2item" href="${x.h}"${x.go ? ` data-txgo="${esc(x.go)}"` : ''}><b>${x.b}</b><span class="small mute">${x.s}</span></a>`;
   const sec = (id, k, list, more) => `<section class="n2sec" id="${id}"><div class="n2sh"><span class="n2k">${k}</span>${more ? `<a class="small mute" href="${more[0]}">${more[1]} →</a>` : ''}</div><div class="n2grid">${list.map(tile).join('')}</div></section>`;
   const mem = lrr.filter(r => r.teams?.done && r.user_id !== S.user.id && feedOk(r.user_id)).slice(0, 6).map(r => ({ b: `${esc(who(r.user_id))} a mis sa collection à jour`, s: ago(r.updated_at), h: '#guilde' }));
-  const mkt = txr.slice(0, 6).map(x => ({ b: `${esc(x.card)}${x.rarity ? ` (${esc(x.rarity === 'Secret' ? 'LR' : x.rarity)})` : ''} vendue ${fmt(x.price)} KI`, s: ago(x.sold_at), h: '#transactions' }));
+  const mkt = txr.slice(0, 6).map(x => ({ b: `${esc(x.card)}${x.rarity ? ` (${esc(x.rarity === 'Secret' ? 'LR' : x.rarity)})` : ''} vendue ${fmt(x.price)} KI`, s: ago(x.sold_at), h: '#transactions', go: x.sold_at + '|' + x.price }));
   const cal = ev.slice(0, 3).map(e => ({ b: esc(e.title), s: `<span class="cd" data-cd="${e.t}"></span>`, h: '#calendrier' }));
   const site = (news || []).slice(0, 3).map(n => ({ b: esc(n.t), s: esc(n.x).slice(0, 120), h: n.h || '#accueil' }));
   $('#n2feed').innerHTML = `<section class="n2sec" id="n2ex" hidden></section>`
@@ -793,7 +795,7 @@ P.transactions = async m => {
   const pcls = r => { const a = avgOf(r.card, !!r.prestige); if (!a || !r.price) return ''; const e = (r.price - a) / a; return e <= -.25 ? 'pv' : e <= -.10 ? 'pg' : e <= .15 ? 'po' : 'pr'; };
   // Filtre Achats / Ventes (Nicolas 29/11) : un clic sur la case « achats » ou « ventes » ne montre que ceux-là, un 2e clic sur la même case enlève le filtre.
   let wside = '';
-  const draw = () => {
+  let draw = () => {
     const q = low(card), w = low(who), al = new Set((S.alerts || []).map(a => low(a.card)));
     const src = w && wrows ? wrows : rows;
     const tmin = Date.now() - WD[win] * 864e5;
@@ -811,7 +813,7 @@ P.transactions = async m => {
     const tag = r => !w ? '' : isBuy(r, w) ? '<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#4fb3a0;background:#4fb3a01a;border:1px solid #4fb3a055">ACHAT</span>' : '<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#ff9f6b;background:#ff9f6b1a;border:1px solid #ff9f6b55">VENTE</span>';
     const shown = w && wside ? list.filter(r => wside === 'buy' ? isBuy(r, w) : !isBuy(r, w)) : list;
     $('#txl').innerHTML = !shown.length ? `<div class="empty">${w && wside && list.length ? (wside === 'buy' ? 'Aucun achat' : 'Aucune vente') + ' sur la période.' : w && !wrows ? 'Recherche…' : mode === 'al' && !al.size ? "Tu n'as pas encore d'alerte : crée-en dans « Alertes marché »." : w ? 'Aucun joueur trouvé avec ce pseudo.' : `Aucune vente sur ${win === '24h' ? '24 h' : win === '7j' ? '7 jours' : '30 jours'} pour ce filtre.`}</div>` :
-      `<div class="txlist">${shown.map(r => { const d = new Date(r.sold_at); return `<div class="txrow"><div class="txt"><b>${hh(d)}</b><span>${dd(d)}</span></div>${img(r) ? `<img src="${esc(img(r))}" alt="" loading="lazy">` : '<i class="txi"></i>'}<div class="txc"><b>${esc(r.card)}${tag(r)}</b><span>${r.rarity === 'Mythique' ? 'UR évolution' : 'LR'}${r.prestige ? ' · <i class="txpr">✦ PRESTIGE</i>' : ' · classique'}</span></div><div class="txp ${anom(r) ? acls(r) : pcls(r)}">${fmt(r.price)} <small>ki</small>${avgLine(r)}</div><div class="txw"><span><small>Vendeur</small>${r.seller ? '@' + esc(r.seller) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span><span><small>Acheteur</small>${r.buyer ? '@' + esc(r.buyer) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span></div></div>`; }).join('')}</div>`;
+      `<div class="txlist">${shown.map(r => { const d = new Date(r.sold_at); return `<div class="txrow" data-tx="${esc(r.sold_at + '|' + r.price)}"><div class="txt"><b>${hh(d)}</b><span>${dd(d)}</span></div>${img(r) ? `<img src="${esc(img(r))}" alt="" loading="lazy">` : '<i class="txi"></i>'}<div class="txc"><b>${esc(r.card)}${tag(r)}</b><span>${r.rarity === 'Mythique' ? 'UR évolution' : 'LR'}${r.prestige ? ' · <i class="txpr">✦ PRESTIGE</i>' : ' · classique'}</span></div><div class="txp ${anom(r) ? acls(r) : pcls(r)}">${fmt(r.price)} <small>ki</small>${avgLine(r)}</div><div class="txw"><span><small>Vendeur</small>${r.seller ? '@' + esc(r.seller) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span><span><small>Acheteur</small>${r.buyer ? '@' + esc(r.buyer) : '<i class="mute" title="Pseudo non relevé sur le comptoir du marché">non relevé</i>'}</span></div></div>`; }).join('')}</div>`;
   };
   const sel = TX_SEL;
   // Recherche par pseudo (corrigée 28/11) : morceau de pseudo accepté (« santaa » trouve SantaaSama), pseudos avec espaces, tirets, emojis ou symboles
@@ -841,6 +843,10 @@ P.transactions = async m => {
   $('#txm').querySelectorAll('button').forEach(b => b.onclick = () => { mode = b.dataset.m; $('#txm').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   $('#txq').oninput = e => { card = e.target.value; draw(); };
   let wt; $('#txw').oninput = e => { who = e.target.value.replace(/^@/, ''); clearTimeout(wt); if (!who.trim()) { wrows = null; wq = ''; if (win !== winUser) setWin(winUser, false); else draw(); return; } wt = setTimeout(loadWho, 350); };
+  let txgo = ''; try { txgo = sessionStorage.getItem('bf_txgo') || ''; sessionStorage.removeItem('bf_txgo'); } catch (er) { /* rien */ }
+  if (txgo) { const t = Date.parse(txgo.split('|')[0]); win = winUser = Date.now() - t < 864e5 ? '24h' : Date.now() - t < 7 * 864e5 ? '7j' : '30j'; $('#txwin').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.w === win)); }
+  const goTx = () => { if (!txgo) return; const ts = Date.parse(txgo.split('|')[0]), pr = txgo.split('|')[1]; const el = [...document.querySelectorAll('#txl .txrow[data-tx]')].find(x => { const [a, b] = x.dataset.tx.split('|'); return Date.parse(a) === ts && b === pr; }); if (!el) return; txgo = ''; el.classList.add('txgo'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.classList.remove('txgo'), 4000); };
+  { const draw0 = draw; draw = (...a) => { draw0(...a); goTx(); }; }
   try { const pc = sessionStorage.getItem('bf_txcard'); if (pc) { sessionStorage.removeItem('bf_txcard'); card = pc; $('#txq').value = pc; setWin('7j', true); } } catch (e) { /* rien */ }
   // Affichage immédiat depuis la dernière copie, puis mise à jour en arrière-plan (27/11).
   try { const c = JSON.parse(localStorage.getItem('bf_tx') || 'null'); if (c && c.length) { const t0 = Date.now() - 864e5; rows = c.filter(r => Date.parse(r.sold_at) >= t0); draw(); } } catch (e) { /* rien */ }
