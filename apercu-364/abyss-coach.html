@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>coach</title></head><body>
 <script>
 // Relais du Stratège Abysse (04/12) : la page parente envoie un combat (postMessage), le worker du site renvoie les coups classés.
-const W = new Worker('abyss-worker.js?v=366x');
+const W = new Worker('abyss-worker.js?v=367m');
 W.onmessage = ({ data }) => { if (data && data.prog != null && data.r == null) return; parent.postMessage({ bfCoach: 1, data }, '*'); };
 addEventListener('message', e => { const d = e.data; if (d && d.bfCoach) W.postMessage(d.msg); });
 parent.postMessage({ bfCoach: 1, ready: 1 }, '*');

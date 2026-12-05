@@ -79,7 +79,7 @@ export function abyssPage(m) { m.innerHTML = abyssGuide(); }
 
 // ---------- Mode test ----------
 let W = null, seq = 0; const wait = new Map();
-const call = (msg, onProg) => { if (!W) { W = new Worker('abyss-worker.js?v=366x'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
+const call = (msg, onProg) => { if (!W) { W = new Worker('abyss-worker.js?v=367m'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
   return new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko, p: onProg }); W.postMessage({ ...msg, id }); }); };
 
 // Équipe enregistrée au mode test (ou la meilleure équipe simulée) et simulation de N combats : utilisé par « Quoi acheter ? ».

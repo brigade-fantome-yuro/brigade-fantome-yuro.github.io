@@ -1,6 +1,6 @@
 // Force ranked d'une équipe : matchs ranked TOUR PAR TOUR (jeu du 02/12 après-midi) joués par LE STRATÈGE des deux côtés.
 // Aucune IA simple : chaque coup des deux camps est choisi par le Stratège (rk-brain.js, suites du match simulées).
-importScripts('engine3.js?v=366x', 'rk-brain.js?v=364q');
+importScripts('engine3.js?v=367m', 'rk-brain.js?v=364q');
 (() => {
   const EN = self.BFDuel.engine, MS = 25;
   const mk = u => ({ name: u.name, image: u.image || '', rarity: u.rarity || 'Secret', hp: u.hp, atk: u.atk, stars: u.stars, mods: u.mods });

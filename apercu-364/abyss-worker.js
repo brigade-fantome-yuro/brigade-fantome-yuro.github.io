@@ -1,6 +1,6 @@
 // Mode test Abysse : combats contre Ulquiorra simulés avec le moteur du jeu 3.0 (engine3.js), sans ticket.
 // L'équipe du joueur est jouée sans IA simple : à chaque coup, tous les coups permis sont essayés avec le moteur du jeu (voir smartStep).
-importScripts('engine3.js?v=366x');
+importScripts('engine3.js?v=367m');
 const S = self.BFStory, RND = Math.random;
 const seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const snap = b => { const e = b.enemies[0] || {}, A = e.abyss || {};
