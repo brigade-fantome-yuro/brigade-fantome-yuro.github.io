@@ -87,7 +87,7 @@ html.yuro-modal-open .bv4-slot-soon .sch-gloss::after{animation-play-state:pause
 /* Nom des cartes sur téléphone (choix de Nicolas, 05/12) : SOUS la carte, sur une ligne, au lieu d'être écrit (et coupé) sur l'illustration */
 .pk-nm,.pk-nm2{display:none}
 @media (max-width:600px){
-  :is(.pk-c,.pk-pick) .face span.cf3 .tcg-card-name.cf3-name,:is(.pk-c,.pk-pick) .face span.cf3 .cf3-series,:is(.pk-c,.pk-pick) .face span.cf3 .cf3-rule{display:none!important}
+  :is(.pk-c,.pk-pick) .face span.cf3 .tcg-card-name.cf3-name,:is(.pk-c,.pk-pick) .face span.cf3 .tcg-card-series.cf3-series,:is(.pk-c,.pk-pick) .face span.cf3 .cf3-rule{display:none!important}
   .pk-grid{padding-bottom:16px}
   .pk-grid{row-gap:18px!important}
   .pk-nm{display:block;position:absolute;left:-2px;right:-2px;top:calc(100% + 2px);font-size:10px;line-height:1.2;font-weight:600;color:#e9e4ee;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
