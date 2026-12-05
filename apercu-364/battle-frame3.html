@@ -34,7 +34,7 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
     if(ok.every(Boolean))css.href='battle-overrides.css?v='+v;else{document.querySelectorAll('link[href^="https://yurocollection.fr/"]').forEach(function(l){l.remove()});local();}
   }catch(e){local();}
   // Moteur 3.0 : les scripts du jeu (dossier yuro3/) tournent dans cette page, puis le moteur des simulateurs (engine3.js) et l'écran de la Brigade (frame3.js).
-  var FILES=["i18n.4926999c1df7.js", "scripts.4361d935bca8.js", "scripts.d76e1042fe79.js", "scripts.ea181535d386.js", "scripts.ce75f13ee527.js", "scripts.4ee6b6352d4a.js", "scripts.b310325f64c7.js", "scripts.6a05f9e81db5.js", "scripts.88f756dcddef.js", "scripts.755efcd64ad6.js", "scripts.1de00735acaa.js", "scripts.f90fb1e0db3e.js"];
+  var FILES=["i18n.9b897690102d.js", "scripts.4361d935bca8.js", "scripts.d76e1042fe79.js", "scripts.13f950325005.js", "scripts.ce75f13ee527.js", "scripts.8829c085f83f.js", "scripts.b310325f64c7.js", "scripts.6a05f9e81db5.js", "scripts.88f756dcddef.js", "scripts.755efcd64ad6.js", "scripts.620705b03eb0.js", "scripts.f90fb1e0db3e.js"];
   var load=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=e.onerror=function(){res()};document.head.appendChild(e);});};
   var loadOk=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=function(){res(true)};e.onerror=function(){res(false)};document.head.appendChild(e);});};
   // Bibliothèque des effets du jeu (Spine) : le jeu la charge dans sa page avant ses scripts.
