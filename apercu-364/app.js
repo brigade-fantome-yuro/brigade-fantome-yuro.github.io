@@ -2221,12 +2221,16 @@ function castleEval(team, own) {
 let TW = null, twSeq = 0; const twWait = new Map();
 // Matchs ranked : uniquement LE STRATÈGE des deux côtés (st-duel-worker.js), plus aucune IA simple.
 let STW = null; const stWait = new Map(); let stSeq = 0;
-function stCall(msg) { if (!STW) { STW = new Worker('st-duel-worker.js?v=' + APP_V); STW.onmessage = ({ data }) => { if (data.prog != null && data.r == null) return; const f = stWait.get(data.id); if (f) { stWait.delete(data.id); f(data.r || { avg: 0, res: [] }); } }; } return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); STW.postMessage({ ...msg, id }); }); }
+const stProg = new Map();
+// 05/12 : matchs du Stratège répartis sur plusieurs workers (comme le château) pour aller plus vite.
+const stBusy = [];
+function stCall(msg, onprog) { if (!STW) { const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); STW = Array.from({ length: n }, (_, k) => { const w = new Worker('st-duel-worker.js?v=' + APP_V); stBusy[k] = 0; w.onmessage = ({ data }) => { if (data.prog != null && data.r == null) { const g = stProg.get(data.id); if (g) try { g(data.prog); } catch (e) { /* rien */ } return; } stProg.delete(data.id); const f = stWait.get(data.id); if (f) { stWait.delete(data.id); stBusy[k]--; f(data.r || { avg: 0, res: [] }); } }; return w; }); }
+  let k = 0; for (let j = 1; j < STW.length; j++) if (stBusy[j] < stBusy[k]) k = j; stBusy[k]++; return new Promise(ok => { const id = ++stSeq; stWait.set(id, ok); if (onprog) stProg.set(id, onprog); STW[k].postMessage({ ...msg, id }); }); }
 // 04/12 (ticket Zypp) : simulations du château réparties sur plusieurs workers (une seule file faisait attendre des dizaines de minutes).
 let TWP = null; const twBusy = [];
 function twPoolCall(msg) { if (!TWP) { const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); TWP = Array.from({ length: n }, (_, k) => { const w = new Worker('team-worker.js?v=' + APP_V); twBusy[k] = 0; w.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); twBusy[k]--; f(data.r); } }; return w; }); }
   let k = 0; for (let j = 1; j < TWP.length; j++) if (twBusy[j] < twBusy[k]) k = j; twBusy[k]++; return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TWP[k].postMessage({ ...msg, id }); }); }
-function twCall(msg) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg); if (msg && msg.kind === 'castle') return twPoolCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
+function twCall(msg, onprog) { if (msg && (msg.kind === 'ranked' || msg.kind === 'rankedMany')) return stCall(msg, onprog); if (msg && msg.kind === 'castle') return twPoolCall(msg); if (!TW) { TW = new Worker('team-worker.js?v=' + APP_V); TW.onmessage = ({ data }) => { const f = twWait.get(data.id); if (f) { twWait.delete(data.id); f(data.r); } }; } return new Promise(ok => { const id = ++twSeq; twWait.set(id, ok); TW.postMessage({ ...msg, id }); }); }
 // Moteur 3.0 : on n'envoie que la carte, ses étoiles et ses modules ; le moteur du jeu calcule PV, attaque, vitesse, critique et types (stats 3.0, nerfs compris).
 const engUnit = (c, st, mods) => ({ name: c.n, rarity: c.ex ? 'Exclusive' : c.r === 'Transcendant' ? 'Transcendant' : 'Secret', image: c.ex ? c.img : lrImg(c), stars: +st || 0, ...(mods && mods.length ? { mods } : {}) });
 // Gardiens du château tirés dans TOUT le catalogue du jeu (comme le vrai jeu) : leur nom compte (ex. SKILL HUNTER de Chrollo ne vole une technique que si le gardien en a une, sinon il vole 25 % de son attaque).
@@ -2276,15 +2280,24 @@ async function loadRMeta() { if (S.rmeta !== undefined) return S.rmeta; const d 
   S.rmeta = { ...d, map }; return S.rmeta; }
 const metaName = ids => ids.map(id => (LRS().find(c => c.id === id)?.n || '?').replace(/\s*\(.*$/, '')).join(' · ');
 // Force ranked avec le moteur du jeu (tour par tour depuis le 02/12) : matchs contre les meilleures équipes actuelles à 5★.
-const RSIM = new Map();
-function rankedSim(team, own, n = 2) {
+const RSIM = new Map(), RSIMP = new Map();
+function rankedSim(team, own, n = 2, onprog) {
   const key = team.map(c => c.id + ':' + (own[c.id] || 0)).sort().join(',') + '|' + n + '|st1';
-  if (!RSIM.has(key)) RSIM.set(key, twCall({ kind: 'ranked', A: team.map(c => engUnit(c, own[c.id] || 0)), opps: oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) })), n }).then(r => ({ ...r, key: r.avg, engine: true })));
+  if (onprog) { if (!RSIMP.has(key)) RSIMP.set(key, new Set()); RSIMP.get(key).add(onprog); }
+  if (!RSIM.has(key)) RSIM.set(key, twCall({ kind: 'ranked', A: team.map(c => engUnit(c, own[c.id] || 0)), opps: oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) })), n }, f => RSIMP.get(key)?.forEach(g => g(f))).then(r => { RSIMP.delete(key); return { ...r, key: r.avg, engine: true }; }));
   return RSIM.get(key);
 }
 let STC = null; const stCards = () => STC || (STC = fetch('st-cards.json?v=' + APP_V).then(r => r.ok ? r.json() : {}).catch(() => ({})));
-async function bestRankedSim(own, onp, cur) {
-  const sig = JSON.stringify(own); if (S.brBest && S.brBest.sig === sig) return S.brBest.v;
+// 05/12 : une seule recherche à la fois ; le bouton « Auto-remplir » suit la recherche déjà lancée (avant, il restait figé à 0 %).
+function bestRankedSim(own, onp, cur) {
+  const sig = JSON.stringify(own); if (S.brBest && S.brBest.sig === sig) { onp?.(1, 1); return Promise.resolve(S.brBest.v); }
+  if (S.brRun && S.brRun.sig === sig) { if (onp) { S.brRun.ls.add(onp); onp(S.brRun.i, S.brRun.n); } return S.brRun.p; }
+  const run = { sig, ls: new Set(onp ? [onp] : []), i: 0, n: 1 }; S.brRun = run;
+  const tell = (i, n) => { run.i = i; run.n = n; run.ls.forEach(f => { try { f(i, n); } catch (e) { /* rien */ } }); };
+  run.p = bestRankedRun(own, tell, cur, sig).finally(() => { if (S.brRun === run) S.brRun = null; });
+  return run.p;
+}
+async function bestRankedRun(own, onp, cur, sig) {
   const C = LRS().filter(c => own[c.id] != null); if (C.length < 3) return null; const trios = [];
   for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) for (let k = j + 1; k < C.length; k++) { const t = [C[i], C[j], C[k]]; if (roleOk(t)) trios.push(t); }
   const opps = oppTeams().map(t => ({ name: metaName(t.map(c => c.id)), B: t.map(c => engUnit(c, OPP_ST)) }));
@@ -2292,7 +2305,9 @@ async function bestRankedSim(own, onp, cur) {
   const SC = await stCards(); const val = c => (SC[c.n] ?? .35) * (.55 + .09 * (+own[c.id] || 0));
   const sc = trios.map(t => ({ t, v: t.reduce((a, c) => a + val(c), 0) })).sort((a, b) => b.v - a.v); let best = null; const fin = sc.slice(0, 6);
   if (cur?.length === 3 && roleOk(cur) && !fin.some(x => x.t.every(c => cur.some(y => y.id === c.id)))) fin.push({ t: cur });
-  for (let i = 0; i < fin.length; i++) { onp?.(i, fin.length); const r = await rankedSim(fin[i].t, own); if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; }
+  const fr = fin.map(() => 0); const tick = () => onp?.(fr.reduce((x, y) => x + y, 0), fin.length); tick();
+  const RR = await Promise.all(fin.map((x, i) => rankedSim(x.t, own, 2, f => { fr[i] = f; tick(); }).then(r => { fr[i] = 1; tick(); return r; })));
+  RR.forEach((r, i) => { if (!best || r.avg > best.r.avg) best = { team: fin[i].t, r }; });
   S.brBest = { sig, v: best }; return best;
 }
 const forceTxt = r => { const byId = id => LRS().find(c => c.id === id);
@@ -2479,9 +2494,8 @@ P.equipe = async (m, mode = 'chateau') => {
   m.innerHTML = `<section class="hero"><div class="moon"></div><span class="chip red">${title}</span><h1 style="margin-top:12px">Meilleure équipe</h1><p class="mute">${mode === 'chateau' ? 'Choisis ton équipe actuelle pour voir la chambre max qu\'elle peut atteindre, ou laisse le site trouver la meilleure parmi tes LR.' : 'Choisis ton équipe actuelle, ou laisse le site trouver la meilleure parmi tes LR : chaque trio est testé en matchs simulés contre les équipes de la méta, avec les stats à tes étoiles, les techniques et les synergies.'}</p>
     <div class="row" style="margin-top:12px"><button class="btn primary" id="af">⚡ Auto-remplir la meilleure équipe</button><a class="btn ghost" href="#meslr">Modifier mes LR</a></div></section>
     <div class="card section"><h2>Mon équipe</h2><p class="small mute">Une seule carte par rôle, comme dans le jeu.</p><div class="row picks">${teamPicker(team, own)}</div><div id="cur" style="margin-top:14px"></div></div>
-    <div id="rec"></div>${mode === 'ranked' ? '<div id="ctr"></div><div id="top5"></div>' : ''}`;
+    <div id="rec"></div>${mode === 'ranked' ? '<div id="ctr"></div>' : ''}`;
   if (mode === 'ranked') counterTeam($('#ctr'), own);
-  if (mode === 'ranked') loadRMeta().then(M => { const el = $('#top5'); if (el && M) renderTop5(el, M); });
   const use = async bt => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   const show = () => {
     const ok = team.length === 3 && roleOk(team);
@@ -2513,7 +2527,7 @@ P.equipe = async (m, mode = 'chateau') => {
     const u = $('#use'); if (u) u.onclick = async () => { team = bt.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Équipe enregistrée'); };
   };
   const bind = () => $('.picks').querySelectorAll('select').forEach(sel => sel.onchange = async () => { const i = +sel.dataset.slot; team[i] = byId(sel.value); team = team.filter(Boolean); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); show(); });
-  $('#af').onclick = async () => { const af = $('#af'), t0 = af.textContent; af.disabled = true; const onp = (i, n) => { af.textContent = `⏳ Recherche en cours… ${Math.round(i / n * 100)} %`; }; onp(0, 1); let b = null; try { b = mode === 'chateau' ? await bestCastleSim(own, onp, team) : await bestRankedSim(own); } finally { af.disabled = false; af.textContent = t0; } if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
+  $('#af').onclick = async () => { const af = $('#af'), t0 = af.textContent; af.disabled = true; const onp = (i, n) => { af.textContent = `⏳ Recherche en cours… ${Math.round(i / n * 100)} %`; }; onp(0, 1); let b = null; try { b = mode === 'chateau' ? await bestCastleSim(own, onp, team) : await bestRankedSim(own, onp, team); } finally { af.disabled = false; af.textContent = t0; } if (!b) return; team = b.team.slice(); S.mylr.teams[mode] = team.map(c => c.id); await saveMyLR(); $('.picks').innerHTML = teamPicker(team, own); bind(); show(); toast('Meilleure équipe placée'); };
   bind(); show();
 };
 
