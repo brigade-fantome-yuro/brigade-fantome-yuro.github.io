@@ -597,3 +597,16 @@ html:has(#mx){scrollbar-gutter:stable}
 .mx-ghost .mx-face{transform:none!important;animation:none!important;box-shadow:0 0 0 2px #fff,0 0 26px rgba(255,255,255,.25)!important}
 .mx-mini.lifting{opacity:.25;filter:grayscale(1)}
 .mx-mini.over .mx-face{box-shadow:0 0 0 3px var(--blood2),0 0 22px rgba(239,75,96,.55)!important;transform:scale(1.06)!important}
+/* ---------- Téléphone : rien ne doit masquer l'illustration ni le texte (04/12) ---------- */
+/* Le sceau rouge à l'araignée couvrait le visage du personnage sur la grande carte (44 px sur une carte de 170 px) */
+@media (max-width:600px){
+  .mx-seal{width:24px;height:24px;top:5px;left:5px}
+  .mx-big3d .mx-seal{width:30px;height:30px}
+  .mx-legend .mx-seal{width:24px;height:24px}
+  /* Bouton de réactions : plus petit et discret, et la page se termine au-dessus de lui */
+  .mx-emob{width:38px;height:38px;font-size:18px;opacity:.8}
+  .mx-emo:has(.mx-emop:not([hidden])) .mx-emob{opacity:1}
+  .mx{padding-bottom:72px}
+}
+/* Carte adjugée ou vendue : le sceau n'a plus de sens, il ne passe plus sous le tampon « Adjugé » */
+.mx-hold:has(.mx-stamp) .mx-seal,.mx-card.sold .mx-seal{opacity:0}

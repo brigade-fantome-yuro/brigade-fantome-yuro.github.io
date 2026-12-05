@@ -2,10 +2,10 @@
 // Chaque coup est noté par le coach (combats rejoués à partir de la position), flèches ‹ › pour revenir à n'importe quel coup.
 import { sec, chip, esc, fmt, TC } from './v3-viz.js';
 import { TECH3 } from './tech3.js?v=364';
-import { savedTeam } from './v3-abyss.js?v=366n';
+import { savedTeam } from './v3-abyss.js?v=367m';
 
 let W = null, seq = 0; const wait = new Map();
-const call = msg => { if (!W) { W = new Worker('abyss-worker.js?v=366n'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f || data.prog != null) return; wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
+const call = msg => { if (!W) { W = new Worker('abyss-worker.js?v=367m'); W.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f || data.prog != null) return; wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; }
   return new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko }); W.postMessage({ ...msg, id }); }); };
 
 const ROLE = { healer: 'Soin +20 % des PV max', tank: '−20 % au prochain coup reçu', degats: '+20 % ATQ à la prochaine action', polyvalence: '30 % d\'esquive', stunner: '30 % d\'étourdir Ulquiorra' };

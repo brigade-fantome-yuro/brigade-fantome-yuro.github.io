@@ -10,7 +10,7 @@ const DEF = /lelouch|frieren|yhwach/i;
 
 // Workers : un pour la liste des cartes, plusieurs en parallèle pour les classements.
 const pool = []; let seq = 0; const wait = new Map();
-function worker(k) { if (!pool[k]) { const w = new Worker('abyss-worker.js?v=366n'); w.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; pool[k] = w; } return pool[k]; }
+function worker(k) { if (!pool[k]) { const w = new Worker('abyss-worker.js?v=367m'); w.onmessage = ({ data }) => { const f = wait.get(data.id); if (!f) return; if (data.prog != null) { f.p && f.p(data.prog); return; } wait.delete(data.id); data.err ? f.ko(new Error(data.err)) : f.ok(data.r); }; pool[k] = w; } return pool[k]; }
 const ask = (k, msg, p) => new Promise((ok, ko) => { const id = ++seq; wait.set(id, { ok, ko, p }); worker(k).postMessage({ ...msg, id }); });
 const NW = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
 async function rateAll(teams, n, onProg, seed = 7) {

@@ -1,0 +1,27 @@
+{
+ "at": "2026-12-05T02:36:36.463Z",
+ "v": "3559dab73c",
+ "js": [
+  "i18n.9b897690102d.js",
+  "scripts.4361d935bca8.js",
+  "scripts.d76e1042fe79.js",
+  "scripts.13f950325005.js",
+  "scripts.ce75f13ee527.js",
+  "scripts.8829c085f83f.js",
+  "scripts.b310325f64c7.js",
+  "scripts.6a05f9e81db5.js",
+  "scripts.88f756dcddef.js",
+  "scripts.755efcd64ad6.js",
+  "scripts.620705b03eb0.js",
+  "scripts.f90fb1e0db3e.js"
+ ],
+ "css": [
+  "styles.5cd9229aaf65.css",
+  "styles.454af697baba.css",
+  "styles.80df937ed7d4.css",
+  "styles.a675deee7679.css",
+  "styles.e4718399abee.css",
+  "styles.e53995f9c4a5.css"
+ ],
+ "note": "Version du jeu utilisée par TOUT le site (écran de combat, simulateurs, styles). Générée par tools/maj-jeu/maj-jeu.py : ne pas modifier à la main."
+}

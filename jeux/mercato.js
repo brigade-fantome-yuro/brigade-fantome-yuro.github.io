@@ -558,6 +558,8 @@ async function game(m, ctx, code) {
   // l'arbitre (le créateur, ou l'invité s'il a repris la main) reçoit les actions des joueurs
   net.on('act', a => { if (!X.host || !X.G) return; const w = idx(a.uid); if (w < 0) return; handleAct(w, a); });
   net.on('hello', () => { if (X.host) { if (X.G) sendState(); else hostStart(); } });
+  // Battement de l'arbitre toutes les 4 s (04/12) : un téléphone qui perd un instant sa « présence » (écran qui se met en veille, réseau mobile) n'est plus annoncé « déconnecté » tant que ses battements arrivent.
+  net.on('hb', p => { if (X && X.G && p && p.uid === X.G.auth) X.authBeat = Date.now(); });
   net.on('state', later(s => {
     if (!s) return;
     if (X.host) {
@@ -643,12 +645,13 @@ function tick() {
   if (!X) return;
   const G = X.G, now = Date.now();
   if (G && !G.over && !X.host && X.me != null) {
-    const gone = G.auth && !X.online.has(G.auth) && X.online.size > 0;
+    const gone = G.auth && !X.online.has(G.auth) && X.online.size > 0 && !(X.authBeat && now - X.authBeat < 10000);
     if (gone) { X.authGone = X.authGone || now; if (now - X.authGone > 20000) { X.host = true; X.authGone = 0; addLog(G, `${X.myName} reprend la main : ${G.players.find(p => p.uid === G.auth)?.name || 'l\'arbitre'} s'est déconnecté.`); resumeAuthority(); commit(); return; } }
     else X.authGone = 0;
     const pb = X.root.querySelector('#mxPause'); if (pb) pb.hidden = !gone; else if (gone) render();
     const ps = X.root.querySelector('#mxPauseS'); if (ps && X.authGone) ps.textContent = Math.max(0, Math.ceil((20000 - (now - X.authGone)) / 1000));
   }
+  if (X.host && G && !G.over && now - (X.hbAt || 0) > 4000) { X.hbAt = now; try { X.net.send('hb', { uid: X.uid }); } catch (e) { /* rien */ } }
   if (X.host && G && !G.over && G.dl && now > G.dl + (G.ph.k === 'open' ? 300 : 0) && G.ph.k !== 'fight') {   // 0,3 s de grâce pour les mises de dernière seconde
     G.dl = 0; timeout(G); commit(); }
   if (G) G.players.forEach((p, i) => { if (X.online.has(p.uid)) X.seen[i] = now; });
@@ -1060,9 +1063,9 @@ function loadFrame() {
     const host = X.root.querySelector('#mxFight'); host.innerHTML = '';
     const f = document.createElement('iframe'); f.className = 'mx-frame'; f.title = 'Combat'; f.setAttribute('allow', 'fullscreen; autoplay'); f.src = 'battle-frame3.html?v=' + (X.ctx.APP_V || ''); host.appendChild(f);
     // Hauteur fixée une fois, puis seulement si la fenêtre change vraiment de taille (plus de 80 px) : sinon l'écran de combat grandissait et rétrécissait tout seul (Nicolas 28/11).
-    let lastH = 0; const fit = () => { const h = Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))); if (Math.abs(h - lastH) < 80) return; lastH = h; f.style.height = h + 'px'; }; fit(); window.addEventListener('resize', fit);
+    let lastH = 0; const phone = () => (host.clientWidth || window.innerWidth) < 700 && window.bfPhoneH; const fit = () => { const h = phone() ? window.bfPhoneH() : Math.round(Math.min(900, Math.max(560, window.innerHeight - 30))); if (Math.abs(h - lastH) < 80) return; lastH = h; f.style.height = h + 'px'; }; fit(); window.addEventListener('resize', fit); if (phone()) setTimeout(() => window.bfPhoneScroll?.(host), 300);
     const t0 = Date.now();
-    const chk = () => { if (!X) return; const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { X.W = W; prepFrame(W); ok(W); } else if (Date.now() - t0 > 30000) ko(new Error('timeout')); else setTimeout(chk, 150); };
+    const chk = () => { if (!X) return; const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { X.W = W; prepFrame(W); if (navigator.userActivation?.hasBeenActive) window.bfAudioWake?.(W); ok(W); } else if (Date.now() - t0 > 30000) ko(new Error('timeout')); else setTimeout(chk, 150); };
     chk();
   }));
 }
@@ -1099,7 +1102,11 @@ async function mountFight() {
   });
   SEED = f.seed; W.reducedMotion = F.replay ? () => true : (X.rmOrig || W.reducedMotion);
   W.BFDuel.mount(null, { frame: true, A: f.A.map(toU), B: f.B.map(toU), names: [G.players[0].name, G.players[1].name], bottom: me === 1 ? 1 : 0, ai: F.ai, aiPick, onChange: info => onDuel(info, F), onQuit: () => {} });
-  W.BFDuel.start(f.starter);
+  // Écran d'avant-combat (04/12) : celui du site avec les deux vraies équipes (celui du jeu montrait l'équipe du compte du jeu, pas celle du Mercato).
+  const go = () => { if (X?.F === F) W.BFDuel.start(f.starter); };
+  if (!F.replay && W.yuroMatchIntro) { const mine = me === 1 ? 1 : 0, T = [f.A.map(toU), f.B.map(toU)], N = [G.players[0].name, G.players[1].name];
+    W.yuroMatchIntro({ names: [N[mine], N[1 - mine]], teams: [T[mine], T[1 - mine]], kanji: '競', eyebrow: 'Mercato YURO · combat ' + fid, meLabel: X.spec ? 'JOUEUR 1' : 'TOI' }).then(go, go); }
+  else go();
 }
 function onDuel(info, F) {
   if (!X || X.F !== F) return;

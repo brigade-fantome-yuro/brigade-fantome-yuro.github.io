@@ -14,17 +14,42 @@
     if(o.picks)picks=o.picks;else if(D.pk){var p=D.pk;picks[p.side]=(p.side===side&&!isAi(p.side))?{active:p.i,action:p.a}:{hidden:true};}
     if(!o.picks&&queued&&D.winner==null)picks[queued.side]={active:queued.mv.i,action:queued.mv.a};
     var fin=D.winner!=null&&!o.mid,t=Date.now();
-    var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t),kind:'ranked',
+    var m={id:'bf-sim-'+gen,revision:++rev,status:fin?'finished':'active',side:side,names:names().slice(),deadline:nowIso(t+120000),updatedAt:nowIso(t),serverNow:t,createdAt:nowIso(t-600000),kind:'ranked',
       battle:D.tb?{teams:[b.players,b.enemies],turn:D.s==null?0:D.s,next:Number.isInteger(D.next)?D.next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,winner:fin?D.winner:null,assists:b.assists?[b.assists[0],b.assists[1]]:undefined,soloAssist:o.solo||null}:{teams:[b.players,b.enemies],turn:D.s,next:null,round:b.turn,log:(b.log||[]).slice(-30),last:o.last||null,
         sim:{ex:D.ex||1,picks:picks,pending:o.pending||null,order:o.order||null,flip:!!o.flip},winner:fin?D.winner:null,soloAssist:null},
       eloDelta:[0,0],eloBefore:[0,0]};
     return {profile:{elo:0,wins:0,losses:0,draws:0},queue:null,match:m,history:[]};}
   // Dernière action, au format que l'écran du jeu anime (duelPrepareVisual).
   function lastOf(st){var prev=st.prev,nb=st.b,foe=team(prev,1-st.side),foe2=team(nb,1-st.side),t=st.mv.t,old=foe[t]?foe[t].hp:0,neu=foe2[t]?foe2[t].hp:0;
-    return {side:st.side,active:st.mv.i,target:t,action:st.mv.a,damage:Math.max(0,old-neu),oldHp:old,oldTeams:[structuredClone(prev.players),structuredClone(prev.enemies)],at:'bf'+(++atN)};}
+    var L={side:st.side,active:st.mv.i,target:t,action:st.mv.a,damage:Math.max(0,old-neu),oldHp:old,oldTeams:[structuredClone(prev.players),structuredClone(prev.enemies)],at:'bf'+(++atN)};
+    try{var bp=duelPersp(prev,st.side),bn=duelPersp(nb,st.side),imp=bfImpact(bp,bn,st.mv.i,st.mv.a);if(imp){L.bfImp=imp;L.action=imp.action||L.action;if(imp.atomicHits)L.atomicHits=imp.atomicHits;}}catch(e){}
+    return L;}
+  // Animations des techniques (04/12) : le serveur ranked du jeu envoie le nom de la technique (cannon, infinityvoid, haki…) et ses cibles ;
+  // on les calcule avec le code du jeu lui-même (le même calcul que le Château dans infinityAnimate), sinon l'écran ne jouait qu'une attaque simple.
+  var bfImpFn=null;
+  function bfImpact(prev,next,i,action){
+    if(bfImpFn===null){bfImpFn=false;try{var src=String((W.__G0&&W.__G0.infinityAnimate)||W.infinityAnimate),a=src.indexOf('storyImpact={player:i+1'),pa=src.indexOf('const i=infinityPlayback.active,');
+      if(a>0&&pa>0&&pa<a){var k=src.indexOf('{',a),d=0,q=null,e=-1;for(var j=k;j<src.length;j++){var c=src[j];if(q){if(c==='\\'){j++;continue;}if(c===q)q=null;continue;}if(c==="'"||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'){d--;if(!d){e=j;break;}}}
+        if(e>0)bfImpFn=new Function('previous','next','i','action','const '+src.slice(pa+'const i=infinityPlayback.active,'.length,a)+'return '+src.slice(k,e+1)+';');}}catch(x){bfImpFn=false;}}
+    if(!bfImpFn||!prev||!next)return null;try{return bfImpFn(prev,next,i,action);}catch(x){return null;}}
+  W.__bfImpact=bfImpact;   // contrôle (tests)
+  (function(){var o=W.duelPrepareVisual;if(typeof o!=='function'||o.__bf)return;var f=function(d,ui){var l=d&&d.battle&&d.battle.last,r=o.apply(this,arguments);
+      try{if(l&&l.bfImp&&storyImpact&&ui&&ui.animating&&ui.seenAt&&ui.seenAt[d.id]===l.at){var imp=Object.assign({},l.bfImp,{turn:storyImpact.turn});try{if(typeof higMarkImpact==='function')higMarkImpact(imp,d.battle&&d.battle.teams&&d.battle.teams[l.side]&&d.battle.teams[l.side][l.active],l.side===d.side?'player':'enemy',l.active);}catch(x){}storyImpact=imp;}}catch(x){}return r;};f.__bf=1;W.duelPrepareVisual=f;})();
+  // Chaque redessin du jeu remettait la zone de combat en haut (téléphone) : on garde la position, puis on recadre si besoin.
+  (function(){var o=W.renderRanked;if(typeof o!=='function'||o.__bf)return;var f=function(){var sc=W.document.querySelector('section.combat-page'),st=sc?sc.scrollTop:0,r=o.apply(this,arguments);if(O&&D&&W.innerWidth<700){var s2=W.document.querySelector('section.combat-page');if(s2&&st&&s2.scrollTop!==st)s2.scrollTop=st;}return r;};f.__bf=1;W.renderRanked=f;})();
   function push(s){try{if(rankedUI.animating){rankedHoldSnapshot(s);return;}rankedUI.pendingSnapshot=null;applyRankedSnapshot(s);}catch(e){console.warn('[bf ranked]',e);}paint();}
-  function paint(){if(!act)return;try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
+  function paint(){if(!act)return;var sy=W.scrollY||0,sc0=W.document.querySelector('section.combat-page'),st0=sc0?sc0.scrollTop:0;try{view='combat';storyMode='ranked';rankedUI.showLobby=false;rankedUI.historyId=null;rankedUI.paintKey=null;renderRanked();}catch(e){console.warn('[bf ranked] rendu',e);}
+    // Téléphone : l'écran ne remonte plus tout en haut à chaque coup (on garde la position du joueur, près des boutons d'action).
+    try{if(sy>0&&W.scrollY!==sy){W.scrollTo(0,sy);requestAnimationFrame(function(){if(Math.abs(W.scrollY-sy)>4)W.scrollTo(0,sy);});}}catch(e){}
+    // Téléphone : l'écran du jeu défile dans sa propre zone (section.combat-page). On garde la position, puis on montre l'arène pendant une action
+    // (les cinématiques se jouent sur les cartes) et l'arène + les boutons quand c'est au joueur de choisir.
+    phoneView(st0);setTimeout(function(){phoneView(0);},160);
     if(O&&O.onChange)try{O.onChange(api.info());}catch(e){}}
+  function phoneView(st0){try{if(W.innerWidth>=700||!D)return;var sc=W.document.querySelector('section.combat-page');if(!sc)return;if(st0)sc.scrollTop=st0;
+      var ar=W.document.querySelector('.story-arena'),ac=W.document.querySelector('.story-actions'),off=function(e){return e.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;},tg=null;
+      if(ar&&rankedUI.animating)tg=off(ar)-8;else if(ar&&ac&&D.winner==null&&D.s!=null&&!isAi(D.s))tg=Math.max(off(ar)-8,off(ac)+ac.offsetHeight-sc.clientHeight+8);
+      if(tg!=null&&Math.abs(sc.scrollTop-tg)>30)sc.scrollTo({top:Math.max(0,tg),behavior:st0?'smooth':'auto'});}catch(e){}}
+  function softPaint(){if(!act)return;try{if(!rankedUI.animating)renderRanked();}catch(e){}}
   function idle(){return !rankedUI.animating&&!rankedUI.pendingSnapshot;}
   function whenIdle(tok,fn){(function w(){if(tok!==gen)return;if(!idle())return setTimeout(w,120);fn();})();}
   // Sans animation (début, retour en arrière) : nouvel identifiant de match, l'écran se redessine sans rejouer d'action.
@@ -84,10 +109,10 @@
   // Pages du site écrites pour l'ancien écran (tournoi, colisée, mercato, pack battle) : elles appellent encore renderInfinity / performInfinityAction.
   try{if(!W.infinityPlayback)W.infinityPlayback=infinityPlayback;}catch(e){}
   var act=false,prevR=W.renderInfinity,prevP=W.performInfinityAction;
-  W.renderInfinity=function(){if(act&&O&&D)return paint();return prevR&&prevR.apply(this,arguments);};
+  W.renderInfinity=function(){if(act&&O&&D){if(rankedUI.animating)return;return paint();}return prevR&&prevR.apply(this,arguments);};
   W.performInfinityAction=function(a){if(act&&O&&D){try{rankedUI.active=infinityPlayback.active|0;rankedUI.target=infinityPlayback.target|0;}catch(e){}if(a==='replay'||a==='start')return api.start(O.starter);humanAction(a);return;}return prevP&&prevP.apply(this,arguments);};
   W.rankedSend=function(action){if(!O||!D){return;}if(rankedUI.busy||rankedUI.animating&&action!=='abandon')return;humanAction(action);};
-  W.loadRanked=function(){if(O&&D)paint();};
+  W.loadRanked=function(){if(O&&D)softPaint();};  // le jeu appelle loadRanked toutes les quelques secondes : jamais de redessin forcé (il relançait l'animation en cours = « double attaque »)
   W.rankedRequest=function(){return Promise.reject(new Error('Simulation locale.'));};
   W.rankedConfirmAbandon=function(){if(D&&D.winner==null)humanAction('abandon');};
   var resultOrig=W.rankedResultHTML;

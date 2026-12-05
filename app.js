@@ -15,11 +15,11 @@ import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=365m';
 import { CAT3, teamCatOk } from './cards3.js?v=366i';
-import { abyssPage, abyssTestPage } from './v3-abyss.js?v=366n';
+import { abyssPage, abyssTestPage } from './v3-abyss.js?v=367m';
 import { passPage } from './v3-pass.js?v=364';
-import { buyPage } from './v3-buy.js?v=366n';
-import { abyssBestPage } from './v3-abyss-best.js?v=366n';
-import { abyssPlayPage } from './v3-abyss-play.js?v=366n';
+import { buyPage } from './v3-buy.js?v=367m';
+import { abyssBestPage } from './v3-abyss-best.js?v=367m';
+import { abyssPlayPage } from './v3-abyss-play.js?v=367m';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
@@ -465,7 +465,7 @@ async function accueil2(m) {
       <div class="card"><b>Kakashi</b><p class="small mute" style="margin:4px 0 10px">Une question sur YURO ou sur le site ? Le bot de la Brigade te répond.</p><a class="btn" href="#kakashi">Demander à Kakashi</a></div>
       ${standalone() ? '' : `<div class="card small"><b>📲 Installer le site comme une app</b><div class="mute" style="margin-top:4px">${isIOS() ? 'Sur iPhone : Partager → Sur l\'écran d\'accueil.' : 'Menu du navigateur (⋮) → Installer l\'application.'}</div></div>`}</aside></div>`;
   const [news, ev, txr, lrr, rk, snap] = await Promise.all([loadNews().catch(() => []), loadEvents().catch(() => []),
-    sb.from('tx').select('card,rarity,price,sold_at').gte('sold_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('price', { ascending: false }).limit(6).then(r => r.data || [], () => []),
+    sb.from('tx').select('card,rarity,price,sold_at').neq('rarity', '').not('rarity', 'is', null).gte('sold_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('price', { ascending: false }).limit(30).then(r => (r.data || []).filter(txOkRow).slice(0, 6), () => []),
     sb.from('my_lr').select('user_id,updated_at,teams').order('updated_at', { ascending: false }).limit(40).then(r => r.data || [], () => []),
     sb.rpc('collection_ranking').then(r => r.data || [], () => []),
     sb.from('coll_snap').select('day,lr_value,pct').eq('user_id', S.user.id).order('day', { ascending: false }).limit(60).then(r => r.data || [], () => [])]);
@@ -742,6 +742,8 @@ P.prix = m => {
 /* ---------- Dernières transactions (comme le comptoir du jeu, LR + UR évo, 24 h) ---------- */
 // Transactions 31 j gardées sur l'appareil (IndexedDB) ; chaque mise à jour ne demande que les ventes postérieures à la dernière connue.
 // Sans la colonne img (l'image vient du catalogue). Relecture complète au plus une fois par 7 jours (ventes relevées en retard).
+// Nicolas 05/12 : au marché, seulement les LR et les UR Vegeta, Saitama, Pucci, Aizen, Ichigo, Sukuna.
+const txOkRow = r => r.rarity === 'Secret' || r.rarity === 'Transcendant' || (r.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|ichigo kurosaki|enrico pucci)$/i.test((r.card || '').trim()));
 const TX_SEL = 'card,rarity,price,sold_at,buyer,seller,prestige';
 const TX = { rows: null, full: 0, busy: null, at: 0 };
 function txSync() {
@@ -751,7 +753,7 @@ function txSync() {
     let base = TX.rows.filter(r => Date.parse(r.sold_at) >= lim); if (Date.now() - TX.full > 7 * 864e5) { base = []; TX.full = Date.now(); }
     const last = base.length ? base[0].sold_at : new Date(lim).toISOString(); let add = [];
     for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('tx').select(TX_SEL).gt('sold_at', last).order('sold_at', { ascending: true }).range(from, from + 999); if (error) { if (!base.length && !add.length) throw error; break; } add = add.concat(data || []); if (!data || data.length < 1000) break; }
-    TX.rows = add.reverse().concat(base); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
+    TX.rows = add.reverse().concat(base).filter(txOkRow); TX.at = Date.now(); if (add.length || !base.length) kvPut('tx31', { rows: TX.rows, full: TX.full }); return TX.rows; })().finally(() => { TX.busy = null; });
   return TX.busy;
 }
 // Si le relevé du marché s'arrête, on le dit au lieu d'afficher « EN DIRECT » sur des données figées.
@@ -847,6 +849,16 @@ P.transactions = async m => {
 
 /* ---------- Jouer un match ranked (simulateur jouable + analyse de chaque coup) ---------- */
 // Écran de combat du jeu dans un cadre (iframe) : les cinématiques du jeu y fonctionnent comme dans le jeu.
+// Téléphone (04/12) : l'écran de combat occupe exactement la place entre la barre du haut et la barre du bas, et la page se cale dessus
+// au début du combat (avant : cadre plus haut que l'écran, boutons d'action cachés sous la barre du bas, deux défilements imbriqués).
+function bfBars() { const top = Math.max(0, ...['header.n2top', 'nav.n2subs', 'nav.n2tabs'].map(q => document.querySelector(q)).filter(e => e && /sticky|fixed/.test(getComputedStyle(e).position)).map(e => e.getBoundingClientRect().bottom)); const b = document.querySelector('.n2bot'); return { top, bot: b && getComputedStyle(b).display !== 'none' ? b.offsetHeight : 0 }; }
+function bfPhoneH() { const { top, bot } = bfBars(); return Math.round(Math.max(460, (window.visualViewport?.height || window.innerHeight) - top - bot - 6)); }
+function bfPhoneScroll(el) { try { const { top } = bfBars(); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - top - 3), behavior: 'smooth' }); } catch (e) { /* rien */ } }
+window.bfPhoneH = bfPhoneH; window.bfPhoneScroll = bfPhoneScroll;
+// Son du cadre de combat (04/12) : le jeu ne joue ses sons (techniques, coups) qu'après un toucher DANS le cadre. Un toucher sur la page du site
+// (choix d'équipe, enchères, bouton « Jouer mon combat ») le débloque aussi maintenant ; avant, les premières techniques (et tout pour un spectateur) restaient muettes.
+function bfAudioWake(W) { try { if (!W || !W.document) return; W.document.dispatchEvent(new W.Event('pointerdown')); if (typeof W.gameAudio === 'function') W.gameAudio(); const C = W.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }
+window.bfAudioWake = bfAudioWake;
 function loadBattleFrame(host) {
   if (host.__bfW && host.__bfW.__bfReady) return Promise.resolve(host.__bfW);
   return new Promise((ok, ko) => {
@@ -854,13 +866,14 @@ function loadBattleFrame(host) {
     const t0 = Date.now();
     const chk = () => { const W = f.contentWindow; if (W && W.__bfReady && W.BFDuel) { host.__bfW = W; window.BFCastle = W.BFCastle; window.BFDuel = W.BFDuel; W.__bfNotify = m => toast(m);
         // Son activé par défaut (spectateurs compris) : le moindre clic ou toucher sur la page débloque le son du cadre de combat.
-        if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame').forEach(fr => { try { const C = fr.contentWindow.cardAudioContext; if (C && C.state === 'suspended') C.resume(); } catch (e) { /* rien */ } }); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
+        if (!window.__bfSndUnlock) { window.__bfSndUnlock = 1; const un = () => { document.querySelectorAll('iframe.cs-frame,iframe.mx-frame').forEach(fr => bfAudioWake(fr.contentWindow)); }; ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, un, { passive: true })); }
+        if (navigator.userActivation?.hasBeenActive) bfAudioWake(W);
         // Hauteur fixe : l'écran de combat du jeu se cale sur la hauteur de la fenêtre (vh), une hauteur automatique le ferait grandir sans fin.
         const fit = () => { const hw = host.clientWidth || 0, BW = 1400, BH = 800; if (!hw) return;
           // Écran large : le cadre a la taille d'un écran d'ordinateur (mise en page du jeu 3.0 prévue pour ~1400 px), puis il est réduit pour tenir dans la colonne. Mobile : taille réelle.
           if (hw >= 700 && hw < BW) { const s = hw / BW; Object.assign(f.style, { width: BW + 'px', height: BH + 'px', transform: 'scale(' + s + ')', transformOrigin: '0 0' }); host.style.height = Math.round(BH * s) + 'px'; host.style.minHeight = '0'; }
-          else { Object.assign(f.style, { width: '100%', transform: '', height: Math.round(Math.min(980, Math.max(600, window.innerHeight - 40))) + 'px' }); host.style.height = ''; } };
-        fit(); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
+          else { Object.assign(f.style, { width: '100%', transform: '', height: (hw < 700 ? bfPhoneH() : Math.round(Math.min(980, Math.max(600, window.innerHeight - 40)))) + 'px' }); host.style.height = ''; } };
+        fit(); if ((host.clientWidth || 0) < 700) setTimeout(() => bfPhoneScroll(host), 250); window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(host); } catch (e) { /* ancien navigateur */ } ok(W); }
       else if (Date.now() - t0 > 25000) ko(new Error('timeout')); else setTimeout(chk, 120); };
     chk();
   });
