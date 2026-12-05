@@ -94,3 +94,6 @@ html.yuro-modal-open .bv4-slot-soon .sch-gloss::after{animation-play-state:pause
   .pk-c.empty .pk-nm{display:none}
   .pk-nm2{display:block;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 6px 0}
 }
+/* Bouton ✦ (techniques) du choix d'équipe : il cachait le numéro et les PV de la carte ; il passe en bas à droite, à côté de la légende */
+.pk-pick button .pk-tq{top:auto!important;bottom:6px!important;right:6px!important}
+.pk-pick button>span{padding-right:32px!important}
