@@ -541,7 +541,7 @@ let schCss = false;
 // se retournent de DROITE à GAUCHE, la meilleure à gauche en dernier.
 function packFx(host, top, snd) {
   if (!host) return; host.querySelectorAll('.pko,.pko-dim').forEach(e => e.remove()); host.querySelector('.pk-hit')?.remove();   // la grosse carte précédente laisse la place au nouveau sachet
-  if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=1'; document.head.appendChild(l); }
+  if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=' + (Z?.ctx?.APP_V || '367d'); document.head.appendChild(l); }
   const r = top?.r || 'E';
   host.insertAdjacentHTML('beforeend', '<div class="pko-dim"></div>'); const dim = host.querySelector('.pko-dim'); setTimeout(() => dim?.remove(), PACK_MS + 60);
   if (snd) { sfx.whoosh(.18); setTimeout(() => sfx.tear(), 330); setTimeout(() => sfx.pop(), 640); setTimeout(() => sfx.rise(r), 700); }
