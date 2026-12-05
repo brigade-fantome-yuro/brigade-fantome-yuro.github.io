@@ -138,6 +138,7 @@ function cleanup() {
   window.removeEventListener('hashchange', Z.onHash); if (Z.onOnl) window.removeEventListener('bf-online', Z.onOnl); document.getElementById('pkTake')?.remove(); Z = null;
 }
 function ensureCss() {
+  if (!schCss) { schCss = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'jeux/pack-sch.css?v=' + (Z?.ctx?.APP_V || '367e'); document.head.appendChild(l); }   // styles téléphone (noms sous les cartes, etc.) dès l'arrivée
   if (document.getElementById('pkCss')) return; const s = document.createElement('style'); s.id = 'pkCss';
   s.textContent = `.pk-test{background:var(--warn);color:#000;font-weight:700;border-radius:8px;padding:6px 10px;display:inline-block;margin-bottom:10px;font-size:13px}
   .pk-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
@@ -491,7 +492,7 @@ function invHTML(G) {
 
 /* ---------- ouverture ---------- */
 const cntHTML = c => `<div class="pk-cnt">${c.T ? `<span class="T">Trans ${c.T}</span>` : ''}<span class="S">LR ${c.S}</span><span class="M">Myth ${c.M}</span><span class="L">Lég ${c.L}</span></div>`;
-const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">${BACK}</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div></div>`;
+const tile = (c, up, k) => !c ? '<div class="pk-c empty"></div>' : `<div class="pk-c ${up ? 'up' : ''}" data-r="${c.r}" style="--k:${k}"><div class="in"><div class="bk">${BACK}</div><div class="fr"><div class="face">${faceHTML(c)}</div></div></div><div class="pk-nm">${esc(c.n)}</div></div>`;
 // Plein écran d'une moitié (Nicolas 30/11) : bouton en bas à droite de chaque moitié, on agrandit l'une ou on revient à l'écran scindé.
 const FSB = side => `<button class="pk-fs" data-fs="${side}" title="Plein écran / écran scindé" aria-label="Plein écran"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>`;
 function fsApply() { const a = $('#pPhase'); if (!a || !a.classList.contains('duo')) return; const v = Z.fsTmp || Z.fs || ''; a.classList.toggle('fs-me', v === 'me'); a.classList.toggle('fs-opp', v === 'opp'); }
@@ -744,7 +745,7 @@ function pickHTML(G) {
   if (me < 0) return head + '</div>';
   const mine = Z.my.pick || [], err = mine.length === 3 ? teamErr(G, Z.me, mine) : '', roles = new Set(mine.map(id => card(id)?.c).filter(Boolean));
   const L = best(owned(G, Z.me)), lim = Z.more ? L.length : 60;
-  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${pickCls(c, mine, roles, rd)}"><div class="face">${faceHTML(c)}</div><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span>${techOf(c) ? `<i class="pk-tq" data-tech="${c.id}" title="Voir les techniques">✦</i>` : ''}</button>`;
+  const tileP = c => `<button data-c="${c.id}" data-r="${c.r}" class="${pickCls(c, mine, roles, rd)}"><div class="face">${faceHTML(c)}</div><b class="pk-nm2">${esc(c.n)}</b><span>${ROLE(c.c)} · ${c.hp} PV · ${c.atk} ATQ</span>${techOf(c) ? `<i class="pk-tq" data-tech="${c.id}" title="Voir les techniques">✦</i>` : ''}</button>`;
   return head + `<div class="pk-pick" id="pTeam">${[0, 1, 2].map(i => { const c = card(mine[i]); return c ? tileP(c) : '<div class="pk-c empty" style="box-sizing:content-box;padding-bottom:30px"></div>'; }).join('')}</div>
     ${err ? `<p class="small red">${esc(err)}</p>` : ''}
     <div class="row section"><button class="btn primary" id="pReady" ${mine.length === 3 && !err ? '' : 'disabled'}>${rd ? '✅ Prêt (annuler)' : 'Prêt'}</button><button class="btn ghost" id="pBest" ${rd ? 'disabled' : ''}>Meilleure équipe</button><span class="small mute">1 carte par rôle, les cartes sans rôle sont neutres. Équipe secrète jusqu’au combat.</span></div></div>

@@ -78,9 +78,18 @@ html.yuro-modal-open .bv4-slot-soon .sch-gloss::after{animation-play-state:pause
 @keyframes sch-float{0%,100%{transform:translateY(0px) rotate(-0.6deg);}50%{transform:translateY(-1.6%) rotate(0.6deg);}}/* ---------- Téléphone : rien ne recouvre les cartes ni le texte (04/12) ---------- */
 @media (max-width:600px){
   /* bouton plein écran : sur la ligne des compteurs, plus sur la dernière carte */
-  .pk-side>#pMeCnt,.pk-side>#pOppCnt{padding-right:46px;min-height:38px;align-items:center}
+  .pk-side>#pMeCnt,.pk-side>#pOppCnt{padding-right:46px!important;min-height:38px;align-items:center}
   /* carte Mythique / LR tirée : carte et légende tiennent dans le cadre (la légende « MYTHIQUE · IA 1 / Koro-… » débordait) */
-  .pk-hit figure{width:min(36%,150px)}
-  .pk-hit figcaption{font-size:13px;margin-top:4px;line-height:1.25}
+  .pk-hit figure{width:min(36%,150px)!important}
+  .pk-hit figcaption{font-size:13px!important;margin-top:4px!important;line-height:1.25}
   .pk-hit small{font-size:11px;letter-spacing:1px}
+}
+/* Nom des cartes sur téléphone (choix de Nicolas, 05/12) : SOUS la carte, sur une ligne, au lieu d'être écrit (et coupé) sur l'illustration */
+.pk-nm,.pk-nm2{display:none}
+@media (max-width:600px){
+  .pk-c .cf3-name,.pk-c .cf3-series,.pk-c .cf3-rule,.pk-pick .cf3-name,.pk-pick .cf3-series,.pk-pick .cf3-rule{display:none!important}
+  .pk-grid{row-gap:18px!important}
+  .pk-nm{display:block;position:absolute;left:-2px;right:-2px;top:calc(100% + 2px);font-size:10px;line-height:1.2;font-weight:600;color:#e9e4ee;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .pk-c.empty .pk-nm{display:none}
+  .pk-nm2{display:block;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 6px 0}
 }
