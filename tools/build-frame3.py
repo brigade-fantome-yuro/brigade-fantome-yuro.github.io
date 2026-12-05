@@ -1,6 +1,6 @@
 # Génère frame3.js : l'écran de combat de la Brigade branché sur le jeu 3.0 chargé dans la page (battle-frame3.html).
 import re,os
-HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.environ.get('SITE') or os.path.dirname(HERE)
 t=open(os.path.join(HERE,'frame-glue-v2.js')).read()
 t=re.sub(r'\}\)\(\);\s*$','',t)
 # variables déjà déclarées par le jeu

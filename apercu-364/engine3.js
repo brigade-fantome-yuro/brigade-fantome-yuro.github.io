@@ -4,7 +4,7 @@
    Dans un worker, on charge le jeu derrière un environnement neutre (yuro3/shim.js) ; dans l'écran de combat, le jeu tourne dans la vraie page.
    Fichier généré par tools/build-engine3.py. */
 (function(G){
-var YV='20261204b';
+var YV='fdf8ce0495';
 var FILES=["i18n.4926999c1df7.js", "scripts.4361d935bca8.js", "scripts.d76e1042fe79.js", "scripts.ea181535d386.js", "scripts.ce75f13ee527.js", "scripts.4ee6b6352d4a.js", "scripts.b310325f64c7.js", "scripts.6a05f9e81db5.js", "scripts.88f756dcddef.js", "scripts.755efcd64ad6.js", "scripts.1de00735acaa.js", "scripts.f90fb1e0db3e.js"];
 // Base des fichiers : dossier de ce script (worker classique) ; un worker « blob » doit poser self.__bfBase (URL du site) avant importScripts.
 var BASE=G.__bfBase||(function(){try{var h=String(G.location&&G.location.href||'');return /^blob:|^data:/.test(h)?'':h.replace(/[^\/]*$/,'');}catch(e){return '';}})();

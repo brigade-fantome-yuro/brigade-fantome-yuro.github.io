@@ -39,10 +39,11 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes
   var loadOk=function(src){return new Promise(function(res){var e=document.createElement('script');e.src=src;e.onload=function(){res(true)};e.onerror=function(){res(false)};document.head.appendChild(e);});};
   // Bibliothèque des effets du jeu (Spine) : le jeu la charge dans sa page avant ses scripts.
   await load('assets/vfx/spine-webgl-3.8.js?v='+v);
-  var live=LIVE&&LIVE.js&&LIVE.js.length?LIVE.js:null,usedLive=false;
-  if(live&&await loadOk('https://yurocollection.fr/'+live[0])){usedLive=true;for(var j=1;j<live.length;j++)await load('https://yurocollection.fr/'+live[j]);}
-  else for(var i=0;i<FILES.length;i++)await load('yuro3/'+FILES[i]+'?v='+v);
-  window.__bfGame=usedLive?('live '+(LIVE.at||'')):'local';
+  // Scripts du jeu : copie locale (yuro3/) de la version listée dans yuro-live.json, la même que celle des simulateurs (workers).
+  // Une seule liste pour tout le site : plus jamais l'écran de combat sur une version et les calculs sur une autre (leçon du 04/12).
+  var JS=(LIVE&&LIVE.js&&LIVE.js.length)?LIVE.js:FILES;
+  for(var i=0;i<JS.length;i++)await load('yuro3/'+JS[i]+'?v='+((LIVE&&LIVE.v)||v));
+  window.__bfGame=(LIVE&&LIVE.v)||'fichiers';
   // L'écran d'accueil du jeu (collection, navigation) ne s'affiche jamais dans le cadre : seul l'écran de combat compte.
   try{window.switchView=function(){};}catch(e){}
   // Messages du jeu (« technique déjà utilisée », « action impossible »…) : affichés par le site (avant : le jeu cherchait son bandeau #toast, absent du cadre, et plantait).
