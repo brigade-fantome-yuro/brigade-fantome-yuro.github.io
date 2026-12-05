@@ -2901,7 +2901,6 @@ const T_RULES = [
   ['Rareté', '1 LR maximum par équipe.'],
   ['Rareté', 'Cartes à 0 étoile uniquement (règle d\'honneur).'],
   ['Rareté', 'Interdit : les LR du rang S de la tier list.'],
-  ['Draft', 'Draft à budget : 10 points maximum pour l\'équipe, selon le barème de la tier list ci-dessous.'],
   ['Draft', 'Phase de ban : chaque joueur bannit 1 carte avant de composer son équipe (comme en ranked Brawl Stars). Les cartes bannies sont interdites aux deux joueurs.'],
   ['Draft', 'Carte imposée : une carte est tirée au sort parmi celles que les deux joueurs possèdent, elle doit être dans les deux équipes.'],
   ['Format', 'Interdit de reprendre la même compo au tour suivant.'],
@@ -3062,7 +3061,6 @@ const AR_RULES = [
   ['ban2', 'Ban', 'Double ban : 2 bans par joueur.'],
   ['healer1', 'Rôles', '1 healer obligatoire.'],
   ['noS', 'Rang', 'Interdit : les cartes du rang S de la tier list.'],
-  ['budget', 'Draft', 'Budget : 10 points maximum (rang S 5, A 4, B 3, C, D et non classées 2).'],
   ['imposed', 'Draft', 'Carte imposée dans les deux équipes.'],
   ['nosame', 'Format', 'Interdit de reprendre sa compo du tour précédent.'],
   ['villains', 'Fun', 'Équipe de méchants uniquement.']];
@@ -3511,10 +3509,7 @@ P.tournoi = async m => {
       <div class="row"><label class="small">Nombre de règles <select id="tk">${[1, 2, 3].map(k => `<option${k === 2 ? ' selected' : ''}>${k}</option>`).join('')}</select></label><span class="sp"></span><button class="btn primary" id="tdraw">🎲 Tirer au sort</button></div>
       <p class="small mute">Jamais deux règles de la même famille dans un tirage.</p>
       <div id="tres" style="margin-top:12px"></div>
-      <details style="margin-top:12px"><summary class="small">Toutes les règles possibles (${pool.length})</summary><ul class="list">${pool.map(r => `<li><b>${esc(r[0])}</b> · ${esc(r[1])}</li>`).join('')}</ul></details></div>
-    <div class="card section"><h2>Barème du draft à budget</h2><p class="small mute">Budget de 10 points pour les 3 cartes. Rangs de la tier list ranked de la Brigade.</p>
-      <table class="tbl"><tr><th>Carte</th><th>Points</th></tr>${T_POINTS.map(p => `<tr><td>${esc(p[0])}</td><td><b>${p[1]}</b></td></tr>`).join('')}</table>
-      ${['S', 'A', 'B', 'C', 'D'].filter(t => byT[t]).map(t => `<p class="small" style="margin-top:8px"><b>Rang ${t}</b> : ${byT[t].map(esc).join(', ')}</p>`).join('')}</div>`;
+      <details style="margin-top:12px"><summary class="small">Toutes les règles possibles (${pool.length})</summary><ul class="list">${pool.map(r => `<li><b>${esc(r[0])}</b> · ${esc(r[1])}</li>`).join('')}</ul></details></div>`;
   const calc = () => {
     const n = Math.max(2, +$('#tn').value || 0), mi = Math.min(10000, Math.max(5000, +$('#tm').value || 0)), d = Math.max(0, +$('#td').value || 0);
     const tot = n * mi + d, pc = T_PAY(n), place = i => i ? (i + 1) + 'e' : '1er';
