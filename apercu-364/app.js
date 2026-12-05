@@ -743,7 +743,7 @@ P.prix = m => {
 // Transactions 31 j gardées sur l'appareil (IndexedDB) ; chaque mise à jour ne demande que les ventes postérieures à la dernière connue.
 // Sans la colonne img (l'image vient du catalogue). Relecture complète au plus une fois par 7 jours (ventes relevées en retard).
 // Nicolas 05/12 : au marché, seulement les LR et les UR Vegeta, Saitama, Pucci, Aizen, Ichigo, Sukuna.
-const txOkRow = r => r.rarity === 'Secret' || r.rarity === 'Transcendant' || (r.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|aizen|ichigo|enrico pucci|pucci)\b/i.test(r.card || ''));
+const txOkRow = r => r.rarity === 'Secret' || r.rarity === 'Transcendant' || (r.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|ichigo kurosaki|enrico pucci)$/i.test((r.card || '').trim()));
 const TX_SEL = 'card,rarity,price,sold_at,buyer,seller,prestige';
 const TX = { rows: null, full: 0, busy: null, at: 0 };
 function txSync() {

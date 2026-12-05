@@ -28,7 +28,7 @@
     document.body.appendChild(d);
     d.querySelector('#__bfRvOk').onclick = () => { const v = d.querySelector('#__bfRvTok').value.trim(); if (v) { localStorage.__bfPub = v; d.remove(); log('jeton enregistré'); tick(true); } };
   }
-  const MARCHE_OK = (c) => !!c && (c.rarity === 'Secret' || c.rarity === 'Transcendant' || (c.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|aizen|ichigo|enrico pucci|pucci)\b/i.test(c.name || '')));
+  const MARCHE_OK = (c) => !!c && (c.rarity === 'Secret' || c.rarity === 'Transcendant' || (c.rarity === 'Mythique' && /^(vegeta|saitama|sukuna|sousuke aizen|ichigo kurosaki|enrico pucci)$/i.test((c.name || '').trim())));
   const card = (ck) => { try { return marketByKey(ck) || null; } catch (e) { return null; } };
   const ckOf = (c) => { try { const m = cards.find((x) => x.anilistCharacterId && x.anilistCharacterId === c.anilistCharacterId && (!c.series || x.series === c.series)); return m ? marketCardKey(m) : null; } catch (e) { return null; } };
   async function rpc(fn, body) {
