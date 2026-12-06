@@ -1,7 +1,7 @@
 // Brigade Fantôme : jouer soi-même contre Ulquiorra (Abysse 3.0), avec le moteur du jeu, sans ticket.
 // Chaque coup est noté par le coach (combats rejoués à partir de la position), flèches ‹ › pour revenir à n'importe quel coup.
 import { sec, chip, esc, fmt, TC } from './v3-viz.js';
-import { TECH3 } from './tech3.js?v=364';
+import { TECH3 } from './tech3.js?v=367w';
 import { savedTeam } from './v3-abyss.js?v=367s';
 
 let W = null, seq = 0; const wait = new Map();
