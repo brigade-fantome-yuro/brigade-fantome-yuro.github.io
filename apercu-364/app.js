@@ -242,10 +242,11 @@ const memHref = id => FUS() ? '#collection/L/m:' + id : '#checklist/m:' + id;
    Chaque membre connecté rejoint le canal « bf-online » ; la pastille verte affiche le nombre de membres présents.
    Le tableau de bord admin y lit aussi la page ouverte par chacun. */
 S.online = [];
-const onlinePill = (cls = '') => `<span class="bfonline${cls ? ' ' + cls : ''}" role="button" tabindex="0" title="Voir qui est en ligne et ce qu'ils font" aria-label="Membres connectés"><i></i>${ico('users')}<b data-onl>${S.online.length || '·'}</b></span>`;
+const onlinePill = (cls = '') => !(S.profile && S.profile.role === 'admin') ? '' : `<span class="bfonline${cls ? ' ' + cls : ''}" role="button" tabindex="0" title="Voir qui est en ligne et ce qu'ils font" aria-label="Membres connectés"><i></i>${ico('users')}<b data-onl>${S.online.length || '·'}</b></span>`;
 function onlinePaint() { const n = S.online.length; document.querySelectorAll('[data-onl]').forEach(b => { b.textContent = n || '·'; }); try { window.dispatchEvent(new Event('bf-online')); } catch (e) { /* rien */ } }
 // Ce que fait un membre, d'après la page ouverte (comme la liste d'amis d'une console).
 function onlineWhat(p) {
+  if (!p) return 'Actif sur le site';
   const [a, b] = String(p || 'accueil').split('/');
   const M = { accueil: 'Sur l’accueil', kakashi: 'Parle à Kakashi', meslr: 'Regarde ses LR', chateausim: 'En simulation château', simulateur: 'En simulation ranked', calculs: 'Calcule (château)', prix: 'Dans le marché · prix', transactions: 'Dans le marché · transactions', alertes: 'Dans le marché · alertes', tournoi: 'Au tournoi de guildes', arene: 'Dans l’arène de tournoi', guilde: 'Regarde les profils', discord: 'Espace Discord', calendrier: 'Au calendrier', nouveautes: 'Lit les nouveautés', lexique: 'Au lexique', reglages: 'Dans les réglages', notifs: 'Règle ses notifications', admin: 'Administration', clic: 'Met à jour sa collection', checklist: 'Collection Prestige', persos: 'Fiches perso', bienvenue: 'Découvre le site', basses: 'Met à jour sa collection' };
   if (a === 'jeux') return b === 'mercato' ? 'Joue au Mercato' : b === 'colisee' || b === 'duel' ? 'Joue au Colisée' : b === 'pack' ? 'Joue au Pack Battle' : 'Dans les mini-jeux';
@@ -279,11 +280,13 @@ function startPresence() {
   const me = () => { const p = (location.hash.slice(1) || 'accueil').split('?')[0].split('/').slice(0, 2).join('/'); if (p !== lastP) { lastP = p; since = Date.now(); } return { d: S.profile?.discord || '', p, s: since, t: Date.now(), a: act, v: 2 }; };
   const ch = sb.channel('bf-online', { config: { presence: { key: S.user.id } } });
   const fresh = o => o && o.v >= 2 && Date.now() - (+o.a || 0) < IDLE + 5 * 60000;
-  ch.on('presence', { event: 'sync' }, () => { const st = ch.presenceState(); S.online = Object.entries(st).map(([id, a]) => ({ id, ...(a[a.length - 1] || {}) })).filter(fresh); onlinePaint(); });
+  
   const active = () => document.visibilityState === 'visible' && Date.now() - act < IDLE;
   let ready = false;
-  let seenAt = 0; const seen = () => { if (Date.now() - seenAt < 600000) return; seenAt = Date.now(); sb.rpc('touch_seen').then(() => {}, () => {}); };
-  const sync = () => { if (!ready) return; if (active()) { seen(); on = true; ch.track(me()).catch(() => {}); } else if (on) { on = false; ch.untrack().catch(() => {}); } };
+  let seenAt = 0; const seen = () => { if (Date.now() - seenAt < 120000) return; seenAt = Date.now(); sb.rpc('touch_seen').then(() => {}, () => {}); };
+  // Confidentialité (Nicolas 06/12 23:50) : plus aucune présence partagée entre membres. Chacun note seulement « vu à » côté serveur (touch_seen), lisible par le Chef seul.
+  const sync = () => { if (!ready) return; if (active()) seen(); };
+  if ((S.profile && S.profile.role === 'admin')) { const poll = async () => { try { const [{ data: ls }, { data: pf }] = await Promise.all([sb.rpc('admin_last_seen'), S.admProfs ? Promise.resolve({ data: S.admProfs }) : sb.rpc('admin_profiles')]); if (pf) S.admProfs = pf; const nm = new Map((S.admProfs || []).map(p => [p.id, p.discord])); const now = Date.now(); S.online = (ls || []).map(r => ({ id: r.user_id, t: r.seen ? Date.parse(r.seen) : 0 })).filter(o => o.t && now - o.t < 6 * 60000).map(o => ({ id: o.id, d: nm.get(o.id) || '', a: o.t, s: o.t, v: 2 })); onlinePaint(); } catch (e) { /* rien */ } }; poll(); setInterval(() => { if (vis()) poll(); }, 60000); }
   ch.on('broadcast', { event: 'colinv' }, ({ payload: x }) => { if (x && x.to === S.user?.id) colCall(x); });
   ch.subscribe(st => { if (st === 'SUBSCRIBED') { ready = true; sync(); } });
   S.presCh = ch; let last = 0;
@@ -296,7 +299,7 @@ function startPresence() {
 }
 function shell(route) {
   const isAdmin = S.profile.role === 'admin';
-  const links = ROUTES.filter(r => !(FUS() && r[0] === 'checklist')).map(r => r[0] === 'sep' ? `<div class="sep">${r[1]}</div>` : `<a href="#${r[0]}" class="${route === r[0] ? 'on' : ''}">${ico(r[2])}${r[1]}</a>`).join('')
+  const links = ROUTES.filter(r => !(FUS() && r[0] === 'checklist') && !(r[0] === 'guilde' && !(S.profile && S.profile.role === 'admin'))).map(r => r[0] === 'sep' ? `<div class="sep">${r[1]}</div>` : `<a href="#${r[0]}" class="${route === r[0] ? 'on' : ''}">${ico(r[2])}${r[1]}</a>`).join('')
     + (isAdmin ? `<div class="sep">Admin</div><a href="#admin" class="${route === 'admin' ? 'on' : ''}">${ico('shield')}Administration</a>` : '');
   app.innerHTML = `<div class="top"><button class="btn" id="mn" aria-label="Menu">☰</button><div class="brand" style="margin:0">${SPIDER}<b>Brigade Fantôme</b></div><span class="sp"></span>${onlinePill()}<button class="bfbell" data-bell aria-label="Mises à jour du site">${BELL}<i class="bfdot" hidden></i></button></div>
   <div class="shell"><aside class="side" id="side"><div class="brand">${SPIDER}<b>Brigade Fantôme</b></div><nav class="nav">${links}</nav>
@@ -335,7 +338,7 @@ const NAV2_TREE = () => [
     { n: 'Transactions', i: [['Dernières transactions', 'transactions']] },
     { n: 'Alertes', i: [['Mes alertes', 'alertes']] }] },
   { t: 'Guilde', ic: 'users', g: [
-    { n: 'Membres', i: [['Profils', 'guilde'], ['Classement collection', 'collection/L/classement']] },
+    { n: 'Membres', i: [...((S.profile && S.profile.role === 'admin') ? [['Profils', 'guilde']] : []), ['Classement collection', 'collection/L/classement']] },
     { n: 'Tournoi', i: [['Tournoi de guildes', 'tournoi'], ...(S.profile?.role === 'admin' ? [['Arène (bêta)', 'arene']] : [])] },
     { n: 'Calendrier', i: [['Calendrier', 'calendrier']] },
     { n: 'Kakashi', i: [['Kakashi', 'kakashi']] },
@@ -382,7 +385,7 @@ function initSearch2() {
     const grp = (t, list) => list.length ? `<div class="n2qg"><span class="n2k">${t}</span>${list.join('')}</div>` : '';
     out.innerHTML = grp('Cartes', C.map(c => row('#persos', `<b>${esc(c.n)}</b><span class="small mute">${esc(RN2[c.r] || c.r || '')}${c.u ? ' · ' + esc(c.u) : ''}</span>`, () => goQ(c.r === 'S' || c.r === 'T' ? '#persos' : '#collection/A/moi', c.n))))
       + grp('Échanges possibles', E.map(([c, n]) => row('#collection/A/echanges', `<b>${esc(c.n)}</b><span class="small mute">${n} membre${n > 1 ? 's l’ont' : ' l’a'} en double</span>`, () => goQ('#collection/A/echanges', c.n))))
-      + grp('Membres', M.map(p => row('#guilde/' + p.id, `<b>${esc(p.discord)}</b><span class="small mute">Profil</span>`)))
+      + grp('Membres', (!(S.profile && S.profile.role === 'admin') ? [] : M).map(p => row('#guilde/' + p.id, `<b>${esc(p.discord)}</b><span class="small mute">Profil</span>`)))
       + grp('Pages du site', Pg.map(p => row(p.h, `<b>${esc(p.t)}</b><span class="small mute">${esc(p.sub)}</span>`)))
       || '<p class="small mute" style="padding:10px 12px;margin:0">Aucun résultat. Le site ne suit pas les tirages.</p>';
     out.hidden = false; sel = -1;
@@ -475,7 +478,7 @@ async function accueil2(m) {
       ${standalone() ? '' : `<div class="card small"><b>📲 Installer le site comme une app</b><div class="mute" style="margin-top:4px">${isIOS() ? 'Sur iPhone : Partager → Sur l\'écran d\'accueil.' : 'Menu du navigateur (⋮) → Installer l\'application.'}</div></div>`}</aside></div>`;
   const [news, ev, txr, lrr, rk, snap] = await Promise.all([loadNews().catch(() => []), loadEvents().catch(() => []),
     sb.from('tx').select('card,rarity,price,sold_at').neq('rarity', '').not('rarity', 'is', null).gte('sold_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('price', { ascending: false }).limit(30).then(r => (r.data || []).filter(txOkRow).slice(0, 6), () => []),
-    sb.from('my_lr').select('user_id,updated_at,teams').order('updated_at', { ascending: false }).limit(40).then(r => r.data || [], () => []),
+    ((S.profile && S.profile.role === 'admin') ? sb.rpc('admin_collection_status').then(r => (r.data || []).map(x => ({ user_id: x.user_id, updated_at: x.updated_at, teams: { done: x.done ?? x.coalesce ?? true } })), () => []) : Promise.resolve([])),
     sb.rpc('collection_ranking').then(r => r.data || [], () => []),
     sb.from('coll_snap').select('day,lr_value,pct').eq('user_id', S.user.id).order('day', { ascending: false }).limit(60).then(r => r.data || [], () => [])]);
   if (!$('#n2feed')) return;
@@ -487,7 +490,7 @@ async function accueil2(m) {
   // Fil rangé par rubrique : chaque rubrique est une grille de cartes (comme une page d'actus).
   const tile = x => `<a class="card n2item" href="${x.h}"${x.go ? ` data-txgo="${esc(x.go)}"` : ''}><b>${x.b}</b><span class="small mute">${x.s}</span></a>`;
   const sec = (id, k, list, more) => `<section class="n2sec" id="${id}"><div class="n2sh"><span class="n2k">${k}</span>${more ? `<a class="small mute" href="${more[0]}">${more[1]} →</a>` : ''}</div><div class="n2grid">${list.map(tile).join('')}</div></section>`;
-  const mem = lrr.filter(r => r.teams?.done && r.user_id !== S.user.id && feedOk(r.user_id)).slice(0, 6).map(r => ({ b: `${esc(who(r.user_id))} a mis sa collection à jour`, s: ago(r.updated_at), h: '#guilde' }));
+  const mem = !(S.profile && S.profile.role === 'admin') ? [] : lrr.filter(r => r.teams?.done && r.user_id !== S.user.id && feedOk(r.user_id)).slice(0, 6).map(r => ({ b: `${esc(who(r.user_id))} a mis sa collection à jour`, s: ago(r.updated_at), h: '#guilde' }));
   const mkt = txr.slice(0, 6).map(x => ({ b: `${esc(x.card)}${x.rarity ? ` (${esc(x.rarity === 'Secret' ? 'LR' : x.rarity)})` : ''} vendue ${fmt(x.price)} KI`, s: ago(x.sold_at), h: '#transactions', go: x.sold_at + '|' + x.price }));
   const cal = ev.slice(0, 3).map(e => ({ b: esc(e.title), s: `<span class="cd" data-cd="${e.t}"></span>`, h: '#calendrier' }));
   const site = (news || []).slice(0, 3).map(n => ({ b: esc(n.t), s: esc(n.x).slice(0, 120), h: n.h || '#accueil' }));
@@ -1266,17 +1269,19 @@ const SHARE_TXT = 'En activant le partage, les membres de la Brigade connectés 
 const ring = (pct, label = 'complété', sz = 96) => { const v = pct == null ? 0 : Math.max(0, Math.min(100, pct)), t = pct == null ? '—' : (v >= 99.95 ? '100' : String(Math.floor(v * 10) / 10).replace('.', ',')); return `<div class="yring" style="--sz:${sz}px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v.toFixed(1)}" aria-label="${esc(label)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="yr-bg" cx="60" cy="60" r="52"/><circle class="yr-arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" style="--arc:${v.toFixed(2)}"/></svg><b>${t} %</b><small>${esc(label)}</small>${v >= 99.95 ? '<span class="yr-seal" title="Complète">完</span>' : ''}</div>`; };
 const RN = { S: 'LR', M: 'Mythique', L: 'SSR', E: 'Épique', R: 'Rare', C: 'Commune', T: 'Transcendante', X: 'Exclusive' };
 const img = h => !h ? '' : /^https?:/.test(h) ? h : `${S.kb.prestige_series?.base || 'https://yurocollection.fr/card-art/'}${h}.webp`;
+const collRpcRows = async since => { const out = []; for (let from = 0; from < 40000; from += 1000) { const { data, error } = await sb.rpc('coll_rows', { since }).range(from, from + 999); if (error) throw error; for (const a of data || []) out.push({ user_id: a[0], universe: a[1], owned: a[2], dupes: a[3], qty: a[4], old: !!a[5], updated_at: null }); if (!data || data.length < 1000) break; } return out; };
 async function loadCollections() {
   // La base renvoie au plus 1 000 lignes par demande : avec tous les membres il y en a bien plus (≈ 9 000 le 25/11). Sans pagination, les collections
   // des membres arrivés en dernier (et leurs mises à jour) n'étaient pas lues : la page Collection montrait l'ancienne version.
   // Lecture page par page « après la dernière ligne lue » (pas de décalage ni de comptage : 10 demandes en parallèle avec décalage faisaient expirer la base, « statement timeout » chez zakiel28).
   const sel = 'user_id,universe,owned,dupes,qty,updated_at';
-  const allRows = async () => { const out = []; let last = null; for (let k = 0; k < 60; k++) { let q = sb.from('checklist').select(sel).order('user_id').order('universe').limit(1000); if (last) q = q.or(`user_id.gt.${last.u},and(user_id.eq.${last.u},universe.gt."${String(last.s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`); const { data, error } = await q; if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) break; last = { u: data[data.length - 1].user_id, s: data[data.length - 1].universe }; } return out; };
+  // Confidentialité (06/12) : les collections des autres arrivent par la fonction coll_rows, sans date de mise à jour (seulement « plus de 7 jours » oui / non).
+  const allRows = (since = null) => collRpcRows(since);
   const mineOnly = async () => { const { data } = await sb.from('checklist').select(sel).eq('user_id', S.user.id); return data || []; };
   const safeRows = async () => { try { return await allRows(); } catch (e) { console.warn('collections', e); try { toast('Collections des membres indisponibles pour l’instant : ta collection reste affichée.'); } catch (_) { } return mineOnly(); } };
   const [rows, { data: profs }] = await Promise.all([safeRows(), sb.from('profiles').select('id,discord,share,status,nen,level,avatar,keep,yuro_name').eq('status', 'approved').then(r => r.error ? sb.from('profiles').select('id,discord,share,status,nen,level,avatar').eq('status', 'approved') : r)]);
-  const C = {}; for (const r of rows || []) { const u = (C[r.user_id] = C[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; }
-  S.coll = C; S.members = profs || []; return C;
+  const C = {}; for (const r of rows || []) { const u = (C[r.user_id] = C[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null, old: r.old }; }
+  S.coll = C; S.collDay = new Date().toISOString().slice(0, 10); S.members = profs || []; return C;
 }
 const myColl = () => (S.coll[S.user.id] = S.coll[S.user.id] || {});
 // Chargement instantané (27/11, « trop long sur Guilde / profils / classements ») : les collections de tous les membres (≈ 15 000 lignes, 15 demandes
@@ -1291,7 +1296,7 @@ const vis = () => document.visibilityState === 'visible';
 // Egress (04/12) : grosses clés de content gardées 6 h en local (IndexedDB) au lieu d'être relues à chaque visite.
 const contentCached = async (key, ttl = 6 * 3600e3) => { const c = await kvGet('ct_' + key); if (c && Date.now() - c.t < ttl) return c.d; const { data } = await sb.from('content').select('data').eq('key', key).maybeSingle(); const d = data?.data ?? null; if (d != null) kvPut('ct_' + key, { t: Date.now(), d }); return d ?? (c ? c.d : null); };
 const collCachePut = async v => { try { const db = await collDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'all:' + S.user.id); } catch (e) { /* rien */ } };
-const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {}, upd: r[5] || null }; } return C; };
+const collFromRows = (rows, profs) => { const C = {}; for (const r of rows || []) { const u = (C[r[0]] = C[r[0]] || {}); u[r[1]] = { owned: new Set(r[2] || []), dupes: new Set(r[3] || []), qty: r[4] || {}, upd: null, old: !!r[6] }; } return C; };
 // Date de la dernière mise à jour de la collection d'un membre (29/11) : la plus récente de ses lignes. 0 = inconnue (lignes d'avant l'ajout de la date).
 const collUpd = uid => { let m = 0; for (const r of Object.values(S.coll?.[uid] || {})) { const t = r?.upd ? Date.parse(r.upd) : 0; if (t > m) m = t; } return m; };
 // Liste « je la garde » (29/11) : ces cartes ne sont jamais proposées à l'échange, même en double.
@@ -1306,8 +1311,8 @@ const soldLoad = () => soldP || (soldP = (async () => { const names = [...new Se
 const soldSince = (uid, name) => { const p = uid === S.user?.id ? S.profile : (S.members || []).find(x => x.id === uid); const k = (p?.yuro_name || '').trim().toLowerCase(); if (!k || !S.soldBy[k]) return 0; const t0 = collUpd(uid) || Date.now() - 14 * 864e5, n = String(name).trim().toLowerCase(); return S.soldBy[k].filter(x => x.c === n && x.t > t0).length; };
 // Doublon parti : il a vendu au moins autant d'exemplaires qu'il en avait en trop.
 const soldGone = (uid, cl, c) => { const n = soldSince(uid, c[0]); if (!n) return false; let q = 0; for (const r of Object.values(cl || {})) { const v = r?.qty?.[c[0]]; if (v > q) q = v; } return q ? n >= q - 1 : true; };
-const updTxt = uid => { const t = collUpd(uid); if (!t) return { t: 'date de mise à jour inconnue', old: true }; const d = Math.floor((Date.now() - t) / 864e5); return { t: d < 1 ? 'mise à jour aujourd’hui' : `mise à jour il y a ${d} j`, old: d > 7 }; };
-const updBadge = uid => { const u = updTxt(uid); return `<span class="small mute">${u.t}</span>${u.old ? '<span class="chip" style="border-color:#f3c26b;color:#f3c26b" title="Collection pas mise à jour depuis plus de 7 jours : vérifie avec le membre avant de proposer l’échange.">à vérifier</span>' : ''}`; };
+const updTxt = uid => { if (true) { const R = Object.values(S.coll?.[uid] || {}); const old = !R.length || R.every(r => r.old !== false); return { t: '', old }; } const t = collUpd(uid); if (!t) return { t: 'date de mise à jour inconnue', old: true }; const d = Math.floor((Date.now() - t) / 864e5); return { t: d < 1 ? 'mise à jour aujourd’hui' : `mise à jour il y a ${d} j`, old: d > 7 }; };
+const updBadge = uid => { const u = updTxt(uid); return `${u.t ? `<span class="small mute">${u.t}</span>` : ''}${u.old ? '<span class="chip" style="border-color:#f3c26b;color:#f3c26b" title="Collection pas mise à jour depuis plus de 7 jours : vérifie avec le membre avant de proposer l’échange.">à vérifier</span>' : ''}`; };
 const tradeMsg = o => `Salut ${o.p.discord} ! Sur le site de la Brigade je vois que tu as en double : ${o.get.map(c => c[0]).join(', ') || '—'}. De mon côté j'ai en double ${o.give.map(c => c[0]).join(', ') || '—'}, qui te manque${o.give.length > 1 ? 'nt' : ''}. Ça te dit d'échanger ?`;
 // Copie dans le presse-papiers : API moderne, sinon zone de texte + execCommand (anciens navigateurs, iPhone hors HTTPS strict), sinon fenêtre à copier.
 const copyText = async txt => { let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { try { const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); t.remove(); } catch (_) { /* rien */ } }
@@ -1316,22 +1321,23 @@ const copyTradeMsg = o => o ? copyText(tradeMsg(o)) : toast('Message introuvable
 let collInflight = null;
 // Egress (02/12, 04/12) : après une lecture complète, seules les lignes modifiées depuis (updated_at, marge de 15 min) sont relues ; lecture complète au plus tous les 30 jours (ou sans copie locale). Les lignes ne sont jamais supprimées (upsert), les deltas suffisent.
 async function collDelta() {
-  const c = S.collFull && S.coll ? S.collMax : null; if (!c || Date.now() - S.collFull > 30 * 864e5) return false;
-  const since = new Date(Date.parse(c) - 15 * 60000).toISOString(), sel = 'user_id,universe,owned,dupes,qty,updated_at';
-  const out = []; for (let from = 0; from < 20000; from += 1000) { const { data, error } = await sb.from('checklist').select(sel).gt('updated_at', since).order('updated_at').range(from, from + 999); if (error) return false; out.push(...(data || [])); if (!data || data.length < 1000) break; }
-  for (const r of out) { const u = (S.coll[r.user_id] = S.coll[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: r.updated_at || null }; if (r.updated_at && r.updated_at > S.collMax) S.collMax = r.updated_at; }
+  const c = S.collFull && S.coll ? S.collDay : null; if (!c || Date.now() - S.collFull > 30 * 864e5) return false;
+  // Relecture des lignes modifiées depuis la veille du dernier relevé (au jour près : aucune heure exposée).
+  const since = new Date(Date.parse(c) - 864e5).toISOString().slice(0, 10); let out; try { out = await collRpcRows(since); } catch (e) { return false; }
+  for (const r of out) { const u = (S.coll[r.user_id] = S.coll[r.user_id] || {}); u[r.universe] = { owned: new Set(r.owned || []), dupes: new Set(r.dupes || []), qty: r.qty || {}, upd: null, old: r.old }; }
+  S.collDay = new Date().toISOString().slice(0, 10);
   if (!S.membersAt || Date.now() - S.membersAt > 3600e3) { const { data } = await sb.from('profiles').select('id,discord,share,status,nen,level,avatar,keep,yuro_name').eq('status', 'approved'); if (data) { S.members = data; S.membersAt = Date.now(); } }
   return true;
 }
 const collMaxOf = C => { let m = ''; for (const U of Object.values(C || {})) for (const r of Object.values(U)) if (r.upd && r.upd > m) m = r.upd; return m || new Date(0).toISOString(); };
-function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; if (!(await collDelta().catch(() => false))) { await loadCollections(); S.collFull = Date.now(); S.membersAt = Date.now(); S.collMax = collMaxOf(S.coll); } S.collAt = Date.now();
-    const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}, r.upd || null]);
-    const sig = rows.length + ':' + rows.reduce((a, r) => a + r[2].length * 3 + r[3].length * 7, 0) + ':' + (S.members || []).length; S.collSig = sig; collCachePut({ t: Date.now(), rows, profs: S.members, sig, full: S.collFull, max: S.collMax });
+function collRefresh() { if (collInflight) return collInflight; collInflight = (async () => { const before = S.collSig; if (!(await collDelta().catch(() => false))) { await loadCollections(); S.collFull = Date.now(); S.membersAt = Date.now(); } S.collAt = Date.now();
+    const rows = []; for (const [uid, U] of Object.entries(S.coll)) for (const [uni, r] of Object.entries(U)) rows.push([uid, uni, [...r.owned], [...r.dupes], r.qty || {}, null, !!r.old]);
+    const sig = rows.length + ':' + rows.reduce((a, r) => a + r[2].length * 3 + r[3].length * 7, 0) + ':' + (S.members || []).length; S.collSig = sig; collCachePut({ t: Date.now(), rows, profs: S.members, sig, full: S.collFull, day: S.collDay });
     return before && before !== sig; })().finally(() => { collInflight = null; }); return collInflight; }
 // À utiliser partout à la place de « await loadCollections() ».
 async function ensureColl() {
   if (S.coll && S.collAt && Date.now() - S.collAt < 300000) return S.coll;
-  if (!S.coll || !S.collSig) { const c = await collCacheGet(); if (c && c.rows?.length) { S.coll = collFromRows(c.rows); S.members = c.profs || S.members || []; S.collSig = c.sig; S.collAt = Math.min(c.t, Date.now() - 170000); if (c.full && c.max) { S.collFull = c.full; S.collMax = c.max; S.membersAt = c.t; }
+  if (!S.coll || !S.collSig) { const c = await collCacheGet(); if (c && c.rows?.length) { S.coll = collFromRows(c.rows); S.members = c.profs || S.members || []; S.collSig = c.sig; S.collAt = Math.min(c.t, Date.now() - 170000); if (c.full && c.day) { S.collFull = c.full; S.collDay = c.day; S.membersAt = c.t; }
       // Copie affichée tout de suite ; mise à jour en arrière-plan, puis on redessine la page si elle a changé (même lien, rien en cours de saisie).
       const h0 = location.hash; collRefresh().then(changed => { if (!changed || location.hash !== h0 || document.querySelector('.modal') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; const y = scrollY; Promise.resolve(render()).then(() => requestAnimationFrame(() => scrollTo(0, y))); }).catch(() => { });
       return S.coll; } }
@@ -1342,7 +1348,7 @@ const uget = (coll, u) => { const r = coll[u] || (coll[u] = { owned: new Set(), 
 // LR des membres (table my_lr) vues comme une collection par univers : doublons LR, LR manquantes et échanges LR (27/11).
 const lrUnis = () => S._lrU || (S._lrU = rarUniverses('S'));
 const lrCollFrom = (cards, dupes) => { const o = {}; for (const u of lrUnis()) for (const c of u.c) if (cards?.[c[3]] != null) { const r = uget(o, u.s); r.owned.add(c[0]); const x = +(dupes?.[c[3]] || 0); if (x > 0) { r.dupes.add(c[0]); r.qty[c[0]] = x + 1; } } return o; };
-const lrLoad = () => S.lrP || (S.lrP = sb.from('my_lr').select('user_id,cards,dupes,teams').then(({ data }) => { S.lrRows = data || []; }, () => { S.lrRows = []; }));
+const lrLoad = () => S.lrP || (S.lrP = sb.rpc('lr_rows').then(({ data }) => { S.lrRows = (data || []).map(x => x && typeof x === 'object' ? x : null).filter(Boolean); }, () => { S.lrRows = []; }));
 const lrMemColl = id => { if (id === S.user?.id && S.mylr) return lrCollFrom(S.mylr.cards, S.mylr.dupes); const r = (S.lrRows || []).find(x => x.user_id === id); return r ? lrCollFrom(r.cards, r.dupes) : {}; };
 // Doublons d'un membre sur son profil : par défaut, seulement ceux qui TE manquent (les seuls utiles pour un échange), triés par rareté (LR d'abord) ; bouton pour tout voir (27/11).
 const RAR_ORD = { S: 0, M: 1, L: 2, E: 3, R: 4, C: 5, X: 6, T: 7 };
@@ -2652,6 +2658,8 @@ P.kakashi = m => {
 
 
 P.guilde = async (m, id) => {
+  // Confidentialité (Nicolas 06/12 23:50) : profils des membres réservés au Chef.
+  if (!(S.profile && S.profile.role === 'admin')) { m.innerHTML = '<div class="empty">Page réservée.</div>'; return; }
   await cxLoad();
   const PS = S.kb.prestige_series; const U = PS?.series || [];
   await Promise.all([ensureColl(), lrLoad()]); const lrs = S.lrRows || []; const LRm = {}; for (const r of lrs) LRm[r.user_id] = r;
@@ -2830,7 +2838,7 @@ function admFilter() {
 async function adminDash() {
   const el = $('#adBody'); if (!el) return;
   const [{ data: pr }, { data: lr }, { data: dm }, { data: rk }, { data: ls }] = await Promise.all([
-    sb.from('profiles').select('id,discord,status,role,created_at,revoked').order('created_at', { ascending: true }),
+    sb.rpc('admin_profiles').then(r => ({ ...r, data: (r.data || []).slice().reverse() })),
     sb.rpc('admin_collection_status'),
     sb.from('content').select('data').eq('key', 'discord_members').maybeSingle(),
     sb.rpc('collection_ranking').then(r => r, () => ({ data: [] })),
@@ -2909,7 +2917,7 @@ P.admin = async m => {
     const st = [['inscrits', 'Inscrits sur le site'], ['video', 'Vidéo de bienvenue vue'], ['done', 'Collection importée']];
     const top = Math.max(1, f.inscrits || 0); let prev = null;
     el.innerHTML = st.map(([k, l]) => { const n = f[k] || 0, drop = prev != null && prev > 0 ? Math.round((prev - n) / prev * 100) : null; prev = n; return `<div class="funrow"><span class="small">${l}</span><div class="bar"><i style="width:${n / top * 100}%"></i></div><b class="small">${n}</b><span class="small ${drop >= 30 ? 'red' : 'mute'}">${drop ? '−' + drop + ' %' : ''}</span></div>`; }).join(''); })();
-  const loadP = async () => { const [{ data }, { data: lr }] = await Promise.all([sb.from('profiles').select('*').order('created_at', { ascending: false }), sb.rpc('admin_collection_status')]);
+  const loadP = async () => { const [{ data }, { data: lr }] = await Promise.all([sb.rpc('admin_profiles'), sb.rpc('admin_collection_status')]);
     const L = {}; for (const r of lr || []) L[r.user_id] = r;
     // Collection pas importée ou pas mise à jour depuis plus de 7 jours = « incomplet » (orange) au lieu de « validé ».
     const why = p => { const r = L[p.id]; if (!r?.done) return 'collection pas importée'; const d = r.updated_at ? Math.floor((Date.now() - Date.parse(r.updated_at)) / 864e5) : 99; return d > 7 ? `collection pas mise à jour depuis ${d} j` : ''; };
@@ -3613,7 +3621,7 @@ async function boot() {
   // La connexion est gardée sur l'appareil (jeton renouvelé automatiquement) ; on demande au navigateur de ne pas effacer ce stockage.
   try { navigator.storage?.persist?.(); } catch (e) {}
   try { const a = localStorage.getItem('bf_after'); if (a) { localStorage.removeItem('bf_after'); history.replaceState(null, '', location.pathname + a); } } catch (e) {}
-  const { data: p } = await sb.from('profiles').select('*').eq('id', S.user.id).single();
+  const { data: p } = await sb.from('profiles').select('id,discord,status,role,share,avatar,revoked,nen,level,keep,yuro_name').eq('id', S.user.id).single();
   if (!p) return authView('login', 'Profil introuvable.');
   // Ancien compte « mot de passe » dont les données sont passées sur le compte Discord : on renvoie vers la connexion Discord.
   if (/\(ancien [0-9a-f]{6}\)$/.test(p.discord || '')) { await sb.auth.signOut(); return authView('login', 'Ton compte a été transféré sur ta connexion Discord (LR, collection, alertes). Reconnecte-toi avec le bouton Discord.'); }
@@ -3628,7 +3636,7 @@ async function boot() {
     if (!session.provider_token) { await sb.auth.signOut(); return authView('login', 'Reconnecte-toi avec Discord pour vérifier ton accès.'); }
     app.innerHTML = '<div class="auth"><div class="auth-card"><div class="moon pulse"></div><h1>Vérification…</h1><p class="mute">On regarde si tu es sur le serveur Discord de la Brigade.</p></div></div>';
     const { data: v, error } = await sb.functions.invoke('verify-guild', { body: { provider_token: session.provider_token } });
-    if (!error && v?.ok) { const r = await sb.from('profiles').select('*').eq('id', S.user.id).single(); if (r.data) S.profile = r.data; }
+    if (!error && v?.ok) { const r = await sb.from('profiles').select('id,discord,status,role,share,avatar,revoked,nen,level,keep,yuro_name').eq('id', S.user.id).single(); if (r.data) S.profile = r.data; }
     else return pendingView({ ...p, status: 'refused', why: v?.reason === 'not_member' ? 'not_member' : 'verif' });
   }
   if (S.profile.status !== 'approved') return pendingView(S.profile);
