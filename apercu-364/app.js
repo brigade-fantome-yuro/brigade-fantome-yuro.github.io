@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import * as CFG from './config.js?v=364';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=366i';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=367u';
 import { TECH3 } from './tech3.js?v=364';
 import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=366i';
 import { castleReport, APPROX, KIND } from './castle.js?v=364';
