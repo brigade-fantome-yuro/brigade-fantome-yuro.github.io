@@ -73,6 +73,11 @@ try:
         if d[k]: say(f"- **{lab}** : " + ' ; '.join(d[k]))
     if d['stats'] or d['nouvelles']: say('- Kakashi : mettre à jour content « cards » avec ces valeurs (id, PV, ATQ) : `' + c['kakashiValues'][:300] + '…`')
 except Exception as e: say('ERREUR stats : ' + str(e)[:300])
+try:
+    t = node('gen-tech3.js', site, '--write'); dt = t['diff']
+    if dt['nouvelles']: say('- **Techniques ajoutées** : ' + ' ; '.join(dt['nouvelles']))
+    if dt['changees']: say('- **Techniques modifiées** (texte du jeu) : ' + ' ; '.join(dt['changees']) + ' → refaire les études Abysse (tools/abysse) et la meilleure équipe ranked si besoin')
+except Exception as e: say('ERREUR techniques : ' + str(e)[:300])
 
 # 4. Château
 say('\n## Château (gardiens)')
