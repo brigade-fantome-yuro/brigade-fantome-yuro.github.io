@@ -15,11 +15,11 @@ import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=365m';
 import { CAT3, teamCatOk } from './cards3.js?v=366i';
-import { abyssPage, abyssTestPage } from './v3-abyss.js?v=367m';
+import { abyssPage, abyssTestPage } from './v3-abyss.js?v=367s';
 import { passPage } from './v3-pass.js?v=364';
-import { buyPage } from './v3-buy.js?v=367m';
-import { abyssBestPage } from './v3-abyss-best.js?v=367m';
-import { abyssPlayPage } from './v3-abyss-play.js?v=367m';
+import { buyPage } from './v3-buy.js?v=367s';
+import { abyssBestPage } from './v3-abyss-best.js?v=367s';
+import { abyssPlayPage } from './v3-abyss-play.js?v=367s';
 
 // Session gardée dans le navigateur et renouvelée automatiquement : on reste connecté.
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'brigade-auth' } });
