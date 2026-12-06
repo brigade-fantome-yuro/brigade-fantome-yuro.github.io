@@ -3,9 +3,9 @@ import * as CFG from './config.js?v=364';
 // Seul le Chef peut révoquer, refuser ou rétablir un accès (contrôle réel côté serveur). Identifiant non écrit en clair dans le code public.
 const isChefId = id => { let h = 2166136261; for (const c of String(id || '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(16).padStart(8, '0') === '97545c83'; };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=367w';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=367x';
 import { TECH3 } from './tech3.js?v=367w';
-import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=367w';
+import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=367x';
 import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
@@ -14,8 +14,8 @@ import { maj3Page, castleV3, tempsV3, raidsV3, bindV3, tempsPage, castlePage } f
 import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
-import { modulesPage } from './v3-modules.js?v=365m';
-import { CAT3, teamCatOk, NAMES3 } from './cards3.js?v=367w';
+import { modulesPage } from './v3-modules.js?v=367z';
+import { CAT3, teamCatOk, NAMES3 } from './cards3.js?v=367x';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=367s';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=367s';
@@ -56,7 +56,7 @@ const ROUTES = [
   ['sep', 'Château de l\'infini'], ['chateausim', 'Jouer une chambre (simulateur)', 'layers'], ['guide/chateau', 'Guide du château', 'book'], ['equipe/chateau', 'Meilleure équipe', 'layers'], ['calculs', 'Calculateurs', 'calc'],
   ['sep', 'Ranked'], ['guide/ranked', 'Guide ranked', 'book'], ['equipe/ranked', 'Meilleure équipe', 'layers'], ['simulateur', 'Jouer un match (simulateur)', 'layers'],
   ['sep', 'Abysse'], ['guide/abysse-equipe', 'Ma meilleure équipe', 'layers'], ['guide/abysse-jouer', 'Jouer contre Ulquiorra (simulateur)', 'layers'], ['guide/abysse-test', 'Mode test Abysse', 'layers'], ['guide/abysse', 'Ulquiorra (fiche)', 'book'],
-  ['sep', 'Salle du temps'], ['guide/temps', 'Guide', 'book'], ['guide/passe', 'Passe de combat', 'cal'], ['guide/acheter', 'Quoi acheter ?', 'calc'], ['guide/modules', 'Modules', 'layers'],
+  ['sep', 'Salle du temps'], ['guide/temps', 'Guide', 'book'], ['meteo', 'Météo du jeu', 'cal'], ['guide/passe', 'Passe de combat', 'cal'], ['guide/acheter', 'Quoi acheter ?', 'calc'], ['guide/modules', 'Modules', 'layers'],
   ['sep', 'Collection et Prestige'], ['collection', 'Ma collection', 'check'], ['checklist', 'Collection Prestige', 'check'], ['guide/prestige', 'Guide Prestige', 'book'], ['guide/eveil', 'Éveil des cartes', 'book'], ['guide/raids', 'Raids et farm', 'book'],
   ['sep', 'Cartes'], ['persos', 'Fiches perso', 'users'],
   ['sep', 'Marché'], ['prix', 'Prix marché', 'chart'], ['transactions', 'Dernières transactions', 'chart'], ['alertes', 'Alertes marché', 'bell'],
@@ -146,6 +146,8 @@ async function loadKB() {
     for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5]) continue; if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; if (have.has(id) || !B3[id]) continue;
       kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) });
       if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
+  // Nouvelles UR / LR du jeu absentes du catalogue enregistré : ajoutées au catalogue (collection, univers, marché).
+  try { const RCN = { Mythique: 'M', Secret: 'S' }, cat = kb.card_catalog && kb.card_catalog.cards; if (Array.isArray(cat)) { const inCat = new Set(cat.map(r => Number(r[0]))); for (const [k, v] of Object.entries(NAMES3 || {})) { const id = Number(k); if (inCat.has(id) || !RCN[v[2]]) continue; cat.push([id, v[0], v[1], RCN[v[2]], v[3], 0]); inCat.add(id); } } } catch (e) { /* rien */ }
   // Nouvelles LR du jeu absentes du catalogue enregistré (06/12 : Sasuke MS, Weather Report…) : ajoutées depuis NAMES3 (cards3.js).
   try { const have = new Set((kb.cards || []).map(c => Number(c.id))); for (const [k, v] of Object.entries(NAMES3 || {})) { const id = Number(k); if (have.has(id) || v[2] !== 'Secret' || !B3[id]) continue; kb.cards.push({ id, n: v[0], a: v[1], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) }); if (v[3] && !kb.card_images.byName[v[0]]) kb.card_images.byName[v[0]] = v[3]; have.add(id); } } catch (e) { /* rien */ }
   setTwoShot(kb.twoshot);
@@ -321,7 +323,7 @@ const NAV2_TREE = () => [
     { n: 'Château', i: [['Simulateur', 'chateausim'], ['Calculateur', 'calculs'], ['Meilleure équipe', 'equipe/chateau'], ['Guide', 'guide/chateau']] },
     { n: 'Ranked', i: [['Jouer un match', 'simulateur'], ['Meilleure équipe', 'equipe/ranked'], ['Guide', 'guide/ranked']] },
     { n: 'Abysse', i: [['Ma meilleure équipe', 'guide/abysse-equipe'], ['Simulateur', 'guide/abysse-jouer'], ['Mode test', 'guide/abysse-test'], ['Ulquiorra', 'guide/abysse']] },
-    { n: 'Farm', i: [['Quoi acheter ?', 'guide/acheter'], ['Modules', 'guide/modules'], ['Salle du temps', 'guide/temps'], ['Raids et farm', 'guide/raids'], ['Items', 'guide/items'], ['Boutiques', 'guide/boutiques'], ['Passe de combat', 'guide/passe'], ['Nouveautés 3.0', 'guide/maj3'], ['Cartes 3.0', 'guide/cartes3']] },
+    { n: 'Farm', i: [['Quoi acheter ?', 'guide/acheter'], ['Modules', 'guide/modules'], ['Salle du temps', 'guide/temps'], ['Météo du jeu', 'meteo'], ['Raids et farm', 'guide/raids'], ['Items', 'guide/items'], ['Boutiques', 'guide/boutiques'], ['Passe de combat', 'guide/passe'], ['Nouveautés 3.0', 'guide/maj3'], ['Cartes 3.0', 'guide/cartes3']] },
     { n: 'Mini-jeux', i: [['Mercato YURO', 'jeux'], ['Colisée', 'jeux/colisee'], ['Pack Battle', 'jeux/pack']] }] },
   { t: 'Collection', ic: 'check', g: [
     { n: 'Ma collection', i: [['Mes cartes', 'collection/A/moi'], ['Doublons', 'collection/A/doublons'], ['Manquantes', 'collection/A/manquantes'], ['Échanges', 'collection/A/echanges'], ['Mise à jour', 'clic']] },
@@ -1227,6 +1229,34 @@ function tickCountdowns() {
 P.calendrier = async m => {
   m.innerHTML = `<h1>Calendrier</h1><p class="mute">Comptes à rebours en temps réel jusqu'aux échéances du jeu (fin de saison ranked, boosters Prestige, événements).</p><div id="ev"><div class="empty">Chargement…</div></div>`;
   const ev = await loadEvents(); if (!$('#ev')) return; $('#ev').innerHTML = ev.map(eventCard).join('') || '<div class="empty">Aucune échéance pour l\'instant.</div>'; tickCountdowns();
+};
+
+/* ---------- Météo du jeu (Nicolas 06/12 16:39) : Boost de drop et Tempête du temps, gratuits (calculés comme le jeu) et offerts par un joueur ---------- */
+// Copie exacte de la formule du jeu (wxFreeAt, WX_FREE_EVERY = 5 h, WX_KINDS) : une météo gratuite toutes les 5 h, type tiré d'un hachage du créneau.
+const WX_EVERY = 18000000, WX_K = { drop: { n: 'Boost de drop', e: '🎴', free: 10, paid: 30, fx: 'LR ×1,2 · TRS ×2', fxp: 'LR ×1,5 · TRS ×5', what: 'Ouvre tes boosters' }, temps: { n: 'Tempête du temps', e: '⏳', free: 60, paid: 240, fx: 'KI ×2 · boosters ×2', fxp: 'KI ×2 · boosters ×2', what: 'Lance la Salle du temps' } };
+function wxFree(slot) { let h = (slot * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; const k = h % 2 ? 'temps' : 'drop', s = slot * WX_EVERY; return { k, s, e: s + WX_K[k].free * 60000, by: '', free: true }; }
+// Le jeu suspend une météo gratuite quand une météo payante est en cours à son début, et l'écourte si une payante commence pendant.
+function wxList(paid, from, to) { const out = paid.slice(); for (let n = Math.floor(from / WX_EVERY) - 1; n * WX_EVERY < to; n++) { const f = wxFree(n); if (f.e < from) continue; if (paid.some(p => p.s <= f.s && p.e > f.s)) continue; const cut = paid.filter(p => p.s > f.s && p.s < f.e).reduce((m, p) => Math.min(m, p.s), f.e); out.push({ ...f, e: cut }); } return out.sort((a, b) => a.s - b.s); }
+const wxDur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '') : m + ' min'; };
+const wxHM = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+P.meteo = async m => {
+  m.innerHTML = `<h1>Météo du jeu</h1><p class="mute">Toutes les 5 h, le jeu lance une météo gratuite pour tout le serveur : un <b>Boost de drop</b> (10 min, meilleur taux de LR dans les boosters) ou une <b>Tempête du temps</b> (1 h, KI ×2 en Salle du temps). Un joueur peut aussi en offrir une à tout le serveur (Boost de drop 30 min, Tempête 4 h) : pendant ce temps, la météo gratuite est suspendue.</p>
+    <div id="wxNow"><div class="empty">Chargement…</div></div>
+    <a class="card section" href="#notifs" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit"><span style="width:26px;height:26px;flex:none;display:grid;place-items:center">${ico('bell')}</span><div style="flex:1;min-width:0"><b>Être prévenu sur mon téléphone</b><div class="small mute">Une notification dès qu'une météo commence (gratuite ou offerte) : « Vite, ouvre tes boosters… ».</div></div><span class="mute">›</span></a>
+    <div class="section"><h2>Les 7 prochains jours</h2><p class="small mute">Météos gratuites calculées avec la formule du jeu. Une météo offerte par un joueur peut suspendre ou écourter un créneau gratuit : la liste se met à jour dès qu'elle est achetée.</p><div id="wxCal"></div></div>`;
+  let live = { list: [] };
+  try { const { data } = await sb.from('content').select('data').eq('key', 'weather_live').maybeSingle(); if (data?.data) live = data.data; } catch (e) { /* rien */ }
+  const draw = () => {
+    if (!$('#wxNow')) return clearInterval(tm);
+    const now = Date.now(), paid = (live.list || []).filter(w => w.e > now - 864e5), L = wxList(paid, now - 6 * 3600e3, now + 7 * 864e5);
+    const on = L.filter(w => w.s <= now && now < w.e), next = { drop: L.find(w => w.k === 'drop' && w.s > now), temps: L.find(w => w.k === 'temps' && w.s > now) };
+    const card = (w, cur) => { const K = WX_K[w.k]; return `<div class="card section wxc${cur ? ' wxon' : ''}" style="display:flex;gap:12px;align-items:center;${cur ? 'border-color:var(--accent,#e8433a)' : ''}"><span style="font-size:28px">${K.e}</span><div style="flex:1;min-width:0"><b>${K.n}${w.free ? ' gratuit' : ' offert' + (w.by ? ' par ' + esc(w.by) : '')}</b><div class="small mute">${w.free ? K.fx : K.fxp}</div><div class="small">${cur ? `<b>En cours</b> · encore <b>${wxDur(w.e - now)}</b> · ${K.what} !` : `${new Date(w.s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })} à ${wxHM(w.s)} · dans ${wxDur(w.s - now)} · dure ${wxDur(w.e - w.s)}`}</div></div></div>`; };
+    $('#wxNow').innerHTML = (on.length ? `<h2>En ce moment</h2>${on.map(w => card(w, true)).join('')}` : `<div class="card section small mute">Aucune météo en cours.</div>`)
+      + `<h2>Prochaines météos</h2>${['drop', 'temps'].map(k => next[k] ? card(next[k], false) : '').join('')}`;
+    const days = {}; for (const w of L.filter(w => w.e > now)) { const d = new Date(w.s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); (days[d] = days[d] || []).push(w); }
+    $('#wxCal').innerHTML = Object.entries(days).map(([d, ws]) => `<div class="card section"><b style="text-transform:capitalize">${d}</b>${ws.map(w => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:6px;align-items:center"><span>${WX_K[w.k].e}</span><span style="min-width:96px">${wxHM(w.s)} → ${wxHM(w.e)}</span><span style="flex:1;min-width:0">${WX_K[w.k].n}${w.free ? '' : ' <span class="chip">offert' + (w.by ? ' par ' + esc(w.by) : '') + '</span>'}</span>${w.s <= now ? '<span class="chip">en cours</span>' : ''}</div>`).join('')}</div>`).join('');
+  };
+  const tm = setInterval(draw, 30000); draw();
 };
 
 /* ---------- Collection Prestige : ma collection, membres, échanges ---------- */
@@ -2719,6 +2749,7 @@ const NP_TYPES = [
   { k: 'echanges', t: 'Échanges possibles', d: 'Un membre a en double une carte qui te manque', site: true, push: false },
   { k: 'tournoi', t: 'Tournoi', d: 'Ton match commence, résultat, tour suivant', site: false, push: false },
   { k: 'alertes', t: 'Alertes marché', d: 'Une carte passe sous ton prix', site: true, push: true },
+  { k: 'meteo', t: 'Météo du jeu', d: 'Boost de drop ou Tempête du temps qui commence (gratuit ou offert par un joueur)', site: false, push: true },
   { k: 'collection', t: 'Collection', d: 'Rappel toutes les 48 h sans mise à jour', site: false, push: false },
   { k: 'news', t: 'Nouveautés du site', d: 'Nouvelle fonction, refonte', site: true, push: false }];
 function npGet() { try { return JSON.parse(localStorage.bf_np || '{}'); } catch (e) { return {}; } }
@@ -2728,24 +2759,29 @@ P.notifs = async m => {
   m.innerHTML = `<div class="n2crumb small mute"><a href="#reglages">← Réglages</a></div><h1>Notifications</h1><p class="mute">Choisis ce que tu reçois sur le site et sur ce téléphone ou cet ordinateur.</p>
     <div class="notifcard" id="ncard"><div class="nc-ico">${SPIDER}</div><div class="nc-t"><b>Notifications push</b><span id="ans">Vérification…</span></div><div class="nc-act"><button class="btn primary" id="an">${ico('bell')} Activer</button><button class="btn ghost" id="at" style="display:none">🔔 Envoyer une notif test</button></div><ol class="nc-ios" id="nios" style="display:none"><li><i>⬆️</i>Touche <b>Partager</b> en bas de Safari</li><li><i>➕</i>Choisis <b>Sur l'écran d'accueil</b></li><li><i>🕷</i>Ouvre le site depuis l'icône, puis reviens ici</li></ol></div>
     <div class="card section npt"><div class="npr nph"><span>Type</span><span>Site</span><span>Push</span></div>${NP_TYPES.map(x => `<div class="npr"><span><b>${x.t}</b><span class="small mute">${x.d}</span></span>
-      <span>${x.site ? `<label class="switch"><input type="checkbox" data-np="${x.k}" ${npOn(x.k) ? 'checked' : ''}><span></span></label>` : '<span class="chip npsoon">Bientôt</span>'}</span>
+      <span>${x.site ? `<label class="switch"><input type="checkbox" data-np="${x.k}" ${npOn(x.k) ? 'checked' : ''}><span></span></label>` : (x.k === 'meteo' ? '<span class="small mute">—</span>' : '<span class="chip npsoon">Bientôt</span>')}</span>
       <span>${x.push ? `<label class="switch"><input type="checkbox" data-npp="${x.k}"><span></span></label>` : x.k === 'news' ? '<span class="small mute">—</span>' : '<span class="chip npsoon">Bientôt</span>'}</span></div>`).join('')}</div>
     <p class="small mute">Aussi accessible depuis la cloche : bouton « Réglages ». Pour choisir quelles cartes surveiller, va dans <a href="#alertes">Alertes marché</a>.</p>`;
   m.querySelectorAll('[data-np]').forEach(i => i.onchange = () => { npSet(i.dataset.np, i.checked); bellDots(); alertLoop(); mxCall(); toast(i.checked ? 'Activé sur le site' : 'Coupé sur le site'); });
   const pp = m.querySelector('[data-npp="alertes"]');
+  const pm = m.querySelector('[data-npp="meteo"]');
   const ns = async () => { if (!$('#ans')) return; const t = $('#ans'), on = $('#an'), test = $('#at'), nc = $('#ncard'); nc.classList.remove('ok', 'warn');
     if (isIOS() && !standalone()) { t.textContent = 'Sur iPhone, ajoute d\'abord le site à ton écran d\'accueil (exigé par Apple, iOS 16.4+), puis ouvre la Brigade depuis l\'icône : le bouton « Tester » t\'enverra une notification d\'essai.'; on.style.display = 'none'; $('#nios').style.display = ''; nc.classList.add('warn'); pp.disabled = true; return; }
     if (!pushOk()) { t.textContent = 'Ce navigateur ne sait pas recevoir de notifications. Essaie Chrome, Edge, Firefox ou Safari récent.'; on.disabled = true; pp.disabled = true; return; }
     if (Notification.permission === 'denied') { t.textContent = 'Les notifications sont bloquées pour ce site dans les réglages du navigateur : autorise-les puis recharge la page.'; pp.disabled = true; return; }
     let sub = null; if (Notification.permission === 'granted') { try { sub = await pushSub(false); } catch (e) { /* rien */ } }
     if (!$('#ans')) return;
-    on.style.display = sub ? 'none' : ''; test.style.display = ''; pp.checked = !!sub;
+    on.style.display = sub ? 'none' : ''; test.style.display = ''; pp.checked = !!sub; if (pm) { pm.checked = false; if (sub) { try { const { data: r } = await sb.from('push_subs').select('meteo').eq('endpoint', sub.endpoint).maybeSingle(); pm.checked = !!sub && r?.meteo !== false; } catch (e) { pm.checked = true; } } }
     nc.classList.toggle('ok', !!sub); t.textContent = sub ? 'Activées sur cet appareil. Fais pareil sur chaque appareil où tu veux être prévenu.' : 'Pas encore activées sur cet appareil.'; };
   const enable = async () => { try { if (await Notification.requestPermission() !== 'granted') return ns(); await pushSub(true); try { localStorage.bf_npBan = '1'; } catch (e) { /* rien */ } toast('Notifications activées'); } catch (e) { toast('Impossible d\'activer : ' + e.message); } ns(); };
   $('#an').onclick = enable;
   pp.onchange = async () => { if (pp.checked) return enable();
     // Seules les alertes marché passent en push : couper le push = désabonner cet appareil.
     try { const reg = await navigator.serviceWorker.getRegistration('sw.js'); const sub = await reg?.pushManager.getSubscription(); if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } toast('Push coupé sur cet appareil'); } catch (e) { toast('Impossible : ' + e.message); } ns(); };
+  if (pm) pm.onchange = async () => { const want = pm.checked;
+    try { let sub = Notification.permission === 'granted' ? await pushSub(false) : null; if (!sub && want) { if (await Notification.requestPermission() !== 'granted') return ns(); sub = await pushSub(true); }
+      if (sub) { const { error } = await sb.from('push_subs').update({ meteo: want }).eq('endpoint', sub.endpoint); if (error) throw error; }
+      toast(want ? 'Météo activée : tu seras prévenu à chaque Boost de drop et Tempête du temps' : 'Météo coupée sur cet appareil'); } catch (e) { toast('Impossible : ' + e.message); } ns(); };
   $('#at').onclick = () => pushTest(ns);
   ns();
 };
