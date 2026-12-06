@@ -1,27 +1,27 @@
 {
- "at": "2026-12-06T05:59:10.578Z",
- "v": "a730a43222",
+ "at": "2026-12-06T17:42:54.183Z",
+ "v": "4bc393211e",
  "js": [
-  "i18n.683f8650c281.js",
-  "scripts.6528341acd2b.js",
+  "i18n.4cfc1739ab59.js",
+  "scripts.a968f89d3964.js",
   "scripts.6003c5f37245.js",
-  "scripts.2234da55c576.js",
+  "scripts.1c79b7e9447a.js",
   "scripts.bb6fd10f84f6.js",
-  "scripts.dd16b3127bc2.js",
-  "scripts.e949fe42ecd2.js",
+  "scripts.a37189b65179.js",
+  "scripts.878c90abd6de.js",
   "scripts.df37b497a324.js",
-  "scripts.e4820b252f08.js",
+  "scripts.2b6488de2998.js",
   "scripts.7dddbf80fe2a.js",
-  "scripts.b1dfdc6147d2.js",
-  "scripts.4f437fbb206b.js"
+  "scripts.046249e6bbdc.js",
+  "scripts.deac18494ebf.js"
  ],
  "css": [
   "styles.5cd9229aaf65.css",
   "styles.7209131e912d.css",
-  "styles.43f533579383.css",
+  "styles.792ab3c5f200.css",
   "styles.e61686947485.css",
-  "styles.2e8de9df7cce.css",
-  "styles.2e8b456925f6.css"
+  "styles.dd6f829559a6.css",
+  "styles.144512041dea.css"
  ],
  "note": "Version du jeu utilisée par TOUT le site (écran de combat, simulateurs, styles). Générée par tools/maj-jeu/maj-jeu.py : ne pas modifier à la main."
 }
