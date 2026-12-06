@@ -79,6 +79,31 @@ Deno.serve(async (req) => {
       const n = await deliver((ad || []).map((x: { id: string }) => x.id), { title: String(input.notify.title || 'Brigade Fantôme').slice(0, 80), body: String(input.notify.body || '').slice(0, 240), tag: String(input.notify.tag || 'bf-chef').slice(0, 60), url: String(input.notify.url || '') });
       return json({ ok: true, sent: n });
     }
+    // Météo du jeu (consigne Nicolas 06/12 16:39) : le relevé envoie la liste des météos (gratuites et payantes) chaque minute.
+    // On garde la liste pour la page Météo du site, et on prévient tous les appareils abonnés (sauf ceux qui ont coupé la météo) au début de chaque météo.
+    if (Array.isArray(input.weather)) {
+      const now = Date.now();
+      const W = input.weather.filter((w: { k: unknown; s: unknown; e: unknown }) => w && (w.k === 'drop' || w.k === 'temps') && Number(w.e) > now - 6 * 3600e3).slice(0, 30)
+        .map((w: { id: unknown; k: string; s: unknown; e: unknown; by: unknown; free: unknown }) => ({ id: String(w.id), k: w.k, s: Number(w.s), e: Number(w.e), by: String(w.by || '').slice(0, 40), free: !!w.free }));
+      await admin.from('content').upsert({ key: 'weather_live', data: { at: now, list: W.filter((w: { free: boolean }) => !w.free) } });
+      let sent = 0;
+      for (const w of W) {
+        if (!(w.s <= now && now < w.e - 60000)) continue; // seulement une météo en cours (et pas à la dernière minute)
+        const wid = (w.free ? 'f' : 'p') + w.k + '|' + w.s;
+        const { error } = await admin.from('weather_sent').insert({ id: wid });
+        if (error) continue; // déjà annoncée
+        const left = Math.max(1, Math.round((w.e - now) / 60000));
+        const dur = left >= 90 ? Math.floor(left / 60) + ' h' + (left % 60 ? ' ' + String(left % 60).padStart(2, '0') : '') : left + ' min';
+        let title = '', body = '';
+        if (w.k === 'drop') { title = w.free ? '🎴 Boost de drop gratuit' : '🎴 Boost de drop offert' + (w.by ? ' par ' + w.by : ''); body = w.free ? `Vite, ouvre tes boosters : taux de LR amélioré (×1,2) pendant ${dur} !` : `Vite, ouvre tes boosters : LR ×1,5 et TRS ×5 pendant ${dur} !`; }
+        else { title = w.free ? '⏳ Tempête du temps gratuite' : '⏳ Tempête du temps offerte' + (w.by ? ' par ' + w.by : ''); body = `Lance la Salle du temps : KI ×2 et chance de booster ×2 pendant ${dur} !`; }
+        const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,user_id,meteo');
+        for (const s of (subs || []).filter((x: { meteo: boolean | null }) => x.meteo !== false)) {
+          try { const st = await sendPush(s, { title, body, tag: 'bf-wx-' + w.k, url: '#meteo' }, S.vapid_public, S.vapid_private); if (st === 404 || st === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint); else if (st < 300) sent++; } catch (_) { /* abonnement illisible */ }
+        }
+      }
+      return json({ ok: true, sent });
+    }
     const listings: { id: string; card: string; price: number; created_at: string | number }[] = (input.listings || []).filter((l: { id: unknown; card: unknown; price: unknown }) => l && l.id && l.card && Number(l.price) > 0).slice(0, 200);
     if (!listings.length) return json({ ok: true, sent: 0 });
     const { data: alerts } = await admin.from('alerts').select('user_id,card,max_price').not('max_price', 'is', null);

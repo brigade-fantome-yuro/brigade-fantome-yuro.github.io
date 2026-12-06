@@ -9,8 +9,8 @@ const PAIRS=[['Shinra Kusakabe','Lelouch Lamperouge'],['Lelouch Lamperouge','Rim
 const ONLY=process.env.ONLY?process.env.ONLY.split('|'):null;const LR=cards.filter(c=>c.rarity==='Secret'&&!c.retired&&!c.enemyOnly).map(c=>c.name).filter(n=>!done.has(n)&&(!ONLY||ONLY.includes(n)));
 const V={hp:13,atk:13,spd:25,crit:25};const S=['hp','atk','spd','crit'];const SET=[[]];for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)SET.push([S[a],S[b]]);
 const [part,parts]=process.argv[2].split('/').map(Number);const N=16;const F='abmod3_'+part+'.json';const out=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{};
-LR.forEach((c,ci)=>{if(ci%parts!==part||out[c]&&Object.keys(out[c].r).length===7)return;const cc=cat(c);const p=PAIRS.find(pr=>!pr.includes(c)&&new Set([cc,...pr.map(cat)]).size===3&&cc);if(!p){console.log('pas d equipe',c,cc);return;}const t=[c,...p];out[c]={t,r:{}};
- SET.forEach(set=>{got=[];self.__ab({data:{id:1,kind:'rate',strat:true,team:t.map(x=>({name:x,stars:5,mods:x===c&&set.length?set.map(s=>({s,v:V[s]})):undefined})),n:N,seed:9100}});
+LR.forEach((c,ci)=>{if(ci%parts!==part||out[c]&&Object.keys(out[c].r).length===7)return;const cc=cat(c);const p=PAIRS.find(pr=>!pr.includes(c)&&new Set([cc,...pr.map(cat)]).size===3&&cc);if(!p){console.log('pas d equipe',c,cc);return;}const t=[c,...p];if(!(out[c]&&out[c].r))out[c]={t,r:{}};
+ SET.forEach(set=>{if((set.length?set.join('+'):'none') in out[c].r)return;got=[];self.__ab({data:{id:1,kind:'rate',strat:true,team:t.map(x=>({name:x,stars:5,mods:x===c&&set.length?set.map(s=>({s,v:V[s]})):undefined})),n:N,seed:9100}});
   const r=got.find(x=>x.r||x.err);out[c].r[set.length?set.join('+'):'none']=r.r?Math.round(r.r.w/r.r.n*1000)/10:null;fs.writeFileSync(F,JSON.stringify(out));});
  console.log(c,JSON.stringify(out[c]));});
 console.log('done');

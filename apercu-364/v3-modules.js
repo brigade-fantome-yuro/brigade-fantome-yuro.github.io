@@ -2,7 +2,7 @@
 // de chaque réglage (simulations moteur du jeu 3.0, mods3.js) et explication. Règles du jeu : 2 modules max par carte, jamais deux
 // fois la même stat ; PV +13 %, ATQ +13 %, vitesse +25 %, critique +25 points (60 % max) ; vitesse et critique : LR, EX et TRS seulement.
 import { hero, sec, esc, PORTRAIT } from './v3-viz.js';
-import { MODS_RK, MODS_AB } from './mods3.js?v=365m';
+import { MODS_RK, MODS_AB } from './mods3.js?v=367y';
 import { BASE3, CAT3 } from './cards3.js';
 
 const ML = { hp: 'PV +13 %', atk: 'ATQ +13 %', spd: 'Vitesse +25 %', crit: 'Critique +25' };
