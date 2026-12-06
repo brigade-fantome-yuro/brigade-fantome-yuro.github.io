@@ -4,8 +4,8 @@
    Dans un worker, on charge le jeu derrière un environnement neutre (yuro3/shim.js) ; dans l'écran de combat, le jeu tourne dans la vraie page.
    Fichier généré par tools/build-engine3.py. */
 (function(G){
-var YV='3559dab73c';
-var FILES=["i18n.9b897690102d.js", "scripts.4361d935bca8.js", "scripts.d76e1042fe79.js", "scripts.13f950325005.js", "scripts.ce75f13ee527.js", "scripts.8829c085f83f.js", "scripts.b310325f64c7.js", "scripts.6a05f9e81db5.js", "scripts.88f756dcddef.js", "scripts.755efcd64ad6.js", "scripts.620705b03eb0.js", "scripts.f90fb1e0db3e.js"];
+var YV='a730a43222';
+var FILES=["i18n.683f8650c281.js", "scripts.6528341acd2b.js", "scripts.6003c5f37245.js", "scripts.2234da55c576.js", "scripts.bb6fd10f84f6.js", "scripts.dd16b3127bc2.js", "scripts.e949fe42ecd2.js", "scripts.df37b497a324.js", "scripts.e4820b252f08.js", "scripts.7dddbf80fe2a.js", "scripts.b1dfdc6147d2.js", "scripts.4f437fbb206b.js"];
 // Base des fichiers : dossier de ce script (worker classique) ; un worker « blob » doit poser self.__bfBase (URL du site) avant importScripts.
 var BASE=G.__bfBase||(function(){try{var h=String(G.location&&G.location.href||'');return /^blob:|^data:/.test(h)?'':h.replace(/[^\/]*$/,'');}catch(e){return '';}})();
 if(typeof importScripts==='function'&&typeof towerActCore==='undefined'){importScripts(BASE+'yuro3/shim.js?v='+YV);FILES.forEach(function(f){try{importScripts(BASE+'yuro3/'+f+'?v='+YV);}catch(e){}});}
