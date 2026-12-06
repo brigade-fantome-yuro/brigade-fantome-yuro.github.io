@@ -1,7 +1,7 @@
 // Kakashi Bot : moteur de réponses gratuit, sans IA payante.
 // Il cherche dans la base de connaissances (fiches, guides, lexique, prix, FAQ).
 // Même fichier pour le site et pour le bot Discord.
-import { BASE3, STAR3 } from './cards3.js?v=367w';
+import { BASE3, STAR3 } from './cards3.js?v=367x';
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9★ ]+/g, ' ').replace(/\s+/g, ' ').trim();

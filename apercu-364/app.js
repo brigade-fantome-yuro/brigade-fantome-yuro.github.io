@@ -2,9 +2,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import * as CFG from './config.js?v=364';
 const CHEF_ID = '2035218a-6f3f-43ca-bd78-acdacb92f90e'; // seul le Chef peut révoquer, refuser ou rétablir un accès
 const { SUPABASE_URL, SUPABASE_ANON_KEY, DISCORD_INVITE, EMAIL_DOMAIN } = CFG;
-import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=367w';
+import { answer, statsAt, towerAt, twoShotRoom, ROLE, setTwoShot, priceStats, priceOk, healOn, GUIDES3 } from './kakashi.js?v=367x';
 import { TECH3 } from './tech3.js?v=367w';
-import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=367w';
+import { BASE3 as B3, TYPES3 as T3 } from './cards3.js?v=367x';
 import { castleReport, APPROX, KIND } from './castle.js?v=364';
 const KIND_OF = id => (KIND[id] || {}).k;
 import { duelRate } from './ranked.js?v=364';
@@ -14,7 +14,7 @@ import { itemsPage } from './v3-items.js?v=364';
 import { shopPage } from './v3-shop.js?v=364y';
 import { cardsV3Page } from './v3-cards.js?v=364';
 import { modulesPage } from './v3-modules.js?v=365m';
-import { CAT3, teamCatOk, NAMES3 } from './cards3.js?v=367w';
+import { CAT3, teamCatOk, NAMES3 } from './cards3.js?v=367x';
 import { abyssPage, abyssTestPage } from './v3-abyss.js?v=367s';
 import { passPage } from './v3-pass.js?v=364';
 import { buyPage } from './v3-buy.js?v=367s';
@@ -145,6 +145,8 @@ async function loadKB() {
     for (const r of (kb.card_catalog?.cards || [])) { const id = Number(r[0]); if (r[3] !== 'S' || r[5]) continue; if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; if (have.has(id) || !B3[id]) continue;
       kb.cards = kb.cards || []; kb.cards.push({ id, n: r[1], a: r[2], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) });
       if (r[4] && !kb.card_images.byName[r[1]]) kb.card_images.byName[r[1]] = r[4]; have.add(id); } } catch (e) { /* base du site seule */ }
+  // Nouvelles UR / LR du jeu absentes du catalogue enregistré : ajoutées au catalogue (collection, univers, marché).
+  try { const RCN = { Mythique: 'M', Secret: 'S' }, cat = kb.card_catalog && kb.card_catalog.cards; if (Array.isArray(cat)) { const inCat = new Set(cat.map(r => Number(r[0]))); for (const [k, v] of Object.entries(NAMES3 || {})) { const id = Number(k); if (inCat.has(id) || !RCN[v[2]]) continue; cat.push([id, v[0], v[1], RCN[v[2]], v[3], 0]); inCat.add(id); } } } catch (e) { /* rien */ }
   // Nouvelles LR du jeu absentes du catalogue enregistré (06/12 : Sasuke MS, Weather Report…) : ajoutées depuis NAMES3 (cards3.js).
   try { const have = new Set((kb.cards || []).map(c => Number(c.id))); for (const [k, v] of Object.entries(NAMES3 || {})) { const id = Number(k); if (have.has(id) || v[2] !== 'Secret' || !B3[id]) continue; kb.cards.push({ id, n: v[0], a: v[1], hp: B3[id][0], atk: B3[id][1], c: CAT3[id] || undefined, t: (TECH3[id] || []).map(x => [x[0], noGarde(x[1])]) }); if (v[3] && !kb.card_images.byName[v[0]]) kb.card_images.byName[v[0]] = v[3]; have.add(id); } } catch (e) { /* rien */ }
   setTwoShot(kb.twoshot);
